@@ -35,6 +35,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
+	"github.com/AxelBroberg/kpivia/internal/platform/license"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
@@ -107,6 +108,8 @@ type Deps struct {
 	Queries *query.Engine
 	// Principal identifies the caller of a query; defaults to anonymous.
 	Principal func(ctx context.Context) query.Principal
+	// License holds the verified license key; nil runs as Community.
+	License *license.Manager
 	// Authz checks the permission every operation declares; nil denies
 	// everything except public operations.
 	Authz authz.Checker
@@ -173,7 +176,7 @@ func Register(mux *http.ServeMux, s *Server) {
 	gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
 		BaseRouter:       mux,
 		ErrorHandlerFunc: requestError,
-		Middlewares:      []gen.MiddlewareFunc{authorize(s.deps.Authz), uploadDeadline(s.deps.UploadTimeout)},
+		Middlewares:      []gen.MiddlewareFunc{authorize(s.deps.Authz, s.deps.License), uploadDeadline(s.deps.UploadTimeout)},
 	})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		problem.Error(w, r, http.StatusNotFound, "No API operation matches this path.")
@@ -192,6 +195,10 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	if p, ok := authProblem(err); ok {
 		writeAuthProblem(w, r, p)
+		return
+	}
+	if p, ok := licenseProblem(err); ok {
+		problem.Write(w, r, p)
 		return
 	}
 	if p, ok := ssoProblem(err); ok {

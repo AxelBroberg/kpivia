@@ -2219,6 +2219,57 @@ func (e InputTableInputWriteScope) Valid() bool {
 	}
 }
 
+// Defines values for LicenseStatusPlan.
+const (
+	LicenseStatusPlanBusiness   LicenseStatusPlan = "business"
+	LicenseStatusPlanCommunity  LicenseStatusPlan = "community"
+	LicenseStatusPlanEnterprise LicenseStatusPlan = "enterprise"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusPlan enum.
+func (e LicenseStatusPlan) Valid() bool {
+	switch e {
+	case LicenseStatusPlanBusiness:
+		return true
+	case LicenseStatusPlanCommunity:
+		return true
+	case LicenseStatusPlanEnterprise:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseStatusStatus.
+const (
+	LicenseStatusStatusActive      LicenseStatusStatus = "active"
+	LicenseStatusStatusCommunity   LicenseStatusStatus = "community"
+	LicenseStatusStatusExpired     LicenseStatusStatus = "expired"
+	LicenseStatusStatusGrace       LicenseStatusStatus = "grace"
+	LicenseStatusStatusInvalid     LicenseStatusStatus = "invalid"
+	LicenseStatusStatusNotYetValid LicenseStatusStatus = "not_yet_valid"
+)
+
+// Valid indicates whether the value is a known member of the LicenseStatusStatus enum.
+func (e LicenseStatusStatus) Valid() bool {
+	switch e {
+	case LicenseStatusStatusActive:
+		return true
+	case LicenseStatusStatusCommunity:
+		return true
+	case LicenseStatusStatusExpired:
+		return true
+	case LicenseStatusStatusGrace:
+		return true
+	case LicenseStatusStatusInvalid:
+		return true
+	case LicenseStatusStatusNotYetValid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LineageAffectedConfidence.
 const (
 	LineageAffectedConfidenceBestEffort LineageAffectedConfidence = "best_effort"
@@ -7031,6 +7082,41 @@ type InviteUserRequest struct {
 	Email       Email       `json:"email"`
 }
 
+// LicenseStatus defines model for LicenseStatus.
+type LicenseStatus struct {
+	Company string     `json:"company"`
+	Expires *time.Time `json:"expires,omitempty"`
+
+	// Features Paid features that are on now.
+	Features []string `json:"features"`
+
+	// GraceEnds When paid features switch off after expiry.
+	GraceEnds *time.Time `json:"graceEnds,omitempty"`
+	LicenseId string     `json:"licenseId"`
+	NotBefore *time.Time `json:"notBefore,omitempty"`
+
+	// Plan The effective edition; community unless the license is active or in grace.
+	Plan LicenseStatusPlan `json:"plan"`
+
+	// Reason Why a key is invalid (`malformed`, `unknown_key`, `bad_signature`, `invalid_claims`, `other_instance`); empty otherwise.
+	Reason string `json:"reason"`
+	Seats  int    `json:"seats"`
+
+	// Status `community` without a key; `active`, `grace` (expired less than
+	// 30 days ago, paid features still on), `expired`, `not_yet_valid`
+	// or `invalid` (not genuine or for another installation).
+	Status      LicenseStatusStatus `json:"status"`
+	ViewerSeats int                 `json:"viewerSeats"`
+}
+
+// LicenseStatusPlan The effective edition; community unless the license is active or in grace.
+type LicenseStatusPlan string
+
+// LicenseStatusStatus `community` without a key; `active`, `grace` (expired less than
+// 30 days ago, paid features still on), `expired`, `not_yet_valid`
+// or `invalid` (not genuine or for another installation).
+type LicenseStatusStatus string
+
 // LineageAffected defines model for LineageAffected.
 type LineageAffected struct {
 	Confidence LineageAffectedConfidence `json:"confidence"`
@@ -11169,6 +11255,9 @@ type ServerInterface interface {
 	// UpdateInputRow Replace the values of a row
 	// (PUT /api/v1/input-tables/{tableId}/rows/{rowId})
 	UpdateInputRow(w http.ResponseWriter, r *http.Request, tableId InputTableId, rowId InputRowId)
+	// GetLicense Show the edition and entitlements of this installation
+	// (GET /api/v1/license)
+	GetLicense(w http.ResponseWriter, r *http.Request)
 	// GetLineage Lineage graph
 	// (GET /api/v1/lineage)
 	GetLineage(w http.ResponseWriter, r *http.Request, params GetLineageParams)
@@ -16832,6 +16921,20 @@ func (siw *ServerInterfaceWrapper) UpdateInputRow(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetLicense operation middleware
+func (siw *ServerInterfaceWrapper) GetLicense(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicense(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetLineage operation middleware
 func (siw *ServerInterfaceWrapper) GetLineage(w http.ResponseWriter, r *http.Request) {
 
@@ -20035,6 +20138,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readyz", wrapper.GetReadyz)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notices", wrapper.GetThirdPartyNotices)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/license", wrapper.GetLicense)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/diagnostics", wrapper.GetDiagnostics)
@@ -40084,6 +40188,60 @@ func (response UpdateInputRowdefaultApplicationProblemPlusJSONResponse) VisitUpd
 	return err
 }
 
+type GetLicenseRequestObject struct {
+}
+
+type GetLicenseResponseObject interface {
+	VisitGetLicenseResponse(w http.ResponseWriter) error
+}
+
+type GetLicense200JSONResponse LicenseStatus
+
+func (response GetLicense200JSONResponse) VisitGetLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicense401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLicense401ApplicationProblemPlusJSONResponse) VisitGetLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicensedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLicensedefaultApplicationProblemPlusJSONResponse) VisitGetLicenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetLineageRequestObject struct {
 	Params GetLineageParams
 }
@@ -52465,6 +52623,9 @@ type StrictServerInterface interface {
 	// UpdateInputRow Replace the values of a row
 	// (PUT /api/v1/input-tables/{tableId}/rows/{rowId})
 	UpdateInputRow(ctx context.Context, request UpdateInputRowRequestObject) (UpdateInputRowResponseObject, error)
+	// GetLicense Show the edition and entitlements of this installation
+	// (GET /api/v1/license)
+	GetLicense(ctx context.Context, request GetLicenseRequestObject) (GetLicenseResponseObject, error)
 	// GetLineage Lineage graph
 	// (GET /api/v1/lineage)
 	GetLineage(ctx context.Context, request GetLineageRequestObject) (GetLineageResponseObject, error)
@@ -58732,6 +58893,30 @@ func (sh *strictHandler) UpdateInputRow(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateInputRowResponseObject); ok {
 		if err := validResponse.VisitUpdateInputRowResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicense operation middleware
+func (sh *strictHandler) GetLicense(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicense(ctx, request.(GetLicenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseResponseObject); ok {
+		if err := validResponse.VisitGetLicenseResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

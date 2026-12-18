@@ -20,6 +20,22 @@ export const sv: Resources = {
     releaseNotes: 'Versionsnoteringar',
     dismiss: 'Dölj till nästa version',
   },
+  license: {
+    region: 'Låst funktion',
+    title: '{{feature}} ingår inte i din utgåva',
+    needsPlan_business: 'Den ingår i Business-utgåvan.',
+    needsPlan_enterprise: 'Den ingår i Enterprise-utgåvan.',
+    hint: 'Lägg till en licensnyckel för att låsa upp den. Ange KPIVIA_LICENSE_KEY eller KPIVIA_LICENSE_FILE på servern och starta om. Allt annat, och all din data, fortsätter fungera.',
+    expired:
+      'Din licens har gått ut och respitperioden är slut. Förnya licensnyckeln för att låsa upp funktionen igen.',
+    notYetValid:
+      'Din licensnyckel är inte giltig än. Kontrollera serverns datum eller fråga den som utfärdade nyckeln.',
+    invalid:
+      'Licensnyckeln på servern kunde inte verifieras. Kontrollera KPIVIA_LICENSE_KEY eller KPIVIA_LICENSE_FILE.',
+    grace:
+      'Din licens har gått ut. Betalfunktionerna slutar fungera den {{date}}; förnya licensnyckeln innan dess.',
+    badge: 'Låst',
+  },
   whatsNew: {
     region: 'Nyheter',
     body: 'Kpivia har uppdaterats till {{version}}.',
@@ -277,6 +293,8 @@ export const sv: Resources = {
         'En autentiseringsapp är redan konfigurerad. Ta bort den först för att lägga till en ny.',
       mfa_not_enrolled: 'Konfigurera en autentiseringsapp eller en passkey först.',
       invalid_mfa_policy: 'Policyn måste vara av, alla eller privilegierade.',
+      feature_locked:
+        'Funktionen ingår inte i din utgåva. Se Inställningar > Licens för alternativ.',
       mfa_enrolment_required: 'Konfigurera tvåstegsverifiering innan du fortsätter.',
       sso_enforced: 'SSO krävs. Använd SSO-knappen eller kontakta en administratör.',
       invalid_sso_provider: '{{message}}',

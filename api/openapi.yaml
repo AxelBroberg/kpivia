@@ -164,6 +164,34 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/license:
+    get:
+      operationId: getLicense
+      summary: Show the edition and entitlements of this installation
+      description: |
+        The edition (Community, Business or Enterprise), the state of the
+        license key (`KPIVIA_LICENSE_KEY`, verified offline) and the paid
+        features that are on, so that the web app can show locked features
+        with an upgrade hint. A license that has expired keeps its paid
+        features for 30 days (`graceEnds`); data and Community features are
+        never affected. The key itself is never returned.
+
+        Operations that need a paid feature declare it with
+        `x-kpivia-feature`; without it they answer 403 with problem code
+        `feature_locked`. Only features that are not yet released are gated.
+      tags: [meta]
+      x-kpivia-permission: authenticated
+      responses:
+        "200":
+          description: The entitlements.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseStatus"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/update:
     get:
       operationId: getUpdateStatus
@@ -12930,6 +12958,47 @@ components:
           description: RFC 3339 build timestamp, if known.
           example: "2026-12-15T12:00:00Z"
       required: [version, commit, buildTime]
+    LicenseStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [community, active, grace, expired, not_yet_valid, invalid]
+          description: |
+            `community` without a key; `active`, `grace` (expired less than
+            30 days ago, paid features still on), `expired`, `not_yet_valid`
+            or `invalid` (not genuine or for another installation).
+        plan:
+          type: string
+          enum: [community, business, enterprise]
+          description: The effective edition; community unless the license is active or in grace.
+        reason:
+          type: string
+          description: Why a key is invalid (`malformed`, `unknown_key`, `bad_signature`, `invalid_claims`, `other_instance`); empty otherwise.
+        licenseId:
+          type: string
+        company:
+          type: string
+        seats:
+          type: integer
+        viewerSeats:
+          type: integer
+        notBefore:
+          type: string
+          format: date-time
+        expires:
+          type: string
+          format: date-time
+        graceEnds:
+          type: string
+          format: date-time
+          description: When paid features switch off after expiry.
+        features:
+          type: array
+          items:
+            type: string
+          description: Paid features that are on now.
+      required: [status, plan, reason, licenseId, company, seats, viewerSeats, features]
     UpdateStatus:
       type: object
       properties:

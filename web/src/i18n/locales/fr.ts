@@ -22,6 +22,22 @@ export const fr: PartialResources = {
     releaseNotes: 'Notes de version',
     dismiss: 'Masquer jusqu’à la prochaine version',
   },
+  license: {
+    region: 'Fonctionnalité verrouillée',
+    title: "{{feature}} n'est pas incluse dans votre édition",
+    needsPlan_business: "Elle fait partie de l'édition Business.",
+    needsPlan_enterprise: "Elle fait partie de l'édition Enterprise.",
+    hint: 'Ajoutez une clé de licence pour la déverrouiller. Définissez KPIVIA_LICENSE_KEY ou KPIVIA_LICENSE_FILE sur le serveur, puis redémarrez. Tout le reste, et toutes vos données, continue de fonctionner.',
+    expired:
+      'Votre licence a expiré et le délai de grâce est terminé. Renouvelez la clé de licence pour déverrouiller de nouveau cette fonctionnalité.',
+    notYetValid:
+      "Votre clé de licence n'est pas encore valide. Vérifiez la date du serveur ou demandez à l'émetteur de la clé.",
+    invalid:
+      "La clé de licence de ce serveur n'a pas pu être vérifiée. Vérifiez KPIVIA_LICENSE_KEY ou KPIVIA_LICENSE_FILE.",
+    grace:
+      'Votre licence a expiré. Les fonctionnalités payantes cesseront de fonctionner le {{date}} ; renouvelez la clé de licence avant cette date.',
+    badge: 'Verrouillé',
+  },
   whatsNew: {
     region: 'Nouveautés',
     body: 'Kpivia a été mis à jour vers la version {{version}}.',
@@ -285,6 +301,8 @@ export const fr: PartialResources = {
         'Une application d’authentification est déjà configurée. Supprimez-la d’abord pour en configurer une autre.',
       mfa_not_enrolled: 'Configurez d’abord une application d’authentification ou une clé d’accès.',
       invalid_mfa_policy: 'La politique doit être désactivée, tous ou privilégiés.',
+      feature_locked:
+        "Cette fonctionnalité n'est pas incluse dans votre édition. Voir Paramètres > Licence pour les options.",
       mfa_enrolment_required: 'Configurez la vérification en deux étapes avant de continuer.',
       sso_enforced:
         'L’authentification unique est obligatoire. Utilisez le bouton d’authentification unique, ou contactez un administrateur.',

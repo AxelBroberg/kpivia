@@ -8,6 +8,8 @@ type Operation struct {
 	Path   string
 	// Permission is x-kpivia-permission: "public", "authenticated" or an authz permission.
 	Permission string
+	// Feature is x-kpivia-feature: the paid feature the operation needs, or empty.
+	Feature string
 }
 
 // Operations maps every operation, by the Go name oapi-codegen gives it (the
@@ -130,6 +132,7 @@ var Operations = map[string]Operation{
 	"GetHealthz":                    {Method: "GET", Path: "/healthz", Permission: "public"},
 	"GetInputPublication":           {Method: "GET", Path: "/api/v1/input-tables/{tableId}/publication", Permission: "input.manage"},
 	"GetInputTable":                 {Method: "GET", Path: "/api/v1/input-tables/{tableId}", Permission: "input.read"},
+	"GetLicense":                    {Method: "GET", Path: "/api/v1/license", Permission: "authenticated"},
 	"GetLineage":                    {Method: "GET", Path: "/api/v1/lineage", Permission: "content.read"},
 	"GetLineageImpact":              {Method: "GET", Path: "/api/v1/lineage/impact", Permission: "content.read"},
 	"GetMfaPasskeyOptions":          {Method: "POST", Path: "/api/v1/auth/mfa/passkey/options", Permission: "public"},

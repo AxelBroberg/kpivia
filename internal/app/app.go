@@ -40,9 +40,11 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/input"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/config"
+	"github.com/AxelBroberg/kpivia/internal/platform/database/queries"
 	"github.com/AxelBroberg/kpivia/internal/platform/health"
 	"github.com/AxelBroberg/kpivia/internal/platform/httpserver"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
+	"github.com/AxelBroberg/kpivia/internal/platform/license"
 	"github.com/AxelBroberg/kpivia/internal/platform/mail"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 	"github.com/AxelBroberg/kpivia/internal/platform/telemetry"
@@ -83,6 +85,8 @@ type App struct {
 	Queries *query.Engine
 	// queryCache keeps query results; nil when disabled.
 	queryCache *cache.Cache
+	// License holds the verified license key (Community without one).
+	License *license.Manager
 	// updates checks for new releases; its Run returns at once when disabled.
 	updates *updatecheck.Checker
 	// Catalog keeps the data source catalogue (schema sync); nil without a
@@ -245,6 +249,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 		a.Telemetry = tel
 	}
 	tel := a.Telemetry
+	a.License = a.loadLicense(cfg, logger)
 	a.updates = updatecheck.New(cfg.UpdateCheck, cfg.UpdateCheckURL, buildinfo.Get().Version, logger)
 	if a.DB != nil {
 		a.Readiness.Register("database", a.DB.Ping)
@@ -425,6 +430,7 @@ func (a *App) routes() (http.Handler, error) {
 		DefaultLanguage:       a.Config.DefaultLanguage,
 		DocsURL:               a.Config.DocsURL,
 		Updates:               a.updates,
+		License:               a.License,
 		Mailer:                mailer,
 		Jobs:                  a.Jobs,
 		Roles:                 a.Config.Roles.String(),
@@ -660,4 +666,29 @@ func (a *App) brandedMail(m mail.Sender) mail.Sender {
 		return m
 	}
 	return branding.Mailer{Inner: m, Svc: a.Branding}
+}
+
+// loadLicense verifies the configured license key offline and logs the
+// outcome (never the key). A key that does not verify does not stop the
+// server: the installation runs as Community and GET /api/v1/license says
+// why.
+func (a *App) loadLicense(cfg config.Config, logger *slog.Logger) *license.Manager {
+	if cfg.License.Key == "" {
+		return license.NewManager("", nil, "", nil)
+	}
+	instanceID := ""
+	if a.DB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		inst, err := queries.New(a.DB).GetInstance(ctx)
+		if err != nil {
+			logger.Warn("license: reading the instance id failed; an instance-bound license is not checked", "error", err)
+		} else {
+			instanceID = inst.InstanceID.String()
+		}
+	}
+	m := license.NewManager(cfg.License.Key, license.TrustedKeys(), instanceID, nil)
+	s := m.Snapshot()
+	logger.Info("license", "status", string(s.Status), "plan", string(s.Plan), "reason", s.Reason, "license_id", s.LicenseID, "expires", s.Expires)
+	return m
 }
