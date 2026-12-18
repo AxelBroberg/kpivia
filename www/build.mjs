@@ -12,6 +12,8 @@ import sv from './content/sv.mjs';
 import de from './content/de.mjs';
 import fr from './content/fr.mjs';
 import nl from './content/nl.mjs';
+import legalEn from './content/legal-en.mjs';
+import legalSv from './content/legal-sv.mjs';
 
 const langs = { en, sv, de, fr, nl };
 // Small inline SVG flags (no emoji, which Windows does not render as flags).
@@ -24,8 +26,16 @@ flags.fr = '<svg viewBox="0 0 3 2" width="24" height="16" aria-hidden="true" foc
 flags.nl = '<svg viewBox="0 0 9 6" width="24" height="16" aria-hidden="true" focusable="false"><rect width="9" height="6" fill="#21468B"/><rect width="9" height="4" fill="#fff"/><rect width="9" height="2" fill="#AE1C28"/></svg>';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const base = config.basePath.replace(/\/?$/, '/');
+// Legal texts exist in English and Swedish only; other languages show the English text (lang-tagged).
+const legalByLang = { en: legalEn, sv: legalSv };
+const legalPages = ['privacy', 'cookies', 'terms', 'license', 'support', 'dpa', 'refund', 'imprint', 'accessibility', 'trademark'];
+const getLegal = (t) => legalByLang[t.lang] ?? legalEn;
+const footerOf = (t) => ({ ...en.footer, ...t.footer });
+// Fill {{company.x}} / {{legal.x}} from config.mjs. Unfilled [BRACKET] values and inline [BRACKET] notes are highlighted.
+const fill = (s) => esc(s.replace(/\{\{([\w.]+)\}\}/g, (_, k) => k.split('.').reduce((o, p) => o?.[p], config) ?? `[MISSING ${k}]`))
+  .replace(/\[[^\]]+\]/g, (m) => `<span class="todo">${m}</span>`);
 const articlePages = ['product', 'security', 'compare'];
-const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms', 'accessibility', 'trademark', 'imprint'];
+const pages = ['index', 'product', 'security', 'compare', 'features', 'pricing', 'demo', 'contact', 'privacy', 'cookies', 'terms', 'license', 'support', 'dpa', 'refund', 'accessibility', 'trademark', 'imprint'];
 const href = (lang, page) => `${base}${lang}/${page === 'index' ? '' : page + '.html'}`;
 
 // Strict CSP: no inline script/style, no third-party origins, no framing.
@@ -70,7 +80,7 @@ ${body}
 </main>
 <footer class="wrap foot">
 <span>${esc(t.meta.tagline)}</span>
-<nav aria-label="${esc(t.footer.legal)}">${link('privacy', t.footer.privacy)}${link('cookies', t.footer.cookies)}${link('terms', t.footer.terms)}${link('imprint', t.footer.imprint)}${link('accessibility', t.footer.accessibility)}${link('trademark', t.footer.trademark)}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
+<nav aria-label="${esc(footerOf(t).legal)}">${legalPages.map((p) => link(p, footerOf(t)[p])).join('')}<a href="${config.repoUrl}" rel="noopener noreferrer">${esc(t.footer.source)}</a></nav>
 </footer>
 <script src="${base}site.js" defer></script>
 ${cf ? `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${cf}"}'></script>\n` : ''}</body>
@@ -198,10 +208,25 @@ for (const k of articlePages) {
     return `<article class="legal">${pageHead(articleIdx[k], a.title, a.lead)}<p class="notice">${esc(t.articles.notice)}</p>${a.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}${src(h)}</p></section>`).join('')}${extra}${ctaField(t)}</article>`;
   };
 }
-for (const k of ['privacy', 'cookies', 'terms', 'accessibility', 'trademark', 'imprint']) {
+const rich = (body) => {
+  const items = Array.isArray(body) ? body : [body];
+  let html = '', list = [];
+  const flush = () => { if (list.length) { html += `<ul>${list.map((x) => `<li>${fill(x)}</li>`).join('')}</ul>`; list = []; } };
+  for (const it of items) {
+    if (typeof it === 'string' && it.startsWith('- ')) { list.push(it.slice(2)); continue; }
+    flush();
+    if (typeof it === 'string') html += `<p>${fill(it)}</p>`;
+    else html += `<div class="scroll"><table class="cmp"><thead><tr>${it.table.head.map((h) => `<th scope="col">${fill(h)}</th>`).join('')}</tr></thead><tbody>${it.table.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${fill(c)}</th>` : `<td>${fill(c)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  flush();
+  return html;
+};
+for (const k of legalPages) {
   render[k] = (t) => {
-    const l = t.legal[k];
-    return `<article class="legal">${pageHead('§', l.title, '')}<p class="notice">${esc(t.legal.draft)}</p>${l.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2><p>${esc(p)}</p></section>`).join('')}</article>`;
+    const set = getLegal(t);
+    const l = set[k];
+    const note = set === legalEn && t.lang !== 'en' ? `<p class="notice" lang="en">${esc(legalEn.fallbackNote)}</p>` : '';
+    return `<article class="legal"${set === legalEn && t.lang !== 'en' ? ' lang="en"' : ''}>${pageHead('§', l.title, '')}<p class="notice draft-note">${esc(set.draft)}</p>${note}${l.sections.map(([h, p], i) => `<section class="ls"><h2><span class="tn">${String(i + 1).padStart(2, '0')}</span> ${esc(h)}</h2>${rich(p)}</section>`).join('')}</article>`;
   };
 }
 
@@ -211,7 +236,7 @@ const write = (rel, data) => { mkdirSync(dirname(join(out, rel)), { recursive: t
 cpSync('static', out, { recursive: true });
 for (const [lang, t] of Object.entries(langs)) {
   for (const p of pages) {
-    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.articles[p]?.title ?? t.legal[p].title);
+    const title = p === 'index' ? t.home.title : (t[p]?.title ?? t.articles[p]?.title ?? getLegal(t)[p].title);
     write(`${lang}/${p === 'index' ? 'index' : p}.html`, layout(t, p, title, render[p](t)));
   }
 }
@@ -232,6 +257,12 @@ const lang = ['sv', 'de', 'fr', 'nl'].find((l) => preferred.startsWith(l)) ?? 'e
 location.replace(base + lang + '/');
 `);
 write('404.html', rootPage);
+// sitemap.xml only when a public base URL is configured (relative URLs are not valid in a sitemap).
+if (config.siteUrl) {
+  const abs = (l, p) => config.siteUrl.replace(/\/$/, '') + href(l, p);
+  const urls = pages.flatMap((p) => Object.keys(langs).map((l) => `<url><loc>${abs(l, p)}</loc>${Object.keys(langs).map((o) => `<xhtml:link rel="alternate" hreflang="${o}" href="${abs(o, p)}"/>`).join('')}</url>`));
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
+}
 
 if (process.argv.includes('--check')) {
   let bad = 0;

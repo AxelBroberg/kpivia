@@ -23,6 +23,28 @@ export const config = {
   // Cloudflare Web Analytics site token (public by design, it appears in the page source).
   // Cookieless; empty disables the beacon.
   cloudflareAnalyticsToken: 'f43ff8016e074349b45f5da7a20738cb',
-  // Operator details for legal pages: undecided, shown as TODO.
-  company: { name: 'TODO: legal entity', orgNumber: 'TODO', address: 'TODO', email: 'TODO' },
+  // Operator details for the legal pages (#193). Edit ONLY here: every legal page reads these values
+  // through {{company.*}} / {{legal.*}} tokens. Values in [SQUARE BRACKETS] are unfilled placeholders and
+  // are shown highlighted on the pages until replaced. Do not invent facts: only Axel/the lawyer can fill them.
+  company: {
+    legalName: '[LEGAL ENTITY NAME]',
+    orgNumber: '[ORGANISATION NUMBER]',
+    vatNumber: '[VAT NUMBER]',
+    address: '[POSTAL ADDRESS]',
+    email: 'hello@kpivia.com', // already published on the live site before #193
+    securityEmail: '[SECURITY CONTACT EMAIL]',
+    privacyEmail: '[PRIVACY CONTACT EMAIL]',
+  },
+  // Terms that need a business decision. The non-bracketed values are PROPOSED defaults for the lawyer to confirm.
+  legal: {
+    effectiveDate: '[EFFECTIVE DATE]',
+    governingLaw: 'Swedish law',
+    court: '[COURT OF JURISDICTION]',
+    liabilityCap: '[LIABILITY CAP, e.g. fees paid in the previous 12 months]',
+    refundDays: '30', // proposed money-back period for a first annual purchase (B2B)
+    consumerWithdrawalDays: '14', // statutory minimum for consumers (distance selling)
+    supportHours: '09:00-17:00 Swedish time on Swedish business days',
+    // Proposed first-response targets, by severity (1 = production down, 2 = major impairment, 3 = other).
+    sla: { s1b: '1 business day', s1e: '4 business hours', s2b: '2 business days', s2e: '1 business day', s3b: '3 business days', s3e: '2 business days' },
+  },
 };

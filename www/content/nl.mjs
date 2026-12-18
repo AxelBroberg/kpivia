@@ -104,57 +104,6 @@ export default {
     cmpLegend: { y: 'Ja', n: 'Nee', p: 'Gedeeltelijk', l: 'Alleen betaalde abonnementen', u: 'Niet beoordeeld' },
     ctaTitle: 'Neem een kijkje', ctaText: 'Open de demo, of vertel ons wat u nodig heeft.',
   },
-  legal: {
-    draft: 'In afwachting van juridische toetsing. Deze tekst beschrijft onze huidige werkwijze en kan wijzigen.',
-    privacy: {
-      title: 'Privacybeleid',
-      sections: [
-        ['Verwerkingsverantwoordelijke', 'De verwerkingsverantwoordelijke voor deze website is Erik Axel Broberg, een particulier in Zweden, zonder geregistreerd bedrijf. Contact: hello@kpivia.com. E-mails aan dit adres worden via Cloudflare Email Routing doorgestuurd naar de verwerkingsverantwoordelijke. Als er een bedrijf wordt opgericht, wordt het op deze pagina genoemd.'],
-        ['Wat deze website verzamelt', 'De website plaatst geen cookies en laadt geen lettertypen of insluitingen van derden. Voor geaggregeerde verkeersstatistieken gebruikt zij Cloudflare Web Analytics, dat volgens Cloudflare geen cookies of lokale opslag gebruikt en individuele bezoekers niet volgt over sites heen; het ontvangt paginaadres, verwijzende pagina, browser en locatiegegevens op landniveau. De rechtsgrond is ons gerechtvaardigd belang bij het inzicht in het gebruik van de website (AVG art. 6, lid 1, onder f); Cloudflare treedt op als onze verwerker en mag gegevens verwerken in de Verenigde Staten op grond van het EU-VS Data Privacy Framework of standaardcontractbepalingen. De website wordt gehost op GitHub Pages (GitHub, Inc., een Microsoft-bedrijf), dat IP-adressen in serverlogboeken kan verwerken voor beveiliging en bedrijfsvoering onder zijn eigen voorwaarden. Wij plaatsen geen cookies, bouwen geen bezoekersprofielen en verkopen geen gegevens, en wij ontvangen uit de statistieken geen gegevens op individueel niveau.'],
-        ['Contactformulier', 'Het contactformulier is een voorbeeld en verzendt niets. Als u een e-mail stuurt naar hello@kpivia.com, gebruiken wij uw adres en bericht alleen om u te antwoorden (AVG art. 6, lid 1, onder f, of art. 6, lid 1, onder b voor stappen voorafgaand aan een overeenkomst), bewaren wij ze zolang het gesprek dat vereist en uiterlijk 24 maanden na het laatste bericht, en delen wij ze met niemand behalve de e-mailproviders die ze doorsturen en opslaan (Cloudflare en de aanbieder van de ontvangende mailbox).'],
-        ['Uw rechten', 'U kunt verzoeken om inzage, rectificatie, wissing, beperking en overdraagbaarheid, en bezwaar maken tegen verwerking, en een klacht indienen bij de Zweedse toezichthouder voor gegevensbescherming (IMY). Schrijf voor het uitoefenen van uw rechten naar hello@kpivia.com. Het verstrekken van persoonsgegevens aan ons is vrijwillig.'],
-      ],
-    },
-    cookies: {
-      title: 'Cookieverklaring',
-      sections: [
-        ['Samenvatting', 'Deze website plaatst geen cookies en slaat niets op in uw browser. De bezoekersstatistieken (Cloudflare Web Analytics) werken zonder cookies, daarom wordt er geen toestemmingsbanner getoond.'],
-        ['Als dit verandert', 'Analyse of andere niet-essentiële opslag wordt pas toegevoegd nadat u toestemming heeft gegeven, en deze pagina zal elk daarvan vermelden.'],
-      ],
-    },
-    accessibility: {
-      title: 'Toegankelijkheidsverklaring',
-      sections: [
-        ['Ons streven', 'Wij streven naar WCAG 2.2 niveau AA voor deze website en het product. De site gebruikt semantische HTML, met het toetsenbord bedienbare navigatie, zichtbare focus en respecteert uw voorkeur voor lichte of donkere weergave. Het product heeft geautomatiseerde toegankelijkheidstests (axe) voor zijn schermen.'],
-        ['Bekende beperkingen', 'Er is geen formele audit uitgevoerd. Sommige schermafbeeldingen hebben mogelijk geen volledige tekstalternatieven en gegevensrijke grafieken zijn met een schermlezer moeilijker te gebruiken dan tabellen.'],
-        ['Een probleem melden', 'Stuur een e-mail naar hello@kpivia.com met een beschrijving van de pagina en het probleem. Als wij u niet kunnen helpen, kunt u contact opnemen met de Zweedse toezichthouder Post- och telestyrelsen (PTS) in Zweden.'],
-      ],
-    },
-    trademark: {
-      title: 'Merkbeleid',
-      sections: [
-        ['Status', 'Kpivia is een werknaam en is niet als merk geregistreerd. De naam en het logo kunnen wijzigen.'],
-        ['Gebruik van de naam', 'U mag zeggen dat u Kpivia gebruikt of draait en naar deze site linken. Wek niet de indruk dat uw product, dienst of bedrijf door het project is gemaakt, door het wordt onderschreven of gesponsord, en gebruik de naam niet op een manier die met het project verward kan worden.'],
-        ['Aangepaste versies', 'De AGPL geeft u het recht de code aan te passen. Als u een aangepaste versie distribueert of als dienst aanbiedt, geef die dan een andere naam.'],
-      ],
-    },
-    imprint: {
-      title: 'Aanbiedergegevens',
-      sections: [
-        ['Aanbieder', 'Deze website wordt beheerd door Erik Axel Broberg, een particulier in Zweden. Er is nog geen bedrijf geregistreerd. Postadres en eventuele organisatie- of btw-nummers worden hier toegevoegd vóór commercieel gebruik.'],
-        ['Contact', 'E-mail: hello@kpivia.com.'],
-        ['Nog niet gedekt', 'Commerciële licentievoorwaarden, EULA, verwerkersovereenkomst, lijst van subverwerkers, ondersteuning en serviceniveaus en een restitutiebeleid zijn niet gepubliceerd, omdat er niets wordt verkocht. Ze worden, na juridische toetsing, toegevoegd wanneer commerciële abonnementen van start gaan.'],
-      ],
-    },
-    terms: {
-      title: 'Websitevoorwaarden',
-      sections: [
-        ['Alleen informatie', 'De inhoud beschrijft een product in ontwikkeling en is geen aanbod. Functies, abonnementen en prijzen kunnen wijzigen.'],
-        ['Softwarelicentie', 'De Community-editie is gelicentieerd onder AGPL-3.0-only; zie de repository. Er wordt nog geen commerciële licentie aangeboden; als er een wordt ingevoerd, worden de voorwaarden hier gepubliceerd.'],
-        ['Aansprakelijkheid en toepasselijk recht', 'De website wordt geleverd in de staat waarin zij zich bevindt. De software wordt geleverd onder de AGPL-3.0-only zonder garantie en zonder aansprakelijkheid, zoals uiteengezet in de artikelen 15 en 16 van die licentie. Niets hierin beperkt aansprakelijkheid die wettelijk niet kan worden beperkt, noch dwingende consumentenrechten. Zweeds recht is van toepassing en Zweedse rechters zijn bevoegd, behoudens dwingende regels die u andere rechten geven.'],
-      ],
-    },
-  },
   articles: {
     product: {
       title: 'Product',

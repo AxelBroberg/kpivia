@@ -104,57 +104,6 @@ export default {
     cmpLegend: { y: 'Ja', n: 'Nej', p: 'Delvis', l: 'Endast betalplaner', u: 'Ej bedömt' },
     ctaTitle: 'Ta en titt', ctaText: 'Öppna demon, eller berätta vad ni behöver.',
   },
-  legal: {
-    draft: 'Väntar på juridisk granskning. Texten beskriver hur vi arbetar i dag och kan ändras.',
-    privacy: {
-      title: 'Integritetspolicy',
-      sections: [
-        ['Personuppgiftsansvarig', 'Personuppgiftsansvarig för den här webbplatsen är Erik Axel Broberg, privatperson i Sverige; något bolag är inte registrerat ännu. Kontakt: hello@kpivia.com. E-post till adressen vidarebefordras till den ansvarige via Cloudflare Email Routing. Om ett bolag bildas anges det på den här sidan.'],
-        ['Vad webbplatsen samlar in', 'Webbplatsen sätter inga cookies och laddar inga typsnitt eller inbäddningar från tredje part. För sammanlagd trafikstatistik används Cloudflare Web Analytics, som enligt Cloudflare varken använder cookies eller lokal lagring och inte spårar enskilda besökare mellan webbplatser; tjänsten tar emot sidadress, hänvisare, webbläsaruppgifter och landsnivå för plats. Den rättsliga grunden är vårt berättigade intresse av att förstå hur webbplatsen används (GDPR art. 6.1 f); Cloudflare är vårt personuppgiftsbiträde och kan behandla uppgifter i USA med stöd av EU–US Data Privacy Framework eller standardavtalsklausuler. Webbplatsen ligger på GitHub Pages (GitHub, Inc., ett Microsoft-bolag), som kan behandla IP-adresser i serverloggar för säkerhet och drift enligt sina egna villkor. Vi sätter inga cookies, bygger inga besökarprofiler och säljer inga uppgifter, och vi får inga uppgifter på individnivå från statistiken.'],
-        ['Kontaktformulär', 'Kontaktformuläret är en förhandsvisning och skickar ingenting. Om du mejlar hello@kpivia.com använder vi din adress och ditt meddelande bara för att svara dig (GDPR art. 6.1 f, eller art. 6.1 b för åtgärder före avtal), sparar dem så länge samtalet kräver och högst 24 månader efter sista meddelandet, och delar dem inte med någon annan än de e-postleverantörer som vidarebefordrar och lagrar dem (Cloudflare och mottagande brevlådeleverantör).'],
-        ['Dina rättigheter', 'Du kan begära tillgång, rättelse, radering, begränsning och portabilitet, invända mot behandling samt klaga hos Integritetsskyddsmyndigheten (IMY). Skriv till hello@kpivia.com för att utöva dina rättigheter. Det är frivilligt att lämna personuppgifter till oss.'],
-      ],
-    },
-    cookies: {
-      title: 'Cookiepolicy',
-      sections: [
-        ['Sammanfattning', 'Webbplatsen sätter inga cookies och lagrar inget i din webbläsare. Besöksstatistiken (Cloudflare Web Analytics) är cookiefri, så ingen samtyckesbanner visas.'],
-        ['Om detta ändras', 'Analys eller annan icke nödvändig lagring läggs bara till efter ditt samtycke och listas på den här sidan.'],
-      ],
-    },
-    accessibility: {
-      title: 'Tillgänglighetsredogörelse',
-      sections: [
-        ['Vårt mål', 'Vi siktar på WCAG 2.2 nivå AA för webbplatsen och produkten. Webbplatsen använder semantisk HTML, tangentbordsnavigering, synlig fokus och följer ditt ljusa eller mörka läge. Produktens vyer har automatiska tillgänglighetstester (axe).'],
-        ['Kända begränsningar', 'Ingen formell granskning har gjorts. Vissa skärmbilder saknar kanske fullständiga textalternativ, och datatunga diagram är svårare att använda med skärmläsare än tabeller.'],
-        ['Rapportera ett problem', 'Skriv till hello@kpivia.com och beskriv sidan och problemet. Om vi inte kan hjälpa dig kan du kontakta Post- och telestyrelsen (PTS).'],
-      ],
-    },
-    trademark: {
-      title: 'Varumärkespolicy',
-      sections: [
-        ['Status', 'Kpivia är ett arbetsnamn och har inte registrerats som varumärke. Namn och logotyp kan ändras.'],
-        ['Användning av namnet', 'Du får säga att du använder eller driver Kpivia och länka till den här webbplatsen. Antyd inte att din produkt, tjänst eller ditt företag är gjort, godkänt eller sponsrat av projektet, och använd inte namnet så att det kan förväxlas med det.'],
-        ['Ändrade versioner', 'AGPL ger dig rätt att ändra koden. Om du distribuerar en ändrad version eller erbjuder den som tjänst, ge den ett annat namn.'],
-      ],
-    },
-    imprint: {
-      title: 'Leverantörsuppgifter',
-      sections: [
-        ['Leverantör', 'Webbplatsen drivs av Erik Axel Broberg, privatperson i Sverige. Inget bolag är registrerat än. Postadress och eventuellt organisations- eller momsnummer läggs till här före kommersiell användning.'],
-        ['Kontakt', 'E-post: hello@kpivia.com.'],
-        ['Ännu inte täckt', 'Kommersiella licensvillkor, EULA, personuppgiftsbiträdesavtal, underbiträdeslista, support och servicenivåer samt återbetalningspolicy är inte publicerade, eftersom inget säljs. De läggs till, efter juridisk granskning, när kommersiella planer startar.'],
-      ],
-    },
-    terms: {
-      title: 'Webbplatsvillkor',
-      sections: [
-        ['Endast information', 'Innehållet beskriver en produkt under utveckling och är inget erbjudande. Funktioner, planer och priser kan ändras.'],
-        ['Programlicens', 'Community-utgåvan är licensierad under AGPL-3.0-only; se repositoriet. Någon kommersiell licens erbjuds inte ännu; om en införs publiceras villkoren här.'],
-        ['Ansvar och tillämplig lag', 'Webbplatsen tillhandahålls i befintligt skick. Programvaran tillhandahålls under AGPL-3.0-only utan garanti och utan ansvar, enligt avsnitt 15 och 16 i licensen. Inget här begränsar ansvar som enligt lag inte kan begränsas, eller tvingande konsumenträttigheter. Svensk lag gäller och svenska domstolar har behörighet, med förbehåll för tvingande regler som ger dig andra rättigheter.'],
-      ],
-    },
-  },
   articles: {
     product: {
       title: 'Produkt',
@@ -194,5 +143,5 @@ export default {
     },
     notice: 'Arbetsutkast, inte ett bindande erbjudande.',
   },
-  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', accessibility: 'Tillgänglighet', trademark: 'Varumärke', imprint: 'Leverantör', source: 'Källkod', lang: 'English' },
+  footer: { legal: 'Juridik', privacy: 'Integritet', cookies: 'Cookies', terms: 'Villkor', accessibility: 'Tillgänglighet', trademark: 'Varumärke', imprint: 'Företagsuppgifter', license: 'Kommersiell licens', support: 'Support och SLA', dpa: 'Biträdesavtal', refund: 'Återbetalning', source: 'Källkod', lang: 'English' },
 };

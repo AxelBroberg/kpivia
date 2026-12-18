@@ -104,57 +104,6 @@ export default {
     cmpLegend: { y: 'Yes', n: 'No', p: 'Partly', l: 'Paid plans only', u: 'Not assessed' },
     ctaTitle: 'Take a look', ctaText: 'Open the demo, or tell us what you need.',
   },
-  legal: {
-    draft: 'Pending lawyer review. This text describes our current practice and may change.',
-    privacy: {
-      title: 'Privacy policy',
-      sections: [
-        ['Controller', 'The controller for this website is Erik Axel Broberg, a private individual in Sweden, with no company registered yet. Contact: hello@kpivia.com. Emails to this address are forwarded to the controller through Cloudflare Email Routing. If a company is formed, this page will name it.'],
-        ['What this website collects', 'The website sets no cookies and loads no third-party fonts or embeds. For aggregate traffic statistics it uses Cloudflare Web Analytics, which according to Cloudflare does not use cookies or local storage and does not track individual visitors across sites; it receives page address, referrer, browser and country-level location data. The legal basis is our legitimate interest in understanding how the website is used (GDPR art. 6(1)(f)); Cloudflare acts as our processor and may process data in the United States under the EU-US Data Privacy Framework or standard contractual clauses. The website is hosted on GitHub Pages (GitHub, Inc., a Microsoft company), which may process IP addresses in server logs for security and operation under its own terms. We do not set cookies, build visitor profiles or sell data, and we receive no individual-level data from the statistics.'],
-        ['Contact form', 'The contact form is a preview and sends nothing. If you email hello@kpivia.com, we use your address and message only to answer you (GDPR art. 6(1)(f), or art. 6(1)(b) for steps before a contract), keep them for as long as the conversation needs and at most 24 months after the last message, and share them with nobody except the email providers that forward and store them (Cloudflare and the receiving mailbox provider).'],
-        ['Your rights', 'You may request access, rectification, erasure, restriction, portability and object to processing, and complain to the Swedish Authority for Privacy Protection (IMY). To use your rights, write to hello@kpivia.com. Providing personal data to us is voluntary.'],
-      ],
-    },
-    cookies: {
-      title: 'Cookie notice',
-      sections: [
-        ['Summary', 'This website sets no cookies and stores nothing in your browser. Its visitor statistics (Cloudflare Web Analytics) are cookieless, so no consent banner is shown.'],
-        ['If this changes', 'Analytics or other non-essential storage will only be added after you give consent, and this page will list each one.'],
-      ],
-    },
-    accessibility: {
-      title: 'Accessibility statement',
-      sections: [
-        ['Our aim', 'We aim for WCAG 2.2 level AA on this website and the product. The site uses semantic HTML, keyboard-operable navigation, visible focus and respects your light or dark setting. The product has automated accessibility tests (axe) for its screens.'],
-        ['Known limits', 'No formal audit has been done. Some screenshots may lack full text alternatives, and data-heavy charts are harder to use with a screen reader than tables.'],
-        ['Report a problem', 'Email hello@kpivia.com and describe the page and the problem. If we cannot help, you may contact the Swedish Post and Telecom Authority (PTS) in Sweden.'],
-      ],
-    },
-    trademark: {
-      title: 'Trademark policy',
-      sections: [
-        ['Status', 'Kpivia is a working name and has not been registered as a trademark. The name and logo may change.'],
-        ['Use of the name', 'You may say that you use or run Kpivia, and link to this site. Do not suggest that your product, service or company is made, endorsed or sponsored by the project, and do not use the name in a way that could be confused with it.'],
-        ['Modified versions', 'The AGPL gives you the right to modify the code. If you distribute a modified version or offer it as a service, call it by a different name.'],
-      ],
-    },
-    imprint: {
-      title: 'Provider information',
-      sections: [
-        ['Provider', 'This website is run by Erik Axel Broberg, a private individual in Sweden. No company is registered yet. Postal address and any organisation or VAT number will be added here before commercial use.'],
-        ['Contact', 'Email: hello@kpivia.com.'],
-        ['Not yet covered', 'Commercial licence terms, EULA, data processing agreement, sub-processor list, support and service levels and a refund policy are not published, because nothing is sold. They will be added, after legal review, when commercial plans start.'],
-      ],
-    },
-    terms: {
-      title: 'Website terms',
-      sections: [
-        ['Information only', 'Content describes a product in development and is not an offer. Features, plans and prices may change.'],
-        ['Software licence', 'The Community edition is licensed under AGPL-3.0-only; see the repository. No commercial licence is offered yet; if one is introduced, its terms will be published here.'],
-        ['Liability and governing law', 'The website is provided as is. The software is provided under the AGPL-3.0-only without warranty and without liability, as set out in sections 15 and 16 of that licence. Nothing here limits liability that cannot be limited by law, or any mandatory consumer rights. Swedish law applies and Swedish courts have jurisdiction, subject to mandatory rules that give you other rights.'],
-      ],
-    },
-  },
   articles: {
     product: {
       title: 'Product',
@@ -194,5 +143,5 @@ export default {
     },
     notice: 'Working draft, not a binding offer.',
   },
-  footer: { legal: 'Legal', privacy: 'Privacy', cookies: 'Cookies', terms: 'Terms', accessibility: 'Accessibility', trademark: 'Trademark', imprint: 'Provider info', source: 'Source code', lang: 'Svenska' },
+  footer: { legal: 'Legal', privacy: 'Privacy', cookies: 'Cookies', terms: 'Terms', accessibility: 'Accessibility', trademark: 'Trademark', imprint: 'Company details', license: 'Commercial License', support: 'Support and SLA', dpa: 'DPA', refund: 'Refunds', source: 'Source code', lang: 'Svenska' },
 };
