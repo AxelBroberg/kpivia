@@ -7,11 +7,45 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/platform/license"
 	"github.com/AxelBroberg/kpivia/internal/platform/problem"
 )
+
+// GetLicenseSeats implements gen.StrictServerInterface.
+func (s *Server) GetLicenseSeats(ctx context.Context, _ gen.GetLicenseSeatsRequestObject) (gen.GetLicenseSeatsResponseObject, error) {
+	if s.deps.Seats == nil {
+		return nil, errUnavailable
+	}
+	u, err := s.deps.Seats.Refresh(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := gen.GetLicenseSeats200JSONResponse{
+		Named: u.Named, Viewers: u.Viewers, NamedLimit: u.NamedLimit, ViewerLimit: u.ViewerLimit,
+		WindowDays: int(u.Window / (24 * time.Hour)), Enforced: u.Enforced, AtLimit: u.AtLimit,
+		OverLimit: u.OverLimit, Blocking: u.Blocking,
+	}
+	if !u.OverSince.IsZero() {
+		out.OverSince, out.CourtesyEnds = &u.OverSince, &u.CourtesyEnds
+	}
+	return out, nil
+}
+
+// GetLicenseUsageReport implements gen.StrictServerInterface. The report is
+// only returned to the administrator who asks; nothing is sent anywhere.
+func (s *Server) GetLicenseUsageReport(ctx context.Context, _ gen.GetLicenseUsageReportRequestObject) (gen.GetLicenseUsageReportResponseObject, error) {
+	if s.deps.Seats == nil {
+		return nil, errUnavailable
+	}
+	r, err := s.deps.Seats.Report(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetLicenseUsageReport200JSONResponse{Payload: r.Payload, Alg: r.Algorithm, Signature: r.Signature}, nil
+}
 
 // GetLicense implements gen.StrictServerInterface. It returns what the web
 // app needs to show editions and locked features; the key is never included.

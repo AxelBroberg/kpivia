@@ -201,6 +201,8 @@ func mapAuthError(err error) error {
 	switch {
 	case errors.Is(err, auth.ErrEmailTaken):
 		return errConflict("A user with this userName already exists.")
+	case errors.Is(err, auth.ErrSeatLimit):
+		return errForbidden("The seats of the Kpivia license are used up, so no new person can be activated.")
 	case errors.Is(err, auth.ErrInvalidEmail):
 		return errInvalid("The userName must be the person's email address.")
 	case errors.Is(err, auth.ErrInvalidName):

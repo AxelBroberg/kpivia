@@ -23,3 +23,13 @@ export function isFeatureLocked(error: unknown): boolean {
     (error.problem as { code?: string } | undefined)?.code === 'feature_locked'
   )
 }
+
+export type LicenseSeats = components['schemas']['LicenseSeats']
+
+/** Seat usage for administrators (settings.manage); everyone else gets a 403. */
+export const licenseSeatsQueryOptions = queryOptions({
+  queryKey: ['license', 'seats'],
+  queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/admin/license/seats', { signal })),
+  staleTime: 5 * 60_000,
+  retry: false,
+})

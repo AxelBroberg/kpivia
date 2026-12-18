@@ -58,6 +58,8 @@ func authProblem(err error) (p problem.Details, ok bool) {
 		return mk(http.StatusBadRequest, "invalid_token", "This link is invalid or has expired. Ask for a new one.")
 	case errors.Is(err, auth.ErrSetupDone):
 		return mk(http.StatusConflict, "setup_done", "Kpivia has already been set up. Sign in instead.")
+	case errors.Is(err, auth.ErrSeatLimit):
+		return mk(http.StatusForbidden, "seat_limit_reached", "The seats of the license are used up and the courtesy period has ended, so no new person can be activated. Disable people who no longer need access or extend the license. Existing users are not affected.")
 	case errors.Is(err, auth.ErrEmailTaken):
 		return mk(http.StatusConflict, "email_taken", "A user with this email address already exists.")
 	case errors.Is(err, auth.ErrInvalidEmail):

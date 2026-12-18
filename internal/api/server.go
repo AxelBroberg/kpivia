@@ -44,6 +44,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/query"
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/scim"
+	"github.com/AxelBroberg/kpivia/internal/seats"
 	"github.com/AxelBroberg/kpivia/internal/semantic/store"
 	"github.com/AxelBroberg/kpivia/internal/sharing"
 	"github.com/AxelBroberg/kpivia/internal/sso"
@@ -110,6 +111,8 @@ type Deps struct {
 	Principal func(ctx context.Context) query.Principal
 	// License holds the verified license key; nil runs as Community.
 	License *license.Manager
+	// Seats meters the seats the license covers; nil disables the seat endpoints.
+	Seats *seats.Service
 	// Authz checks the permission every operation declares; nil denies
 	// everything except public operations.
 	Authz authz.Checker
@@ -234,6 +237,9 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	case errors.Is(err, authz.ErrConflict), errors.Is(err, authz.ErrLastAdmin):
 		problem.Error(w, r, http.StatusConflict, err.Error())
+		return
+	case errors.Is(err, seats.ErrNoLicense):
+		problem.Error(w, r, http.StatusConflict, "There is no license key, so there is nothing to report.")
 		return
 	case errors.Is(err, errUnavailable):
 		problem.Error(w, r, http.StatusServiceUnavailable, "This feature needs the metadata database.")

@@ -162,3 +162,28 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 }
+
+func TestSignReport(t *testing.T) {
+	c := &clock{t: now}
+	m := manager(t, PlanBusiness, nil, c)
+	payload := []byte(`{"namedUsers":3}`)
+	sig, ok := m.SignReport(payload)
+	if !ok || sig == "" {
+		t.Fatal("a licensed manager signs reports")
+	}
+	if !VerifyReport(m.token, payload, sig) {
+		t.Fatal("the issuer verifies the report with the license key")
+	}
+	if VerifyReport(m.token, []byte(`{"namedUsers":2}`), sig) {
+		t.Fatal("a changed report must not verify")
+	}
+	if VerifyReport("other-key", payload, sig) {
+		t.Fatal("another license key must not verify")
+	}
+	if _, ok := (*Manager)(nil).SignReport(payload); ok {
+		t.Fatal("Community cannot sign")
+	}
+	if _, ok := NewManager("", nil, "", nil).SignReport(payload); ok {
+		t.Fatal("no key, no signature")
+	}
+}

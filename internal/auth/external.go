@@ -70,6 +70,9 @@ func (s *Service) ProvisionExternalUser(ctx context.Context, tx pgx.Tx, email, n
 	if name, err = normaliseName(name); err != nil {
 		return User{}, err
 	}
+	if err := s.allowActivation(ctx, tx); err != nil {
+		return User{}, err
+	}
 	row, err := s.q.WithTx(tx).CreateUser(ctx, queries.CreateUserParams{
 		ID: uuid.Must(uuid.NewV7()), Kind: string(KindUser), Email: email, DisplayName: name, Status: string(StatusActive),
 	})
@@ -85,6 +88,9 @@ func (s *Service) ProvisionExternalUser(ctx context.Context, tx pgx.Tx, email, n
 // ActivateInvitedUser marks an invited user active in tx, because the
 // identity provider vouched for their email address.
 func (s *Service) ActivateInvitedUser(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if err := s.allowActivation(ctx, tx); err != nil {
+		return err
+	}
 	q := s.q.WithTx(tx)
 	if _, err := q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusActive)}); err != nil {
 		return err

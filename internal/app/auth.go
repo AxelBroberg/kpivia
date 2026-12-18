@@ -83,6 +83,9 @@ func (a *App) newAuth() (*auth.Service, error) {
 	if a.AuthzService != nil {
 		opts = append(opts, auth.WithUserDeleteHook(a.AuthzService.RemoveUser), auth.WithAdminGuard(a.AuthzService.WithAdminGuard))
 	}
+	if a.Seats != nil {
+		opts = append(opts, auth.WithActivationGuard(a.Seats.Guard))
+	}
 	return auth.NewService(a.DB, cfg, opts...), nil
 }
 

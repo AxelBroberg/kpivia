@@ -192,6 +192,56 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/license/seats:
+    get:
+      operationId: getLicenseSeats
+      summary: Show seat usage against the license
+      description: |
+        Active named users and viewers in the last 30 days, the seats the
+        license covers and whether usage is at or over the limit. Computed
+        locally; nothing is sent anywhere. Usage over the seats starts a
+        14-day courtesy window (`courtesyEnds`); after it only the activation
+        of new people is refused (problem code `seat_limit_reached`). People
+        who are already active are never locked out. A limit of 0 means the
+        license sets none.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The seat usage.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseSeats"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/license/usage-report:
+    get:
+      operationId: getLicenseUsageReport
+      summary: Export the signed usage report
+      description: |
+        A signed report of the seat usage (counts only, no names or email
+        addresses) for usage-based billing. An administrator downloads it and
+        decides whether to send it to the vendor; Kpivia never sends it. The
+        signature is an HMAC derived from the license key, so the issuer can
+        verify it. Answers 409 without a license key.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      responses:
+        "200":
+          description: The signed report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LicenseUsageReport"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/update:
     get:
       operationId: getUpdateStatus
@@ -12999,6 +13049,54 @@ components:
             type: string
           description: Paid features that are on now.
       required: [status, plan, reason, licenseId, company, seats, viewerSeats, features]
+    LicenseSeats:
+      type: object
+      properties:
+        named:
+          type: integer
+          description: Active people who hold a role other than Viewer, in the window.
+        viewers:
+          type: integer
+          description: Active people who only hold the Viewer role (or no role), in the window.
+        namedLimit:
+          type: integer
+          description: Licensed full seats; 0 means no limit.
+        viewerLimit:
+          type: integer
+          description: Licensed viewer seats; 0 means no limit.
+        windowDays:
+          type: integer
+        enforced:
+          type: boolean
+          description: True when the license sets at least one limit.
+        atLimit:
+          type: boolean
+          description: A pool is full or over.
+        overLimit:
+          type: boolean
+          description: A pool is over its seats.
+        blocking:
+          type: boolean
+          description: True when the courtesy window has passed and new people cannot be activated.
+        overSince:
+          type: string
+          format: date-time
+        courtesyEnds:
+          type: string
+          format: date-time
+      required: [named, viewers, namedLimit, viewerLimit, windowDays, enforced, atLimit, overLimit, blocking]
+    LicenseUsageReport:
+      type: object
+      description: A usage report with its signature. `payload` is base64url (no padding) of a JSON object with counts only.
+      properties:
+        payload:
+          type: string
+        alg:
+          type: string
+          example: HMAC-SHA256
+        signature:
+          type: string
+      required: [payload, alg, signature]
     UpdateStatus:
       type: object
       properties:

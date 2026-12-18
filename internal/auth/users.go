@@ -249,6 +249,9 @@ func (s *Service) AcceptInvite(ctx context.Context, token, name, password string
 		if err != nil {
 			return err
 		}
+		if err := s.allowActivation(ctx, tx); err != nil {
+			return err
+		}
 		n, err := q.ActivateInvitedUser(ctx, queries.ActivateInvitedUserParams{ID: t.UserID, DisplayName: name, PasswordHash: &hash})
 		if err != nil {
 			return err
@@ -489,6 +492,11 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, upd UserUpdate) 
 				status := StatusActive
 				if row.Kind == string(KindUser) && row.PasswordHash == nil && row.LastLoginAt == nil {
 					status = StatusInvited
+				}
+				if status == StatusActive && row.Kind == string(KindUser) {
+					if err := s.allowActivation(ctx, tx); err != nil {
+						return err
+					}
 				}
 				if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(status)}); err != nil {
 					return err

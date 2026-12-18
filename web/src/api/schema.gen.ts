@@ -116,6 +116,56 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/license/seats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Show seat usage against the license
+     * @description Active named users and viewers in the last 30 days, the seats the
+     *     license covers and whether usage is at or over the limit. Computed
+     *     locally; nothing is sent anywhere. Usage over the seats starts a
+     *     14-day courtesy window (`courtesyEnds`); after it only the activation
+     *     of new people is refused (problem code `seat_limit_reached`). People
+     *     who are already active are never locked out. A limit of 0 means the
+     *     license sets none.
+     */
+    get: operations['getLicenseSeats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/license/usage-report': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export the signed usage report
+     * @description A signed report of the seat usage (counts only, no names or email
+     *     addresses) for usage-based billing. An administrator downloads it and
+     *     decides whether to send it to the vendor; Kpivia never sends it. The
+     *     signature is an HMAC derived from the license key, so the issuer can
+     *     verify it. Answers 409 without a license key.
+     */
+    get: operations['getLicenseUsageReport']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/update': {
     parameters: {
       query?: never
@@ -7210,6 +7260,36 @@ export interface components {
       /** @description Paid features that are on now. */
       features: string[]
     }
+    LicenseSeats: {
+      /** @description Active people who hold a role other than Viewer, in the window. */
+      named: number
+      /** @description Active people who only hold the Viewer role (or no role), in the window. */
+      viewers: number
+      /** @description Licensed full seats; 0 means no limit. */
+      namedLimit: number
+      /** @description Licensed viewer seats; 0 means no limit. */
+      viewerLimit: number
+      windowDays: number
+      /** @description True when the license sets at least one limit. */
+      enforced: boolean
+      /** @description A pool is full or over. */
+      atLimit: boolean
+      /** @description A pool is over its seats. */
+      overLimit: boolean
+      /** @description True when the courtesy window has passed and new people cannot be activated. */
+      blocking: boolean
+      /** Format: date-time */
+      overSince?: string
+      /** Format: date-time */
+      courtesyEnds?: string
+    }
+    /** @description A usage report with its signature. `payload` is base64url (no padding) of a JSON object with counts only. */
+    LicenseUsageReport: {
+      payload: string
+      /** @example HMAC-SHA256 */
+      alg: string
+      signature: string
+    }
     UpdateStatus: {
       /** @description False when the update check is switched off. */
       enabled: boolean
@@ -10166,6 +10246,51 @@ export interface operations {
         }
       }
       401: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLicenseSeats: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The seat usage. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseSeats']
+        }
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  getLicenseUsageReport: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The signed report. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseUsageReport']
+        }
+      }
+      403: components['responses']['Problem']
+      409: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

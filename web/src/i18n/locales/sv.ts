@@ -35,6 +35,14 @@ export const sv: Resources = {
     grace:
       'Din licens har gått ut. Betalfunktionerna slutar fungera den {{date}}; förnya licensnyckeln innan dess.',
     badge: 'Låst',
+    seats: {
+      region: 'Platsanvändning',
+      atLimit:
+        'Platserna i er licens används fullt ut: {{named}} fullständiga användare och {{viewers}} läsare var aktiva de senaste 30 dagarna. Fler personer kan överskrida licensen.',
+      over: 'Platserna i er licens är överskridna: {{named}} fullständiga användare och {{viewers}} läsare var aktiva de senaste 30 dagarna. Fram till {{date}} ändras ingenting; därefter kan inga nya personer aktiveras. Befintliga användare spärras aldrig.',
+      blocking:
+        'Platserna i er licens är överskridna och karenstiden har gått ut, så inga nya personer kan aktiveras. Befintliga användare påverkas inte. Inaktivera personer som inte längre behöver åtkomst eller förläng licensen.',
+    },
   },
   whatsNew: {
     region: 'Nyheter',
@@ -792,6 +800,8 @@ export const sv: Resources = {
         privileged_account:
           'Det här administratörskontot kan inte kopplas till SSO automatiskt. Be en annan administratör.',
         account_disabled: 'Kontot är inaktiverat. Kontakta en administratör.',
+        seat_limit:
+          'Kpivias licens har ingen ledig plats, så ett nytt konto kan inte skapas. Kontakta en administratör.',
         rate_limited: 'För många försök. Vänta en stund och försök igen.',
         error: 'SSO misslyckades. Försök igen eller kontakta en administratör.',
       },

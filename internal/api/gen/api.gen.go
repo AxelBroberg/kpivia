@@ -7082,6 +7082,36 @@ type InviteUserRequest struct {
 	Email       Email       `json:"email"`
 }
 
+// LicenseSeats defines model for LicenseSeats.
+type LicenseSeats struct {
+	// AtLimit A pool is full or over.
+	AtLimit bool `json:"atLimit"`
+
+	// Blocking True when the courtesy window has passed and new people cannot be activated.
+	Blocking     bool       `json:"blocking"`
+	CourtesyEnds *time.Time `json:"courtesyEnds,omitempty"`
+
+	// Enforced True when the license sets at least one limit.
+	Enforced bool `json:"enforced"`
+
+	// Named Active people who hold a role other than Viewer, in the window.
+	Named int `json:"named"`
+
+	// NamedLimit Licensed full seats; 0 means no limit.
+	NamedLimit int `json:"namedLimit"`
+
+	// OverLimit A pool is over its seats.
+	OverLimit bool       `json:"overLimit"`
+	OverSince *time.Time `json:"overSince,omitempty"`
+
+	// ViewerLimit Licensed viewer seats; 0 means no limit.
+	ViewerLimit int `json:"viewerLimit"`
+
+	// Viewers Active people who only hold the Viewer role (or no role), in the window.
+	Viewers    int `json:"viewers"`
+	WindowDays int `json:"windowDays"`
+}
+
 // LicenseStatus defines model for LicenseStatus.
 type LicenseStatus struct {
 	Company string     `json:"company"`
@@ -7116,6 +7146,14 @@ type LicenseStatusPlan string
 // 30 days ago, paid features still on), `expired`, `not_yet_valid`
 // or `invalid` (not genuine or for another installation).
 type LicenseStatusStatus string
+
+// LicenseUsageReport A usage report with its signature. `payload` is base64url (no padding) of a JSON object with counts only.
+type LicenseUsageReport struct {
+	// Alg Example: HMAC-SHA256
+	Alg       string `json:"alg"`
+	Payload   string `json:"payload"`
+	Signature string `json:"signature"`
+}
 
 // LineageAffected defines model for LineageAffected.
 type LineageAffected struct {
@@ -10640,6 +10678,12 @@ type ServerInterface interface {
 	// GetDiagnostics Download a diagnostics bundle for support
 	// (GET /api/v1/admin/diagnostics)
 	GetDiagnostics(w http.ResponseWriter, r *http.Request)
+	// GetLicenseSeats Show seat usage against the license
+	// (GET /api/v1/admin/license/seats)
+	GetLicenseSeats(w http.ResponseWriter, r *http.Request)
+	// GetLicenseUsageReport Export the signed usage report
+	// (GET /api/v1/admin/license/usage-report)
+	GetLicenseUsageReport(w http.ResponseWriter, r *http.Request)
 	// SendTestEmail Send a test email
 	// (POST /api/v1/admin/mail/test)
 	SendTestEmail(w http.ResponseWriter, r *http.Request)
@@ -11655,6 +11699,34 @@ func (siw *ServerInterfaceWrapper) GetDiagnostics(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDiagnostics(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLicenseSeats operation middleware
+func (siw *ServerInterfaceWrapper) GetLicenseSeats(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicenseSeats(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLicenseUsageReport operation middleware
+func (siw *ServerInterfaceWrapper) GetLicenseUsageReport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLicenseUsageReport(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20139,6 +20211,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/version", wrapper.GetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/notices", wrapper.GetThirdPartyNotices)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/license", wrapper.GetLicense)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license/seats", wrapper.GetLicenseSeats)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license/usage-report", wrapper.GetLicenseUsageReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/diagnostics", wrapper.GetDiagnostics)
@@ -20526,6 +20600,128 @@ type GetDiagnosticsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetDiagnosticsdefaultApplicationProblemPlusJSONResponse) VisitGetDiagnosticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseSeatsRequestObject struct {
+}
+
+type GetLicenseSeatsResponseObject interface {
+	VisitGetLicenseSeatsResponse(w http.ResponseWriter) error
+}
+
+type GetLicenseSeats200JSONResponse LicenseSeats
+
+func (response GetLicenseSeats200JSONResponse) VisitGetLicenseSeatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseSeats403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLicenseSeats403ApplicationProblemPlusJSONResponse) VisitGetLicenseSeatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseSeatsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLicenseSeatsdefaultApplicationProblemPlusJSONResponse) VisitGetLicenseSeatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseUsageReportRequestObject struct {
+}
+
+type GetLicenseUsageReportResponseObject interface {
+	VisitGetLicenseUsageReportResponse(w http.ResponseWriter) error
+}
+
+type GetLicenseUsageReport200JSONResponse LicenseUsageReport
+
+func (response GetLicenseUsageReport200JSONResponse) VisitGetLicenseUsageReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseUsageReport403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLicenseUsageReport403ApplicationProblemPlusJSONResponse) VisitGetLicenseUsageReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseUsageReport409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLicenseUsageReport409ApplicationProblemPlusJSONResponse) VisitGetLicenseUsageReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLicenseUsageReportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLicenseUsageReportdefaultApplicationProblemPlusJSONResponse) VisitGetLicenseUsageReportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -52008,6 +52204,12 @@ type StrictServerInterface interface {
 	// GetDiagnostics Download a diagnostics bundle for support
 	// (GET /api/v1/admin/diagnostics)
 	GetDiagnostics(ctx context.Context, request GetDiagnosticsRequestObject) (GetDiagnosticsResponseObject, error)
+	// GetLicenseSeats Show seat usage against the license
+	// (GET /api/v1/admin/license/seats)
+	GetLicenseSeats(ctx context.Context, request GetLicenseSeatsRequestObject) (GetLicenseSeatsResponseObject, error)
+	// GetLicenseUsageReport Export the signed usage report
+	// (GET /api/v1/admin/license/usage-report)
+	GetLicenseUsageReport(ctx context.Context, request GetLicenseUsageReportRequestObject) (GetLicenseUsageReportResponseObject, error)
 	// SendTestEmail Send a test email
 	// (POST /api/v1/admin/mail/test)
 	SendTestEmail(ctx context.Context, request SendTestEmailRequestObject) (SendTestEmailResponseObject, error)
@@ -53068,6 +53270,54 @@ func (sh *strictHandler) GetDiagnostics(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDiagnosticsResponseObject); ok {
 		if err := validResponse.VisitGetDiagnosticsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicenseSeats operation middleware
+func (sh *strictHandler) GetLicenseSeats(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseSeatsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicenseSeats(ctx, request.(GetLicenseSeatsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicenseSeats")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseSeatsResponseObject); ok {
+		if err := validResponse.VisitGetLicenseSeatsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLicenseUsageReport operation middleware
+func (sh *strictHandler) GetLicenseUsageReport(w http.ResponseWriter, r *http.Request) {
+	var request GetLicenseUsageReportRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLicenseUsageReport(ctx, request.(GetLicenseUsageReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLicenseUsageReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLicenseUsageReportResponseObject); ok {
+		if err := validResponse.VisitGetLicenseUsageReportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

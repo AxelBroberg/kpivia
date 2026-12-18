@@ -111,6 +111,9 @@ func (s *Service) UpdateExternalUser(ctx context.Context, tx pgx.Tx, id uuid.UUI
 				return User{}, err
 			}
 		case *upd.Active && row.Status == string(StatusDisabled):
+			if err := s.allowActivation(ctx, tx); err != nil {
+				return User{}, err
+			}
 			if row, err = q.SetUserStatus(ctx, queries.SetUserStatusParams{ID: id, Status: string(StatusActive)}); err != nil {
 				return User{}, err
 			}

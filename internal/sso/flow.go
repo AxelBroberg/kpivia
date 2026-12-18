@@ -38,8 +38,10 @@ const (
 	CodeNoAccount      = "no_account"
 	CodePrivilegedLink = "privileged_account"
 	CodeAccountOff     = "account_disabled"
-	CodeRateLimited    = "rate_limited"
-	CodeInternal       = "error"
+	// CodeSeatLimit: the license has no free seat for a new person.
+	CodeSeatLimit   = "seat_limit"
+	CodeRateLimited = "rate_limited"
+	CodeInternal    = "error"
 )
 
 // Failure is a sign-in that did not succeed, with the code to show.
@@ -463,6 +465,9 @@ func (s *Service) link(ctx context.Context, p policy, id Identity, u auth.User, 
 			Details: map[string]any{"provider_id": p.ID.String(), "activated_invite": activated, "via_scim": viaDirectory},
 		})
 	})
+	if errors.Is(err, auth.ErrSeatLimit) {
+		return nil, CodeSeatLimit, nil
+	}
 	if err != nil {
 		return nil, "", err
 	}
@@ -500,6 +505,9 @@ func (s *Service) provision(ctx context.Context, p policy, id Identity, email st
 			Details: map[string]any{"provider_id": p.ID.String(), "default_role": p.DefaultRole},
 		})
 	})
+	if errors.Is(err, auth.ErrSeatLimit) {
+		return nil, CodeSeatLimit, nil
+	}
 	if err != nil {
 		return nil, "", err
 	}
