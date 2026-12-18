@@ -8,6 +8,14 @@
 4. Open a PR to `main` that links the issue (`Closes #123`) and completes the security checklist in the template.
 5. CI must pass; at least one review; squash merge.
 
+## Licence, CLA and trademark
+
+- Kpivia is AGPL-3.0-only. Some editions are offered commercially as well (see `docs/adr/0039-open-core-model.md`), so outside contributions need a [Contributor License Agreement](CLA.md). You keep your copyright; you grant the project owner a licence that includes the right to relicense.
+- To sign, write this sentence unchanged in the description of each pull request: `I have read the Kpivia Contributor License Agreement (CLA.md, version 1.0) and I agree to its terms for this contribution.` The `CLA` check fails without it. The project owner and automation accounts are exempt. No outside pull request is merged without it.
+- If your employer may have rights in your work, get their permission first (CLA section 3).
+- Do not copy code from sources whose licence is incompatible with AGPL-3.0-only, and say in the PR if you reuse anything.
+- The name and logo are covered by the [trademark policy](TRADEMARK.md).
+
 ## Standards
 
 - Architecture and decisions: `docs/architecture.md`, `docs/adr/`. New significant decisions get a new ADR.

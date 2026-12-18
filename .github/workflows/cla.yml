@@ -1,0 +1,40 @@
+# CLA check: pull requests from outside contributors must carry the CLA
+# statement from CLA.md in their description. The owner and automation accounts
+# are exempt. Uses no secrets and no third-party action: the script only reads
+# the event payload. It runs on pull_request (read-only token for forks) and
+# takes the script from the base branch, so a pull request cannot change the
+# check that judges it. This is a separate check; it does not touch ci-ok.
+name: CLA
+
+on:
+  pull_request:
+    # `edited` re-runs the check when the description is changed.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cla:
+    name: cla
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check-cla.sh
+      - name: Check CLA statement
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # Only absent on the pull request that introduces the script itself.
+          if [ ! -f scripts/check-cla.sh ]; then echo "::notice::check-cla.sh not on the base branch yet"; exit 0; fi
+          bash scripts/check-cla.sh

@@ -10,6 +10,10 @@
 
 -
 
+## Contributor licence
+
+<!-- Outside contributors: paste the CLA sentence from CONTRIBUTING.md here. The owner and bots can leave this out. -->
+
 ## Security checklist
 
 - [ ] New/changed endpoints declare a permission and have authorisation tests
