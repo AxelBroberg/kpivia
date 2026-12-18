@@ -96,6 +96,7 @@ var Operations = map[string]Operation{
 	"EraseInputTablePersonalData":   {Method: "POST", Path: "/api/v1/input-tables/{tableId}/erasure", Permission: "input.manage"},
 	"EraseUser":                     {Method: "POST", Path: "/api/v1/users/{userId}/erasure", Permission: "privacy.manage"},
 	"EvaluateAlert":                 {Method: "POST", Path: "/api/v1/alerts/{alertId}/evaluate", Permission: "schedules.manage"},
+	"ExplainAiResults":              {Method: "POST", Path: "/api/v1/ai/explain", Permission: "query.builder"},
 	"ExportAccessReview":            {Method: "GET", Path: "/api/v1/governance/access-review.csv", Permission: "governance.read"},
 	"ExportDocument":                {Method: "POST", Path: "/api/v1/documents/{documentId}/export", Permission: "content.read"},
 	"ExportOwnData":                 {Method: "GET", Path: "/api/v1/auth/data-export", Permission: "authenticated"},

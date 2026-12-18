@@ -19,3 +19,13 @@ export const aiStatusQueryOptions = queryOptions({
 export async function askAiQuestion(question: string): Promise<AiQuestionResponse> {
   return unwrap(await api.POST('/api/v1/ai/question', { body: { question } }))
 }
+
+export type AiExplainResponse = components['schemas']['AiExplainResponse']
+
+/** Summarises the results of up to 12 queries; sends rows, so it is a separate opt-in. */
+export async function explainAiResults(
+  title: string,
+  items: components['schemas']['AiExplainRequest']['items'],
+): Promise<AiExplainResponse> {
+  return unwrap(await api.POST('/api/v1/ai/explain', { body: { title, items } }))
+}

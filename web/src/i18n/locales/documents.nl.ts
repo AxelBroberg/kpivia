@@ -352,6 +352,15 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     needsValue: 'Geef {{name}} een standaardwaarde, of vraag ernaar wanneer het document opent.',
     previewHint: 'Het gegevensvoorbeeld gebruikt de standaardwaarden.',
   },
+  summary: {
+    button: 'Samenvatten',
+    title: 'Dit document samenvatten',
+    privacy:
+      'Stuurt tot 50 rijen van elke query, zoals u ze mag zien, naar {{provider}}. Controleer de regels van uw organisatie voordat u doorgaat.',
+    run: 'Samenvatten',
+    working: 'Samenvatten…',
+    unverified: 'Geschreven door een AI-model. Controleer de cijfers voordat u erop vertrouwt.',
+  },
   queryPanel: {
     ask: {
       title: 'Stel een vraag',

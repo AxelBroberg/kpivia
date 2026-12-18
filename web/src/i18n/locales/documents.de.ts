@@ -360,6 +360,16 @@ export const documentsDe: PartialSectionResources<'documents'> = {
       'Geben Sie {{name}} einen Standardwert oder fragen Sie ihn beim Öffnen des Dokuments ab.',
     previewHint: 'Die Datenvorschau verwendet die Standardwerte.',
   },
+  summary: {
+    button: 'Zusammenfassen',
+    title: 'Dokument zusammenfassen',
+    privacy:
+      'Sendet bis zu 50 Zeilen jeder Abfrage, so wie Sie sie sehen dürfen, an {{provider}}. Prüfen Sie die Regeln Ihrer Organisation, bevor Sie fortfahren.',
+    run: 'Zusammenfassen',
+    working: 'Fasst zusammen …',
+    unverified:
+      'Von einem KI-Modell verfasst. Prüfen Sie die Zahlen, bevor Sie sich darauf verlassen.',
+  },
   queryPanel: {
     ask: {
       title: 'Frage stellen',

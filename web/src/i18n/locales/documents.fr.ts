@@ -357,6 +357,15 @@ export const documentsFr: PartialSectionResources<'documents'> = {
       'Donnez une valeur par défaut à {{name}}, ou demandez-la à l’ouverture du document.',
     previewHint: 'L’aperçu des données utilise les valeurs par défaut.',
   },
+  summary: {
+    button: 'Résumer',
+    title: 'Résumer ce document',
+    privacy:
+      "Envoie jusqu'à 50 lignes de chaque requête, telles que vous avez le droit de les voir, à {{provider}}. Vérifiez les règles de votre organisation avant de continuer.",
+    run: 'Résumer',
+    working: 'Résumé en cours…',
+    unverified: "Rédigé par un modèle d'IA. Vérifiez les chiffres avant de vous y fier.",
+  },
   queryPanel: {
     ask: {
       title: 'Poser une question',

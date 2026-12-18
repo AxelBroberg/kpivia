@@ -50,6 +50,9 @@ const (
 type Assistant struct {
 	Provider Provider
 	Audit    audit.Recorder
+	// ShareData allows Explain to send rows the person may see to the
+	// provider. Off unless the administrator sets KPIVIA_AI_SHARE_DATA.
+	ShareData bool
 	// Now supplies the date given to the model for relative periods.
 	Now func() time.Time
 }

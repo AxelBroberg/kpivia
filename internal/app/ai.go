@@ -22,5 +22,5 @@ func (a *App) newAI() (*ai.Assistant, error) {
 		return nil, fmt.Errorf("KPIVIA_AI_URL: %w", err)
 	}
 	a.Logger.Info("ai assistant enabled", "provider", p.Name())
-	return &ai.Assistant{Provider: p, Audit: a.Audit}, nil
+	return &ai.Assistant{Provider: p, Audit: a.Audit, ShareData: c.ShareData}, nil
 }

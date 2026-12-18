@@ -346,6 +346,15 @@ export const documentsSv: SectionResources<'documents'> = {
     needsValue: 'Ge {{name}} ett standardvärde, eller fråga efter det när dokumentet öppnas.',
     previewHint: 'Dataförhandsgranskningen använder standardvärdena.',
   },
+  summary: {
+    button: 'Sammanfatta',
+    title: 'Sammanfatta dokumentet',
+    privacy:
+      'Skickar upp till 50 rader från varje fråga, som du får se dem, till {{provider}}. Kontrollera din organisations regler innan du fortsätter.',
+    run: 'Sammanfatta',
+    working: 'Sammanfattar …',
+    unverified: 'Skriven av en AI-modell. Kontrollera siffrorna innan du litar på dem.',
+  },
   queryPanel: {
     ask: {
       title: 'Ställ en fråga',

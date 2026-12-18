@@ -4785,6 +4785,36 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/ai/explain': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Explain results or summarise a dashboard
+     * @description Runs each given semantic query as the caller, so data source grants
+     *     and row and column policies apply, and sends the first 50 rows of each
+     *     result to the configured language model, which replies with a short
+     *     plain-language summary. Because this sends data rows it needs its own
+     *     switch (`KPIVIA_AI_SHARE_DATA`, off by default; `404` while off, see
+     *     `dataSharing` of the status). Queries on fields the assistant does not
+     *     describe (hidden, deprecated, personal data) are refused. At most 12
+     *     queries per request. The prompt (titles, column and row counts, never
+     *     the values) and the reply are recorded in the audit log, and the
+     *     request fails if they cannot be recorded. `422` when a query is not
+     *     valid or the reply is empty; `502` when the provider fails.
+     */
+    post: operations['explainAiResults']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/ai/question': {
     parameters: {
       query?: never
@@ -8947,6 +8977,23 @@ export interface components {
       enabled: boolean
       /** @description Host and model that questions are sent to; empty when disabled. */
       provider?: string
+      /** @description Whether the administrator also allows sending result rows, so results can be explained and dashboards summarised. */
+      dataSharing?: boolean
+    }
+    AiExplainRequest: {
+      /** @description Name of the dashboard or document being summarised. */
+      title?: string
+      items: {
+        title: string
+        query: components['schemas']['SemanticQuery']
+      }[]
+    }
+    AiExplainResponse: {
+      /** @description Plain-language summary from the model. Not verified. */
+      summary: string
+      provider: string
+      /** @description How many rows were sent to the provider. */
+      rowsShared: number
     }
     AiQuestionRequest: {
       question: string
@@ -17847,6 +17894,37 @@ export interface operations {
       }
       401: components['responses']['Problem']
       default: components['responses']['Problem']
+    }
+  }
+  explainAiResults: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AiExplainRequest']
+      }
+    }
+    responses: {
+      /** @description The summary. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AiExplainResponse']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      502: components['responses']['Problem']
     }
   }
   askAiQuestion: {
