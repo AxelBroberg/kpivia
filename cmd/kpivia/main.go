@@ -173,8 +173,9 @@ func serve(args []string, stderr io.Writer) error {
 	}
 
 	telOwned = true
-	a, err := app.New(cfg, logger, app.WithTelemetry(tel), app.WithDatabase(pool),
-		app.WithCrypto(crypto.NewService(keyring)))
+	opts := append([]app.Option{app.WithTelemetry(tel), app.WithDatabase(pool),
+		app.WithCrypto(crypto.NewService(keyring))}, editionOptions()...)
+	a, err := app.New(cfg, logger, opts...)
 	if err != nil {
 		return err
 	}

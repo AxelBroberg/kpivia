@@ -56,6 +56,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: go build
         run: CGO_ENABLED=0 go build -trimpath ./...
+      # Community edition (ADR-0039): the community tag must build and must
+      # not link any code from ee/.
+      - name: go build (community tag)
+        run: |
+          CGO_ENABLED=0 go build -trimpath -tags community ./...
+          if go list -deps -tags community ./cmd/kpivia | grep -q '/kpivia/ee'; then
+            echo "::error::the community build links code from ee/"; exit 1
+          fi
       # dbt import acceptance test (#34): dbt Labs' jaffle-shop must import
       # with nothing skipped. Pinned so that upstream changes are deliberate.
       - name: Check out jaffle-shop
