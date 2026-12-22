@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"slices"
 	"time"
 
@@ -190,7 +191,9 @@ func (s *Server) DeleteDataSource(ctx context.Context, req gen.DeleteDataSourceR
 		// The source is gone whatever happens here; a failure is for the
 		// operator to see, not for the caller.
 		if err := s.deps.Uploads.RemoveFiles(context.WithoutCancel(ctx), src.ID, src.Database); err != nil {
-			logging.FromContext(ctx).ErrorContext(ctx, "remove uploaded files", "data_source_id", src.ID, "error", err)
+			// The message can name the source's folder, which a user chose.
+			msg := strings.ReplaceAll(strings.ReplaceAll(err.Error(), "\n", " "), "\r", " ")
+			logging.FromContext(ctx).ErrorContext(ctx, "remove uploaded files", "data_source_id", src.ID, "error", msg)
 		}
 	}
 	s.invalidateResults(ctx, req.DataSourceId)
