@@ -68,14 +68,17 @@ services:
       KPIVIA_DATABASE_MAX_CONNS: "6"
       KPIVIA_QUERY_CACHE_MEMORY_MB: "48"
       # Extracts (DuckDB) are not enabled: KPIVIA_EXTRACTS_DIR is unset, so no DuckDB memory or threads are used.
-      GOMEMLIMIT: 600MiB
+      GOMEMLIMIT: 800MiB
       GOMAXPROCS: "1"
       KPIVIA_DEFAULT_LANGUAGE: en
-      # Uploaded files (Excel, CSV) for "uploads" data sources live on the demo-data
-      # volume. Kept below Cloudflare's 100 MB request limit so people see Kpivia's
-      # own message instead of an anonymous 413 from Cloudflare.
+      # Uploaded files (CSV, Excel) for "uploads" data sources live on the demo-data
+      # volume. Large files are sent in pieces, so Cloudflare's 100 MB request cap
+      # does not apply. 400 MB leaves room for a 313 MB CSV; a source may briefly
+      # hold about 2x this in unfinished pieces plus staged copies, well within the
+      # 40 GB disk. Excel files expand a lot when read, so keep those much smaller.
       KPIVIA_DATA_DIR: /var/lib/kpivia
-      KPIVIA_UPLOAD_MAX_MB: "90"
+      KPIVIA_UPLOAD_MAX_MB: "400"
+      KPIVIA_UPLOAD_TIMEOUT: 20m
     secrets: [encryption_keys]
     volumes:
       - demo-data:/var/lib/kpivia
@@ -85,7 +88,7 @@ services:
     stop_grace_period: 30s
     deploy:
       resources:
-        limits: { memory: 768M }
+        limits: { memory: 1024M }
 
   postgres:
     image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
@@ -117,7 +120,7 @@ services:
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "effective_cache_size=512MB", "-c", "work_mem=8MB", "-c", "maintenance_work_mem=64MB", "-c", "max_connections=30", "-c", "max_parallel_workers_per_gather=0"]
     deploy:
       resources:
-        limits: { memory: 640M }
+        limits: { memory: 512M }
     stop_grace_period: 60s
 
   # Outbound-only tunnel to Cloudflare. The token comes from .env.
