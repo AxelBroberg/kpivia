@@ -6,6 +6,7 @@ package content
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -36,7 +37,7 @@ func chartBands(b printBlock, res PrintResult, rows []map[string]any, left, widt
 	default:
 		return nil, false
 	}
-	if len(b.slot("series")) > 0 || len(rows) == 0 || len(rows) > MaxPrintChartPoints {
+	if len(b.slot("series")) > 0 || len(rows) == 0 {
 		return nil, false
 	}
 	cats, skipped := plainItems(b.slot("category"))
@@ -45,6 +46,9 @@ func chartBands(b printBlock, res PrintResult, rows []map[string]any, left, widt
 		return nil, false
 	}
 	if _, ok := res.column(cats[0]); !ok {
+		return nil, false
+	}
+	if rows = sumByCategory(res, rows, cats[0], vals); len(rows) > MaxPrintChartPoints {
 		return nil, false
 	}
 	series := make([][]float64, len(vals))
@@ -167,6 +171,45 @@ func chartBands(b printBlock, res PrintResult, rows []map[string]any, left, widt
 	return []map[string]any{{"id": "chart", "type": "reportHeader", "height": h, "elements": els}}, true
 }
 
+// sumByCategory makes one row per category with the values added up, as the
+// chart on screen does: categories in the order they appear, dates and times
+// from the earliest. A value that is not a number is kept, so that the caller
+// still sees it and prints a table.
+func sumByCategory(res PrintResult, rows []map[string]any, category string, values []string) []map[string]any {
+	var out []map[string]any
+	index := map[string]int{}
+	for _, r := range rows {
+		k := fmt.Sprint(r[category])
+		i, ok := index[k]
+		if !ok {
+			i = len(out)
+			index[k] = i
+			out = append(out, map[string]any{category: r[category]})
+		}
+		for _, v := range values {
+			if v == category {
+				continue
+			}
+			have, add := out[i][v], r[v]
+			a, aok := cellFloat(have)
+			b, bok := cellFloat(add)
+			switch {
+			case add == nil:
+			case have == nil:
+				out[i][v] = add
+			case aok && bok:
+				out[i][v] = a + b
+			case !bok:
+				out[i][v] = add
+			}
+		}
+	}
+	if c, ok := res.column(category); ok && (c.Type == "date" || c.Type == "timestamp" || c.Type == "time") {
+		sort.SliceStable(out, func(i, j int) bool { return compareCells(out[i][category], out[j][category]) < 0 })
+	}
+	return out
+}
+
 // niceScale rounds the value range out to a step of 1, 2 or 5 times a power
 // of ten, with about four steps.
 func niceScale(lo, hi float64) (float64, float64, float64) {
@@ -234,7 +277,7 @@ const (
 // MaxPrintPieSlices rows, a value that is not a number or is negative, or a
 // total that is not above zero. A missing value counts as zero.
 func pieBands(b printBlock, res PrintResult, rows []map[string]any, left, width float64) ([]map[string]any, bool) {
-	if len(b.slot("series")) > 0 || len(rows) == 0 || len(rows) > MaxPrintPieSlices {
+	if len(b.slot("series")) > 0 || len(rows) == 0 {
 		return nil, false
 	}
 	cats, skipped := plainItems(b.slot("category"))
@@ -246,6 +289,9 @@ func pieBands(b printBlock, res PrintResult, rows []map[string]any, left, width 
 		return nil, false
 	}
 	if _, ok := res.column(vals[0]); !ok {
+		return nil, false
+	}
+	if rows = sumByCategory(res, rows, cats[0], vals); len(rows) > MaxPrintPieSlices {
 		return nil, false
 	}
 	values := make([]float64, len(rows))

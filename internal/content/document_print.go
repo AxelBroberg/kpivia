@@ -27,10 +27,10 @@ import (
 //     and footer;
 //   - blocks without a section go in the report header band, in reading order
 //     (top to bottom, then left to right; blocks beside each other stack);
-//   - one section (at most one section with blocks per report) becomes a
-//     group of the engine over the distinct values of its dimension, with a
-//     page break before each value when Break is set; the blocks of the
-//     section follow the group header band;
+//   - a section becomes a group of the engine over the distinct values of its
+//     dimension, with a page break before each value when Break is set; the
+//     blocks of the section follow the group header band. Several sections
+//     print one after another, as on screen;
 //   - every block becomes a subreport of the engine: a table is a report
 //     header (column titles) and a detail band per row; a cell is a text or
 //     summary element; a column, bar, line or pie chart is drawn from boxes, lines
@@ -194,15 +194,24 @@ type printReport struct {
 type printSection struct {
 	id, dimension, queryID, sort string
 	pageBreak                    bool
+	body                         []printBlock
 }
 
-// printPlan is the report tab with its section resolved.
+// printPlan is the report tab with its sections resolved.
 type printPlan struct {
-	report  printReport
-	setup   printSetup
-	section *printSection
-	head    []printBlock // blocks above the bands
-	body    []printBlock // blocks of the section
+	report   printReport
+	setup    printSetup
+	sections []*printSection // those with blocks, in the report's order
+	head     []printBlock    // blocks above the bands
+}
+
+func (p *printPlan) section(id string) *printSection {
+	for _, s := range p.sections {
+		if s.id == id {
+			return s
+		}
+	}
+	return nil
 }
 
 func readPrintPlan(definition json.RawMessage, reportID string) (*printPlan, error) {
@@ -244,9 +253,6 @@ func readPrintPlan(definition json.RawMessage, reportID string) (*printPlan, err
 		if !used[s.ID] {
 			continue
 		}
-		if p.section != nil {
-			return nil, fmt.Errorf("%w: a printed report can repeat one section; this one has blocks in more than one", ErrInvalid)
-		}
 		if strings.HasPrefix(s.Dimension, mergedItemPrefix) {
 			return nil, fmt.Errorf("%w: a section over a merged dimension cannot be printed yet", ErrInvalid)
 		}
@@ -262,14 +268,13 @@ func readPrintPlan(definition json.RawMessage, reportID string) (*printPlan, err
 		if q == "" {
 			return nil, fmt.Errorf("%w: the section has no query", ErrInvalid)
 		}
-		p.section = &printSection{id: s.ID, dimension: s.Dimension, queryID: q, sort: s.Sort, pageBreak: s.Break}
+		p.sections = append(p.sections, &printSection{id: s.ID, dimension: s.Dimension, queryID: q, sort: s.Sort, pageBreak: s.Break})
 	}
 	for _, b := range blocks {
-		switch {
-		case b.SectionID == "":
+		if b.SectionID == "" {
 			p.head = append(p.head, b)
-		case p.section != nil && b.SectionID == p.section.id:
-			p.body = append(p.body, b)
+		} else if s := p.section(b.SectionID); s != nil {
+			s.body = append(s.body, b)
 		}
 	}
 	return p, nil
@@ -310,7 +315,7 @@ func PrintEmpty(definition json.RawMessage, reportID string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return len(p.head)+len(p.body) == 0, nil
+	return len(p.head)+len(p.sections) == 0, nil
 }
 
 // PrintQueryRefs returns the runs of stored queries that printing the report
@@ -329,10 +334,12 @@ func PrintQueryRefs(definition json.RawMessage, reportID string) ([]PrintQueryRe
 			refs = append(refs, r)
 		}
 	}
-	if p.section != nil {
-		add(p.section.queryID, p.section.id)
+	blocks := append([]printBlock(nil), p.head...)
+	for _, s := range p.sections {
+		add(s.queryID, s.id)
+		blocks = append(blocks, s.body...)
 	}
-	for _, b := range append(append([]printBlock(nil), p.head...), p.body...) {
+	for _, b := range blocks {
 		if b.Type != "cell" || b.Kind == "number" {
 			add(b.QueryID, b.SectionID)
 		}
@@ -362,7 +369,7 @@ func PrintQueryIDs(definition json.RawMessage, reportID string) ([]string, error
 // definition and its rows, and the subreports the main definition names.
 type PrintDocument struct {
 	// Definition is the engine definition of the whole report and Rows the
-	// rows of its dataset: one per value of the section, or one empty row.
+	// rows of its dataset: one per value of each section, or one empty row.
 	Definition json.RawMessage
 	Rows       []map[string]any
 
@@ -371,6 +378,13 @@ type PrintDocument struct {
 	width   float64 // content width, mm
 	page    json.RawMessage
 	subs    map[string]printBlock
+	parts   map[string]printPart // the rows of a report with several sections
+}
+
+// printPart is one value of one section of a report with several.
+type printPart struct {
+	section string
+	value   any
 }
 
 // BuildPrint maps the report tab reportID of a document onto engine
@@ -428,31 +442,43 @@ func BuildPrint(definition json.RawMessage, reportID string, results map[string]
 	if len(p.head) > 0 {
 		bands = append(bands, map[string]any{"id": "report_header", "type": "reportHeader", "height": 0, "elements": pd.subElements(p.head, "")})
 	}
-	if s := p.section; s != nil {
-		res, ok := printResult(results, s.queryID, s.id)
-		if !ok {
-			return nil, fmt.Errorf("%w: a query the section needs was not run", ErrInvalid)
-		}
-		if _, ok := res.column(s.dimension); !ok {
-			return nil, fmt.Errorf("%w: the section's dimension %q is not a column of its query", ErrInvalid, s.dimension)
+	switch len(p.sections) {
+	case 0:
+	case 1:
+		sec := p.sections[0]
+		values, err := sec.values(results)
+		if err != nil {
+			return nil, err
 		}
 		rows = rows[:0]
-		seen := map[string]bool{}
-		for _, r := range res.Rows {
-			k := fmt.Sprint(r[s.dimension])
-			if !seen[k] {
-				seen[k] = true
-				rows = append(rows, map[string]any{s.dimension: r[s.dimension]})
-			}
+		for _, v := range values {
+			rows = append(rows, map[string]any{sec.dimension: v})
 		}
-		datasetQuery = s.queryID
-		order := s.sort
+		datasetQuery = sec.queryID
+		order := sec.sort
 		if order == "" {
 			order = "asc"
 		}
-		groups = []any{map[string]any{"name": "section", "field": s.dimension, "sort": order, "pageBreakBefore": s.pageBreak}}
-		elems := []any{map[string]any{"type": "field", "field": s.dimension, "x": 0, "y": 1, "w": pd.width, "h": 7, "size": 12, "bold": true}}
-		elems = append(elems, pd.subElements(p.body, s.dimension)...)
+		groups = []any{map[string]any{"name": "section", "field": sec.dimension, "sort": order, "pageBreakBefore": sec.pageBreak}}
+		elems := []any{sectionHeading(sec.dimension, pd.width)}
+		elems = append(elems, pd.subElements(sec.body, sec.dimension)...)
+		bands = append(bands, map[string]any{"id": "section_header", "type": "groupHeader", "group": "section", "height": 9, "elements": elems})
+	default:
+		var err error
+		if rows, err = pd.partRows(results); err != nil {
+			return nil, err
+		}
+		datasetQuery = p.sections[0].queryID
+		// The engine breaks pages by group, so an outer group counts the pages
+		// that sections asking for breaks start.
+		groups = []any{
+			map[string]any{"name": "page", "field": "page", "sort": "asc", "pageBreakBefore": true},
+			map[string]any{"name": "section", "field": "part", "sort": "asc"},
+		}
+		elems := []any{sectionHeading("value", pd.width)}
+		for _, sec := range p.sections {
+			elems = append(elems, pd.subElements(sec.body, "part")...)
+		}
 		bands = append(bands, map[string]any{"id": "section_header", "type": "groupHeader", "group": "section", "height": 9, "elements": elems})
 	}
 	pd.Rows = rows
@@ -471,6 +497,61 @@ func BuildPrint(definition json.RawMessage, reportID string, results map[string]
 		return nil, err
 	}
 	return pd, nil
+}
+
+// values are the distinct values the section repeats over, as they first appear.
+func (s *printSection) values(results map[string]PrintResult) ([]any, error) {
+	res, ok := printResult(results, s.queryID, s.id)
+	if !ok {
+		return nil, fmt.Errorf("%w: a query the section needs was not run", ErrInvalid)
+	}
+	if _, ok := res.column(s.dimension); !ok {
+		return nil, fmt.Errorf("%w: the section's dimension %q is not a column of its query", ErrInvalid, s.dimension)
+	}
+	var out []any
+	seen := map[string]bool{}
+	for _, r := range res.Rows {
+		k := fmt.Sprint(r[s.dimension])
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, r[s.dimension])
+		}
+	}
+	return out, nil
+}
+
+// partRows is one row per value of each section, one section after another,
+// each in its own order.
+func (pd *PrintDocument) partRows(results map[string]PrintResult) ([]map[string]any, error) {
+	pd.parts = map[string]printPart{}
+	var rows []map[string]any
+	page := 0
+	for _, s := range pd.plan.sections {
+		values, err := s.values(results)
+		if err != nil {
+			return nil, err
+		}
+		sort.SliceStable(values, func(i, j int) bool {
+			c := compareCells(values[i], values[j])
+			if s.sort == "desc" {
+				return c > 0
+			}
+			return c < 0
+		})
+		for _, v := range values {
+			if s.pageBreak && len(rows) > 0 {
+				page++
+			}
+			part := fmt.Sprintf("%06d", len(rows))
+			pd.parts[part] = printPart{section: s.id, value: v}
+			rows = append(rows, map[string]any{"page": fmt.Sprintf("%06d", page), "part": part, "value": v})
+		}
+	}
+	return rows, nil
+}
+
+func sectionHeading(field string, width float64) map[string]any {
+	return map[string]any{"type": "field", "field": field, "x": 0, "y": 1, "w": width, "h": 7, "size": 12, "bold": true}
 }
 
 var datasetNameChars = regexp.MustCompile(`[^a-z0-9_]`)
@@ -517,17 +598,29 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	if !ok {
 		return nil, nil, fmt.Errorf("%w: unknown block", ErrInvalid)
 	}
+	sec := pd.plan.section(b.SectionID)
+	if pd.parts != nil && sec != nil {
+		// Every block is placed under every heading; only its own section's show.
+		part := pd.parts[fmt.Sprint(link)]
+		if part.section != sec.id {
+			def, err := json.Marshal(map[string]any{
+				"schemaVersion": 1, "page": pd.page, "datasets": []any{pd.dataset(b.QueryID)}, "bands": []any{},
+			})
+			return def, nil, err
+		}
+		link = part.value
+	}
 	var res PrintResult
 	if b.QueryID != "" {
 		res, _ = printResult(pd.results, b.QueryID, b.SectionID)
 	}
 	rows := res.Rows
-	if s := pd.plan.section; s != nil && b.SectionID == s.id {
-		if _, has := res.column(s.dimension); has {
+	if sec != nil {
+		if _, has := res.column(sec.dimension); has {
 			want := fmt.Sprint(link)
 			var kept []map[string]any
 			for _, r := range rows {
-				if fmt.Sprint(r[s.dimension]) == want {
+				if fmt.Sprint(r[sec.dimension]) == want {
 					kept = append(kept, r)
 				}
 			}
