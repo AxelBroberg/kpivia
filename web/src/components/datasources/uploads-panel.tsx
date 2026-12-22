@@ -3,6 +3,7 @@
 
 import { defaultLocale } from '@/viz/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Eye, FileUp, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +19,7 @@ import {
   uploadFile,
   uploadsQueryOptions,
 } from '@/api/datasources'
+import { myPermissionsQueryOptions } from '@/api/access'
 import { Field, FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { SelectField } from '@/components/datasources/source-form'
@@ -46,6 +48,8 @@ export function UploadsPanel({ source }: { source: DataSource }) {
   const queryClient = useQueryClient()
   const errorMessage = useErrorMessage()
   const tables = useQuery(uploadsQueryOptions(source.id))
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const canModel = permissions.data?.includes('models.manage') ?? false
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: dataSourceKeys.uploads(source.id) })
@@ -119,7 +123,19 @@ export function UploadsPanel({ source }: { source: DataSource }) {
                       ? formatDateTime(tb.expiresAt, i18n.language)
                       : t('dataSources.files.keep')}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right whitespace-nowrap">
+                    {canModel && (
+                      <Button variant="outline" size="sm" asChild className="mr-2">
+                        <Link
+                          to="/models/$modelId"
+                          params={{ modelId: 'new' }}
+                          search={{ source: source.name, table: tb.name }}
+                          aria-label={t('dataSources.files.createModelFrom', { table: tb.name })}
+                        >
+                          {t('dataSources.files.createModel')}
+                        </Link>
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"

@@ -667,6 +667,17 @@ export const de: PartialResources = {
     },
   },
   models: {
+    chooseSource: 'Datenquelle wählen',
+    chooseTable: 'Tabelle wählen',
+    typeTable: 'Tabellennamen stattdessen eingeben',
+    pickTable: 'Stattdessen aus der Liste wählen',
+    rowsLabel: 'Zeilen',
+    readingColumns: 'Die Spalten der Tabelle werden gelesen…',
+    filledColumns:
+      'Dimensionen und Kennzahlen wurden aus der Tabelle übernommen. Passen Sie sie bei Bedarf an und speichern Sie dann.',
+    missingColumns_one: '{{count}} Spalte der Tabelle ist nicht im Modell.',
+    missingColumns_other: '{{count}} Spalten der Tabelle sind nicht im Modell.',
+    addMissing: 'Hinzufügen',
     title: 'Modelle',
     description:
       'Die semantische Ebene: geschäftsnahe Dimensionen, Kennzahlen und Metriken über Ihren Tabellen.',
@@ -1393,6 +1404,8 @@ export const de: PartialResources = {
       },
     },
     files: {
+      createModel: 'Modell erstellen',
+      createModelFrom: 'Modell aus {{table}} erstellen',
       uploadTitle: 'Datei hochladen',
       uploadHint: 'CSV, TSV, Excel (erstes Blatt) oder Parquet. Jede Datei wird zu einer Tabelle.',
       file: 'Datei',

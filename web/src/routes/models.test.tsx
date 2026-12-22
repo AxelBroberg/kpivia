@@ -114,6 +114,48 @@ describe('model editor', () => {
     })
   })
 
+  it('fills in dimensions and measures for a table linked from its data source', async () => {
+    const source = { id: 'ds1', name: 'Webi Extract', kind: 'uploads' }
+    const columns = [
+      { name: 'Region', type: 'string', databaseType: 'VARCHAR', pii: false, semanticType: '' },
+      { name: 'Amount', type: 'decimal', databaseType: 'DOUBLE', pii: false, semanticType: '' },
+    ]
+    mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([]),
+      'GET /api/v1/datasources': () => jsonResponse({ items: [source] }),
+      'GET /api/v1/datasource-kinds': () =>
+        jsonResponse({ items: [{ kind: 'uploads', dialect: 'duckdb' }] }),
+      'GET /api/v1/datasources/ds1/catalog': () =>
+        jsonResponse({
+          tables: [
+            { id: 't1', schema: 'main', name: 'sales', primaryKey: [], columns },
+            { id: 't2', schema: 'main', name: 'stock', primaryKey: [], columns: [columns[0]] },
+          ],
+        }),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+    })
+    await renderApp('/models/new?source=Webi%20Extract&table=sales')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/were filled in from the table/)).toBeVisible()
+    expect(screen.getByLabelText('Name')).toHaveValue('sales')
+    expect(screen.getByLabelText('Data source')).toHaveValue('Webi Extract')
+    expect(screen.getByLabelText('Table name')).toHaveValue('sales')
+    expect(screen.getByRole('tab', { name: 'Dimensions (1)' })).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Measures (2)' })).toBeVisible()
+    expect(await axeViolations()).toEqual([])
+
+    // An untouched fill follows the picked table.
+    await user.selectOptions(screen.getByLabelText('Table name'), 'stock')
+    expect(await screen.findByRole('tab', { name: 'Measures (1)' })).toBeVisible()
+    expect(screen.getByLabelText('Name')).toHaveValue('stock')
+
+    // Typing the name is still possible.
+    await user.click(screen.getByRole('button', { name: 'Type the table name instead' }))
+    expect(screen.getByLabelText('Schema')).toHaveValue('main')
+  })
+
   it('shows validation problems from saving and keeps measure filters', async () => {
     mockApi({
       'GET /api/v1/semantic/models': () => jsonResponse([orders]),

@@ -668,6 +668,17 @@ export const fr: PartialResources = {
     },
   },
   models: {
+    chooseSource: 'Choisir une source de données',
+    chooseTable: 'Choisir une table',
+    typeTable: 'Saisir le nom de la table',
+    pickTable: 'Choisir dans la liste',
+    rowsLabel: 'Lignes',
+    readingColumns: 'Lecture des colonnes de la table…',
+    filledColumns:
+      'Les dimensions et les mesures ont été remplies à partir de la table. Modifiez ce qu’il faut, puis enregistrez.',
+    missingColumns_one: '{{count}} colonne de la table n’est pas dans le modèle.',
+    missingColumns_other: '{{count}} colonnes de la table ne sont pas dans le modèle.',
+    addMissing: 'Les ajouter',
     title: 'Modèles',
     description:
       'La couche sémantique : dimensions, mesures et métriques parlantes au-dessus de vos tables.',
@@ -1395,6 +1406,8 @@ export const fr: PartialResources = {
       },
     },
     files: {
+      createModel: 'Créer un modèle',
+      createModelFrom: 'Créer un modèle à partir de {{table}}',
       uploadTitle: 'Téléverser un fichier',
       uploadHint:
         'CSV, TSV, Excel (première feuille) ou Parquet. Chaque fichier devient une table.',

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
+import { type CatalogTable, catalogQueryOptions } from '@/api/datasources'
 import {
   aggregations,
   cleanDefinition,
@@ -52,8 +53,19 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { addColumns, fieldName, findTable, uniqueName, unusedColumns } from '@/lib/model-from-table'
+
+/** A table to start a new model from, as linked from its data source. */
+interface NewModelSearch {
+  source?: string
+  table?: string
+}
 
 export const Route = createFileRoute('/models_/$modelId')({
+  validateSearch: (search: Record<string, unknown>): NewModelSearch => ({
+    source: typeof search.source === 'string' ? search.source : undefined,
+    table: typeof search.table === 'string' ? search.table : undefined,
+  }),
   component: ModelEditorPage,
 })
 
@@ -68,9 +80,15 @@ const emptyModel: ModelDefinition = {
 
 function ModelEditorPage() {
   const { modelId } = Route.useParams()
+  const { source, table } = Route.useSearch()
   const isNew = modelId === 'new'
   const stored = useQuery({ ...modelQueryOptions(modelId), enabled: !isNew })
-  if (isNew) return <ModelEditor key="new" initial={emptyModel} />
+  if (isNew) {
+    const initial = source
+      ? { ...emptyModel, data_source: source, table: { name: table ?? '' } }
+      : emptyModel
+    return <ModelEditor key={`new:${source ?? ''}:${table ?? ''}`} initial={initial} />
+  }
   if (stored.isPending) return <Skeleton className="h-96 w-full" />
   if (stored.isError) return <FormError error={stored.error} />
   return (
@@ -96,6 +114,91 @@ function useDebounced<T>(value: T, ms = 400): T {
   return debounced
 }
 
+const noFields = (m: ModelDefinition) => !m.dimensions?.length && !m.measures?.length
+
+const fieldsOf = (m: ModelDefinition) => JSON.stringify([m.dimensions ?? [], m.measures ?? []])
+
+/**
+ * Looks up the model's table in the data source's catalogue. In a new model
+ * without fields of its own, picking a table fills them in from its columns.
+ */
+function useTableColumns(
+  draft: ModelDefinition,
+  setDraft: (next: (d: ModelDefinition) => ModelDefinition) => void,
+  isNew: boolean,
+) {
+  const { t } = useTranslation()
+  const sources = useQuery(dataSourceDialectsQueryOptions)
+  const models = useQuery(modelsQueryOptions)
+  const sourceId = sources.data?.find((s) => s.name === draft.data_source)?.id
+  const catalog = useQuery({
+    ...catalogQueryOptions(sourceId ?? ''),
+    enabled: sourceId !== undefined,
+  })
+  const tables = catalog.data?.tables ?? []
+  const table = draft.sql === undefined ? findTable(tables, draft.table) : undefined
+  // What the last automatic fill produced, so an untouched one can be redone
+  // when another table is picked.
+  const [filled, setFilled] = useState<{ key: string; fields: string; name: string }>()
+
+  const fill = (d: ModelDefinition) => (table ? addColumns(d, table, t('models.rowsLabel')) : d)
+  const key = table ? `${draft.data_source}\n${table.schema}\n${table.name}` : undefined
+  if (isNew && table && models.data && key !== undefined && key !== filled?.key) {
+    const untouched = filled?.fields === fieldsOf(draft)
+    if (noFields(draft) || untouched) {
+      const taken = new Set(models.data.map((m) => m.model.name))
+      const name =
+        draft.name === '' || draft.name === filled?.name
+          ? uniqueName(fieldName(table.name), taken)
+          : draft.name
+      const next = fill({
+        ...draft,
+        name,
+        table: { ...draft.table, name: table.name, schema: table.schema || undefined },
+        ...(untouched ? { dimensions: [], measures: [], primary_key: [] } : {}),
+      })
+      setFilled({ key, fields: fieldsOf(next), name })
+      setDraft(() => next)
+    }
+  }
+
+  return {
+    sources: sources.data ?? [],
+    tables,
+    filled: filled !== undefined && filled.key === key,
+    reading:
+      !table &&
+      Boolean(draft.table?.name) &&
+      (catalog.data?.sync?.status === 'queued' || catalog.data?.sync?.status === 'running'),
+    missing: table && !noFields(draft) ? unusedColumns(draft, table).length : 0,
+    addMissing: () => {
+      setDraft(fill)
+    },
+  }
+}
+
+function ColumnsNotice({ columns }: { columns: ReturnType<typeof useTableColumns> }) {
+  const { t } = useTranslation()
+  if (!columns.filled && !columns.reading && columns.missing === 0) return null
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
+      <p role="status">
+        {columns.reading
+          ? t('models.readingColumns')
+          : columns.missing > 0
+            ? t('models.missingColumns', { count: columns.missing })
+            : t('models.filledColumns')}
+      </p>
+      {columns.missing > 0 && (
+        <Button variant="outline" onClick={columns.addMissing}>
+          <Plus aria-hidden="true" />
+          {t('models.addMissing')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 type ListKey = 'dimensions' | 'measures' | 'metrics' | 'joins'
 type Item<K extends ListKey> = NonNullable<ModelDefinition[K]>[number]
 
@@ -107,6 +210,7 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
   const [draft, setDraft] = useState<ModelDefinition>(initial)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [impact, setImpact] = useState<LineagePreview | null>(null)
+  const columns = useTableColumns(draft, setDraft, !stored)
   const clean = cleanDefinition(draft)
   const checked = useDebounced(clean)
 
@@ -262,7 +366,13 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
             </TabsTrigger>
           </TabsList>
           <TabsContent value="general" className="mt-4">
-            <GeneralSection draft={draft} update={update} />
+            <GeneralSection
+              draft={draft}
+              update={update}
+              sources={columns.sources}
+              tables={columns.tables}
+            />
+            <ColumnsNotice columns={columns} />
           </TabsContent>
           <TabsContent value="dimensions" className="mt-4">
             <DimensionsSection {...list('dimensions')} />
@@ -517,13 +627,28 @@ function splitList(s: string): string[] {
 function GeneralSection({
   draft,
   update,
+  sources,
+  tables,
 }: {
   draft: ModelDefinition
   update: (p: Partial<ModelDefinition>) => void
+  sources: readonly { name: string }[]
+  tables: readonly CatalogTable[]
 }) {
   const { t } = useTranslation()
-  const sources = useQuery(dataSourceDialectsQueryOptions)
   const usesSQL = draft.sql !== undefined
+  const [typing, setTyping] = useState(false)
+  const picked = findTable(tables, draft.table)
+  // Names are typed when there is nothing to pick from, the reference is not
+  // in the list, or the user asks to.
+  const typed =
+    typing ||
+    tables.length === 0 ||
+    Boolean(draft.table?.catalog) ||
+    (!!draft.table?.name && !picked)
+  // The schema is shown only when it tells tables apart.
+  const manySchemas = new Set(tables.map((x) => x.schema)).size > 1
+  const tableLabel = (x: CatalogTable) => (manySchemas ? `${x.schema}.${x.name}` : x.name)
   return (
     <Card>
       <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
@@ -543,16 +668,35 @@ function GeneralSection({
             update({ label })
           }}
         />
-        <TextField
-          label={t('models.dataSource')}
-          value={draft.data_source}
-          mono
-          hint={t('models.dataSourceHint')}
-          suggestions={(sources.data ?? []).map((x) => x.name)}
-          onChange={(data_source) => {
-            update({ data_source })
-          }}
-        />
+        {sources.length > 0 ? (
+          <SelectField
+            label={t('models.dataSource')}
+            value={draft.data_source || undefined}
+            options={[
+              ...new Set([
+                ...sources.map((x) => x.name),
+                ...(draft.data_source ? [draft.data_source] : []),
+              ]),
+            ]}
+            allowEmpty={t('models.chooseSource')}
+            onChange={(data_source) => {
+              update({
+                data_source: data_source ?? '',
+                ...(usesSQL ? {} : { table: { name: '' } }),
+              })
+            }}
+          />
+        ) : (
+          <TextField
+            label={t('models.dataSource')}
+            value={draft.data_source}
+            mono
+            hint={t('models.dataSourceHint')}
+            onChange={(data_source) => {
+              update({ data_source })
+            }}
+          />
+        )}
         <TextField
           label={t('models.primaryKey')}
           value={draft.primary_key?.join(', ')}
@@ -608,22 +752,53 @@ function GeneralSection({
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              <TextField
-                label={t('models.schema')}
-                value={draft.table?.schema}
-                mono
-                onChange={(schema) => {
-                  update({ table: { ...(draft.table ?? { name: '' }), schema } })
-                }}
-              />
-              <TextField
-                label={t('models.table')}
-                value={draft.table?.name}
-                mono
-                onChange={(name) => {
-                  update({ table: { ...draft.table, name } })
-                }}
-              />
+              {typed ? (
+                <>
+                  <TextField
+                    label={t('models.schema')}
+                    value={draft.table?.schema}
+                    mono
+                    onChange={(schema) => {
+                      update({ table: { ...(draft.table ?? { name: '' }), schema } })
+                    }}
+                  />
+                  <TextField
+                    label={t('models.table')}
+                    value={draft.table?.name}
+                    mono
+                    onChange={(name) => {
+                      update({ table: { ...draft.table, name } })
+                    }}
+                  />
+                </>
+              ) : (
+                <SelectField
+                  label={t('models.table')}
+                  value={picked ? tableLabel(picked) : undefined}
+                  options={tables.map(tableLabel)}
+                  allowEmpty={t('models.chooseTable')}
+                  onChange={(label) => {
+                    const next = tables.find((x) => tableLabel(x) === label)
+                    update({
+                      table: next
+                        ? { name: next.name, schema: next.schema || undefined }
+                        : { name: '' },
+                    })
+                  }}
+                />
+              )}
+              {tables.length > 0 && (
+                <Button
+                  variant="link"
+                  className="justify-self-start px-0 sm:col-span-2 pointer-coarse:min-h-11"
+                  onClick={() => {
+                    setTyping(!typed)
+                    if (typed && !picked) update({ table: { name: '' } })
+                  }}
+                >
+                  {t(typed ? 'models.pickTable' : 'models.typeTable')}
+                </Button>
+              )}
             </div>
           )}
         </fieldset>

@@ -141,6 +141,7 @@ export const dataSourceDialectsQueryOptions = queryOptions({
     if (!sources.data || !kinds.data) return []
     const dialectOf = new Map(kinds.data.items.map((k) => [k.kind, k.dialect]))
     return sources.data.items.map((s) => ({
+      id: s.id,
       name: s.name,
       dialect: dialectOf.get(s.kind) as Dialect | undefined,
     }))
