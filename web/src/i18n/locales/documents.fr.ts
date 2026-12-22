@@ -731,6 +731,10 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     exportHint: 'Imprime cet onglet de rapport en PDF, avec votre propre accès aux données',
     unsaved:
       'Le PDF est généré à partir du document enregistré ; enregistrez d’abord pour inclure vos modifications',
+    saveFirstTitle: 'Enregistrer avant d’exporter ?',
+    saveFirst:
+      'Le PDF est créé à partir du document enregistré, et vous avez des modifications non enregistrées.',
+    saveAndExport: 'Enregistrer et exporter',
     done: 'Le PDF a été téléchargé.',
     error: 'Impossible de créer le PDF.',
   },

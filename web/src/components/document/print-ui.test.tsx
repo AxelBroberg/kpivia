@@ -40,6 +40,7 @@ function setup(permissions: string[], exportResponse?: () => Response) {
     [`POST /api/v1/documents/${id}/export`]: () =>
       exportResponse?.() ??
       new Response('%PDF-1.4', { status: 200, headers: { 'Content-Type': 'application/pdf' } }),
+    [`PUT /api/v1/documents/${id}`]: () => jsonResponse({ ...base, definition, version: 2 }),
     'GET /api/v1/semantic/models': () => jsonResponse([]),
   })
 }
@@ -97,6 +98,34 @@ describe('Export PDF', () => {
     await renderApp(`/documents/${id}?mode=read`)
     await user.click(await screen.findByRole('button', { name: 'Export PDF' }))
     expect(await screen.findByText(/could not be created/)).toBeInTheDocument()
+  })
+
+  it('saves unsaved changes before printing, so the PDF shows them', async () => {
+    const spy = setup(['content.read', 'content.create', 'export.download'])
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }),
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    await renderApp(`/documents/${id}?mode=read`)
+    await user.click(await screen.findByRole('button', { name: 'Design' }))
+    await user.click(await screen.findByRole('button', { name: 'Page setup' }))
+    const setupDialog = await screen.findByRole('dialog', { name: /Page setup/ })
+    await user.selectOptions(within(setupDialog).getByLabelText('Orientation'), 'landscape')
+    await user.click(within(setupDialog).getByRole('button', { name: 'Apply' }))
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Save before exporting?' })
+    expect(await axeViolations(dialog)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Save and export' }))
+    const sent = () =>
+      spy.mock.calls
+        .map(([r]) => r)
+        .filter((r): r is Request => r instanceof Request && r.method !== 'GET')
+        .map((r) => r.method)
+    await waitFor(() => {
+      expect(sent()).toEqual(['PUT', 'POST'])
+    })
   })
 })
 

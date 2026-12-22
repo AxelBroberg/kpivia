@@ -725,6 +725,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     exportHint: 'Drukt dit rapporttabblad af als pdf, met uw eigen gegevenstoegang',
     unsaved:
       'De pdf wordt gemaakt van het opgeslagen document; sla eerst op om uw wijzigingen op te nemen',
+    saveFirstTitle: 'Opslaan voor het exporteren?',
+    saveFirst:
+      'De pdf wordt gemaakt van het opgeslagen document, en u hebt wijzigingen die niet zijn opgeslagen.',
+    saveAndExport: 'Opslaan en exporteren',
     done: 'De pdf is gedownload.',
     error: 'De pdf kon niet worden gemaakt.',
   },

@@ -6450,7 +6450,8 @@ paths:
         layout. The report's `print` object sets page size, orientation,
         margins, header and footer; sections print once per value, starting
         a new page when `break` is set. A query with more than 10,000 rows
-        is refused with 422 instead of printing part of it. Needs
+        is refused with 422 instead of printing part of it, and so is a
+        report with no blocks, which would print as a blank page. Needs
         `content.read` and, as the report PDF export, `export.download`.
         Every export is audited (document id, report id and format, never
         data).

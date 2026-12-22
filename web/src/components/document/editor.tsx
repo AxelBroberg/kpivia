@@ -1138,6 +1138,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       pageFilters={exportPageFilters(pageFilters, pageAnswers)}
                       ready={prompts.length === 0 || confirmed}
                       dirty={dirty}
+                      onSave={canEdit ? () => save.mutateAsync() : undefined}
                     />
                   )}
                   {readOnly && screen.supported && (
