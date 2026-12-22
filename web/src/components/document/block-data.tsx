@@ -38,7 +38,9 @@ import {
 } from './merge'
 import { classifyIn } from './objects'
 import {
+  crossColumnOrder,
   crossRowOrder,
+  headerRuns,
   filterToValue,
   rankGroups,
   shapeResult,
@@ -512,7 +514,7 @@ function CrossTable({
   const rowFmt = keyFmt(rows)
   const colFmt = keyFmt(columns)
   const label = (key: (string | number | boolean | null)[], f: ReturnType<typeof keyFmt>) =>
-    key.map((k, i) => f[i]?.(k) ?? String(k)).join(' / ')
+    key.map((k, i) => f[i]?.(k) ?? String(k)).join('')
   const cs = format.crossStyle
   const layout = crossLayout(cs, columns.length > 0)
   const head = zoneStyle(cs, 'header', 'right')
@@ -525,41 +527,55 @@ function CrossTable({
   const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
   // One label column per row dimension; a table without row dimensions keeps one empty column.
   const rowDims = rows.length > 0 ? rows : ['']
+  // One header row per column dimension, each label spanning its group of columns.
+  const colOrder = crossColumnOrder(table.colKeys, columns, shape.sorts)
+  const levels = Array.from({ length: Math.max(columns.length, 1) }, (_, i) => i)
   return (
     <div className="h-full overflow-auto p-1">
       <table className="w-full border-collapse text-xs whitespace-nowrap" data-testid="cross-table">
         <thead>
-          <tr>
-            {rowDims.map((d) => (
-              <th
-                key={d}
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
-                style={headLeft.css}
-              >
-                {d ? columnLabel(getColumn(result, d)) : ''}
-              </th>
-            ))}
-            {table.colKeys.map((k, c) => (
-              <th
-                key={c}
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
-                style={head.css}
-              >
-                {columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure))}
-              </th>
-            ))}
-            {layout.rowTotals && (
-              <th
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
-                style={head.css}
-              >
-                {t('documents.blockData.total')}
-              </th>
-            )}
-          </tr>
+          {levels.map((level) => (
+            <tr key={level}>
+              {level === 0 &&
+                rowDims.map((d) => (
+                  <th
+                    key={d}
+                    scope="col"
+                    rowSpan={levels.length}
+                    className={cn(sep, 'px-2 py-1 align-bottom font-semibold', headLeft.className)}
+                    style={headLeft.css}
+                  >
+                    {d ? columnLabel(getColumn(result, d)) : ''}
+                  </th>
+                ))}
+              {headerRuns(table.colKeys, colOrder, level).map(({ start, span }) => {
+                const k = table.colKeys[colOrder[start] ?? 0] ?? []
+                return (
+                  <th
+                    key={start}
+                    scope={level === levels.length - 1 ? 'col' : 'colgroup'}
+                    colSpan={span}
+                    className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
+                    style={head.css}
+                  >
+                    {columns.length > 0
+                      ? label(k.slice(level, level + 1), colFmt.slice(level, level + 1))
+                      : columnLabel(getColumn(result, measure))}
+                  </th>
+                )
+              })}
+              {level === 0 && layout.rowTotals && (
+                <th
+                  scope="col"
+                  rowSpan={levels.length}
+                  className={cn(sep, 'px-2 py-1 align-bottom font-semibold', head.className)}
+                  style={head.css}
+                >
+                  {t('documents.blockData.total')}
+                </th>
+              )}
+            </tr>
+          ))}
         </thead>
         <tbody>
           {shown.map((r) => {
@@ -594,13 +610,13 @@ function CrossTable({
                     </th>
                   )
                 })}
-                {table.colKeys.map((_, c) => {
+                {colOrder.map((c, at) => {
                   const st = styleAt?.(r, c)
                   return (
                     <td
                       key={c}
                       className={cn(
-                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        lines(at === colOrder.length - 1 && !layout.rowTotals),
                         'px-2 py-1 tabular-nums',
                         body.className,
                       )}
@@ -638,11 +654,11 @@ function CrossTable({
               >
                 {t('documents.blockData.total')}
               </th>
-              {table.colKeys.map((_, c) => (
+              {colOrder.map((c, at) => (
                 <td
                   key={c}
                   className={cn(
-                    lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                    lines(at === colOrder.length - 1 && !layout.rowTotals),
                     'px-2 py-1 font-semibold tabular-nums',
                     total.className,
                   )}
