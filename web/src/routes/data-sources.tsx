@@ -67,21 +67,23 @@ function DataSourcesPage() {
     </Button>
   )
 
+  const empty = sources.data?.length === 0
+  const actions = (
+    <>
+      {sources.data && kinds.data?.some((k) => k.kind === UPLOADS_KIND) && (
+        <UploadButton sources={sources.data} />
+      )}
+      {add}
+    </>
+  )
+
   return (
     <>
       <PageHeader
         title={t('dataSources.title')}
         description={t('dataSources.description')}
-        actions={
-          forbidden ? undefined : (
-            <>
-              {sources.data && kinds.data?.some((k) => k.kind === UPLOADS_KIND) && (
-                <UploadButton sources={sources.data} />
-              )}
-              {add}
-            </>
-          )
-        }
+        // An empty page offers both ways in the middle of it instead.
+        actions={forbidden || empty || sources.isPending ? undefined : actions}
       />
       {sources.isPending ? (
         <Skeleton className="h-64 w-full" />
@@ -94,7 +96,11 @@ function DataSourcesPage() {
           <FormError error={sources.error} />
         )
       ) : sources.data.length === 0 ? (
-        <EmptyState icon={Database} title={t('dataSources.emptyTitle')} action={add}>
+        <EmptyState
+          icon={Database}
+          title={t('dataSources.emptyTitle')}
+          action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>}
+        >
           {t('dataSources.emptyBody')}
         </EmptyState>
       ) : (

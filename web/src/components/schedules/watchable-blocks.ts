@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { documentQueryOptions } from '@/api/documents'
 import type { DocumentDefinition } from '@/components/document/model'
+import { readableName } from '@/components/document/objects'
 
 /** A table or chart of a document, as something an alert can watch. */
 export interface WatchableBlock {
@@ -26,7 +27,7 @@ export function watchableBlocks(definition: DocumentDefinition): WatchableBlock[
         ),
       ]
       if (!block.queryId || columns.length === 0) return []
-      const name = `${report.name}: ${columns.join(', ')}`
+      const name = `${report.name}: ${columns.map(readableName).join(', ')}`
       const n = (seen.get(name) ?? 0) + 1
       seen.set(name, n)
       return [{ id: block.id, label: n > 1 ? `${name} (${String(n)})` : name, columns }]

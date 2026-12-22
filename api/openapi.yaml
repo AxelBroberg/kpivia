@@ -16757,6 +16757,10 @@ components:
         level:
           type: string
           enum: [none, view, edit, manage]
+        name:
+          type: string
+          readOnly: true
+          description: Display name of the user or group, when listing the grants of a document or dashboard.
       required: [principal, level]
     ResourceGrantList:
       type: object

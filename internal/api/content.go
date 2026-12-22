@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/content"
@@ -107,6 +109,30 @@ func toAPIGrants(grants []authz.ResourceGrant) gen.ResourceGrantList {
 			Principal: gen.Principal{Type: gen.PrincipalType(g.Principal.Type), Id: g.Principal.ID},
 			Level:     gen.ResourceGrantLevel(g.Level.String()),
 		})
+	}
+	return out
+}
+
+// namedGrants is toAPIGrants with the display names, for sharing: a
+// grant alone carries ids. A name that cannot be read is left out.
+func (s *Server) namedGrants(ctx context.Context, grants []authz.ResourceGrant) gen.ResourceGrantList {
+	out := toAPIGrants(grants)
+	groups := map[uuid.UUID]string{}
+	if svc, err := s.access(); err == nil {
+		if list, err := svc.ListGroups(ctx); err == nil {
+			for _, g := range list {
+				groups[g.ID] = g.Name
+			}
+		}
+	}
+	for i, g := range grants {
+		name := groups[g.Principal.ID]
+		if g.Principal.Type == authz.PrincipalUser && s.deps.Auth != nil {
+			if u, err := s.deps.Auth.GetUser(ctx, g.Principal.ID); err == nil {
+				name = u.DisplayName
+			}
+		}
+		out.Grants[i].Name = nonEmpty(name)
 	}
 	return out
 }
@@ -723,7 +749,7 @@ func (s *Server) ListDashboardAccess(ctx context.Context, req gen.ListDashboardA
 	if err != nil {
 		return nil, contentError(err)
 	}
-	return gen.ListDashboardAccess200JSONResponse(toAPIGrants(grants)), nil
+	return gen.ListDashboardAccess200JSONResponse(s.namedGrants(ctx, grants)), nil
 }
 
 // SetDashboardAccess implements gen.StrictServerInterface.

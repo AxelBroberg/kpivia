@@ -55,6 +55,7 @@ import {
   ScheduleFields,
   SendAsOwnerField,
 } from './shared'
+import { readableName } from '@/components/document/objects'
 import { DocumentPicker } from './document-target'
 import { useWatchableBlocks, type WatchableBlock } from './watchable-blocks'
 import { useMyself, useScheduleAccess } from './access'
@@ -373,7 +374,7 @@ function ColumnField({
       <option value="">{t('schedules.alerts.columnPlaceholder')}</option>
       {columns.map((c) => (
         <option key={c} value={c}>
-          {c}
+          {readableName(c)}
         </option>
       ))}
     </SelectField>
