@@ -37,7 +37,14 @@ import {
   type MergeKey,
 } from './merge'
 import { classifyIn } from './objects'
-import { filterToValue, shapeResult, sortOf, type SortDir, type SortSpec } from './shape'
+import {
+  crossRowOrder,
+  filterToValue,
+  shapeResult,
+  sortOf,
+  type SortDir,
+  type SortSpec,
+} from './shape'
 import { SortMenu } from './sort-menu'
 import { readSlots } from './slots'
 import type { Drill, DrillValue } from './hierarchies'
@@ -208,6 +215,7 @@ export function BlockData({
             drillField={drillField}
             onDrillPick={onDrillPick}
             drillPending={drillPending}
+            shape={block}
           />
         )
       }
@@ -431,7 +439,9 @@ function CrossTable({
   drillField,
   onDrillPick,
   drillPending,
+  shape,
 }: {
+  shape: Parameters<typeof crossRowOrder>[3]
   result: QueryResult
   rows: string[]
   columns: string[]
@@ -496,19 +506,24 @@ function CrossTable({
   const total = zoneStyle(cs, 'total', 'right')
   const sep = layout.separators ? 'border-b' : ''
   const lines = (last: boolean) => borderClasses(layout, last)
-  const shown = table.rowKeys.slice(0, MAX_ROWS)
+  const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
+  // One label column per row dimension; a table without row dimensions keeps one empty column.
+  const rowDims = rows.length > 0 ? rows : ['']
   return (
     <div className="h-full overflow-auto p-1">
       <table className="w-full border-collapse text-xs whitespace-nowrap" data-testid="cross-table">
         <thead>
           <tr>
-            <th
-              scope="col"
-              className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
-              style={headLeft.css}
-            >
-              {rows.map((r) => columnLabel(getColumn(result, r))).join(' / ')}
-            </th>
+            {rowDims.map((d) => (
+              <th
+                key={d}
+                scope="col"
+                className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
+                style={headLeft.css}
+              >
+                {d ? columnLabel(getColumn(result, d)) : ''}
+              </th>
+            ))}
             {table.colKeys.map((k, c) => (
               <th
                 key={c}
@@ -531,66 +546,77 @@ function CrossTable({
           </tr>
         </thead>
         <tbody>
-          {shown.map((k, r) => (
-            <tr key={r} className="odd:bg-muted/30">
-              <th
-                scope="row"
-                className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
-                style={rowLabel.css}
-              >
-                {rows.length > 0 ? (
-                  drillField !== undefined &&
-                  onDrillPick &&
-                  rows.length === 1 &&
-                  rows[0] === drillField &&
-                  isDrillValue(k[0]) ? (
-                    <DrillCell
-                      text={label(k, rowFmt)}
-                      selected={drillPending === k[0]}
-                      onPick={() => {
-                        if (isDrillValue(k[0])) onDrillPick(k[0], label(k, rowFmt))
-                      }}
-                    />
-                  ) : (
-                    label(k, rowFmt)
+          {shown.map((r) => {
+            const k = table.rowKeys[r] ?? []
+            return (
+              <tr key={r} className="odd:bg-muted/30">
+                {rowDims.map((d, i) => {
+                  const text = d ? label(k.slice(i, i + 1), rowFmt.slice(i, i + 1)) : ''
+                  const value = k[0]
+                  return (
+                    <th
+                      key={d}
+                      scope="row"
+                      className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
+                      style={rowLabel.css}
+                    >
+                      {drillField !== undefined &&
+                      onDrillPick &&
+                      rows.length === 1 &&
+                      rows[0] === drillField &&
+                      isDrillValue(value) ? (
+                        <DrillCell
+                          text={text}
+                          selected={drillPending === value}
+                          onPick={() => {
+                            onDrillPick(value, text)
+                          }}
+                        />
+                      ) : (
+                        text
+                      )}
+                    </th>
                   )
-                ) : (
-                  ''
-                )}
-              </th>
-              {table.colKeys.map((_, c) => {
-                const st = styleAt?.(r, c)
-                return (
+                })}
+                {table.colKeys.map((_, c) => {
+                  const st = styleAt?.(r, c)
+                  return (
+                    <td
+                      key={c}
+                      className={cn(
+                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        'px-2 py-1 tabular-nums',
+                        body.className,
+                      )}
+                      style={{ ...body.css, ...cellCss(st) }}
+                    >
+                      {st?.status && <StatusMark status={st.status} />}
+                      {fmt(table.cell(r, c))}
+                    </td>
+                  )
+                })}
+                {layout.rowTotals && (
                   <td
-                    key={c}
                     className={cn(
-                      lines(c === table.colKeys.length - 1 && !layout.rowTotals),
-                      'px-2 py-1 tabular-nums',
-                      body.className,
+                      lines(true),
+                      'px-2 py-1 font-medium tabular-nums',
+                      total.className,
                     )}
-                    style={{ ...body.css, ...cellCss(st) }}
+                    style={total.css}
                   >
-                    {st?.status && <StatusMark status={st.status} />}
-                    {fmt(table.cell(r, c))}
+                    {fmt(table.rowTotal(r))}
                   </td>
-                )
-              })}
-              {layout.rowTotals && (
-                <td
-                  className={cn(lines(true), 'px-2 py-1 font-medium tabular-nums', total.className)}
-                  style={total.css}
-                >
-                  {fmt(table.rowTotal(r))}
-                </td>
-              )}
-            </tr>
-          ))}
+                )}
+              </tr>
+            )
+          })}
         </tbody>
         {layout.columnTotals && (
           <tfoot>
             <tr className={layout.separators ? 'border-t-2' : undefined}>
               <th
                 scope="row"
+                colSpan={rowDims.length}
                 className={cn(lines(false), 'px-2 py-1 font-semibold', rowLabel.className)}
                 style={rowLabel.css}
               >
