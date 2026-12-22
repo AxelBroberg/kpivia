@@ -73,25 +73,12 @@ func preview(ctx context.Context, st *Staged, memoryLimit string) (*Preview, err
 	}
 	defer done()
 	p := &Preview{Format: st.Format}
-	// reader quotes the server-generated staging path; no client input.
-	rows, err := c.QueryContext(ctx, "DESCRIBE SELECT * FROM "+reader(st)) // #nosec G202
+	from, columns, err := detect(ctx, c, st)
 	if err != nil {
-		return nil, fileError(err)
+		return nil, err
 	}
-	for rows.Next() {
-		var name, typ string
-		var null, key, def, extra sql.NullString
-		if err := rows.Scan(&name, &typ, &null, &key, &def, &extra); err != nil {
-			_ = rows.Close()
-			return nil, err
-		}
-		p.Columns = append(p.Columns, Column{Name: name, Type: typ})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fileError(err)
-	}
-	_ = rows.Close()
-	rows, err = c.QueryContext(ctx, fmt.Sprintf("SELECT COLUMNS(*)::VARCHAR FROM %s LIMIT %d", reader(st), PreviewRows))
+	p.Columns = columns
+	rows, err := c.QueryContext(ctx, fmt.Sprintf("SELECT COLUMNS(*)::VARCHAR FROM %s LIMIT %d", from, PreviewRows))
 	if err != nil {
 		return nil, fileError(err)
 	}
@@ -117,6 +104,74 @@ func preview(ctx context.Context, st *Staged, memoryLimit string) (*Preview, err
 	return p, fileError(rows.Err())
 }
 
+// detect returns the table function to read st with and the columns it
+// yields. A CSV file separated by semicolons or tabs may write decimals with
+// a comma ("1200,50"), which DuckDB does not detect: it is read that way
+// when this turns text columns into numbers without losing any.
+func detect(ctx context.Context, c *sql.Conn, st *Staged) (string, []Column, error) {
+	from := reader(st)
+	columns, err := describe(ctx, c, from)
+	if err != nil || st.Format == FormatParquet {
+		return from, columns, err
+	}
+	var delim string
+	// The path is the server-generated staging path; no client input.
+	sniff := "SELECT Delimiter FROM sniff_csv(" + quote(st.path) + ", sample_size = 20480)" // #nosec G202
+	if err := c.QueryRowContext(ctx, sniff).Scan(&delim); err != nil {
+		return "", nil, fileError(err)
+	}
+	if delim != ";" && delim != "\t" {
+		return from, columns, nil
+	}
+	comma := commaReader(st)
+	other, err := describe(ctx, c, comma)
+	if err != nil || !moreNumbers(columns, other) {
+		// A file that cannot be read with decimal commas keeps the default.
+		return from, columns, ctx.Err()
+	}
+	return comma, other, nil
+}
+
+func describe(ctx context.Context, c *sql.Conn, from string) ([]Column, error) {
+	// from quotes the server-generated staging path; no client input.
+	rows, err := c.QueryContext(ctx, "DESCRIBE SELECT * FROM "+from) // #nosec G202
+	if err != nil {
+		return nil, fileError(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var columns []Column
+	for rows.Next() {
+		var name, typ string
+		var null, key, def, extra sql.NullString
+		if err := rows.Scan(&name, &typ, &null, &key, &def, &extra); err != nil {
+			return nil, err
+		}
+		columns = append(columns, Column{Name: name, Type: typ})
+	}
+	return columns, fileError(rows.Err())
+}
+
+func numeric(typ string) bool {
+	return typ == "BIGINT" || typ == "HUGEINT" || typ == "DOUBLE" || strings.HasPrefix(typ, "DECIMAL")
+}
+
+// moreNumbers reports whether b keeps every numeric column of a and has at
+// least one more.
+func moreNumbers(a, b []Column) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	more := false
+	for i := range a {
+		was, is := numeric(a[i].Type), numeric(b[i].Type)
+		if was && !is {
+			return false
+		}
+		more = more || is && !was
+	}
+	return more
+}
+
 func tableExists(ctx context.Context, c *sql.Conn, table string) (bool, error) {
 	var n int
 	err := c.QueryRowContext(ctx,
@@ -140,6 +195,10 @@ func load(ctx context.Context, path string, st *Staged, in LoadInput, memoryLimi
 	if err != nil {
 		return 0, err
 	}
+	from, _, err := detect(ctx, c, st)
+	if err != nil {
+		return 0, err
+	}
 	var stmt string
 	switch {
 	case in.Mode == ModeCreate && exists:
@@ -147,9 +206,9 @@ func load(ctx context.Context, path string, st *Staged, in LoadInput, memoryLimi
 	case in.Mode == ModeAppend && !exists:
 		return 0, fmt.Errorf("%w: %s; create it first", ErrNotFound, in.Table)
 	case in.Mode == ModeAppend:
-		stmt = "INSERT INTO " + ident(in.Table) + " BY NAME SELECT * FROM " + reader(st)
+		stmt = "INSERT INTO " + ident(in.Table) + " BY NAME SELECT * FROM " + from
 	default:
-		stmt = "CREATE OR REPLACE TABLE " + ident(in.Table) + " AS SELECT * FROM " + reader(st)
+		stmt = "CREATE OR REPLACE TABLE " + ident(in.Table) + " AS SELECT * FROM " + from
 	}
 	if _, err := c.ExecContext(ctx, stmt); err != nil {
 		return 0, fileError(err)

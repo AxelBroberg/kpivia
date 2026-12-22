@@ -572,6 +572,11 @@ func reader(st *Staged) string {
 	return "read_csv(" + quote(st.path) + ", sample_size = 20480)"
 }
 
+// commaReader reads a CSV file whose decimals use a comma.
+func commaReader(st *Staged) string {
+	return "read_csv(" + quote(st.path) + ", sample_size = 20480, decimal_separator = ',')"
+}
+
 // IsUploads reports whether kind is the uploads connector.
 func IsUploads(kind datasource.Kind) bool { return kind == conn.Kind }
 
