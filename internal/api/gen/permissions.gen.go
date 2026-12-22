@@ -22,6 +22,7 @@ var Operations = map[string]Operation{
 	"AnalyseMetricDrivers":          {Method: "POST", Path: "/api/v1/semantic/drivers", Permission: "query.builder"},
 	"AskAiQuestion":                 {Method: "POST", Path: "/api/v1/ai/question", Permission: "query.builder"},
 	"AssignRole":                    {Method: "POST", Path: "/api/v1/roles/{roleKey}/assignments", Permission: "roles.manage"},
+	"BeginUpload":                   {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/uploads/pending", Permission: "datasources.manage"},
 	"CancelExtractRefresh":          {Method: "POST", Path: "/api/v1/extracts/{extractId}/cancel", Permission: "extracts.manage"},
 	"CancelQuery":                   {Method: "POST", Path: "/api/v1/queries/{queryId}/cancel", Permission: "query.sql"},
 	"ChangePassword":                {Method: "POST", Path: "/api/v1/auth/password", Permission: "authenticated"},
@@ -355,4 +356,5 @@ var Operations = map[string]Operation{
 	"ValidateSemanticModel":         {Method: "POST", Path: "/api/v1/semantic/validate", Permission: "models.manage"},
 	"VerifyAuditLog":                {Method: "GET", Path: "/api/v1/audit/verification", Permission: "audit.read"},
 	"VerifyMfa":                     {Method: "POST", Path: "/api/v1/auth/mfa/verify", Permission: "public"},
+	"WriteUploadPiece":              {Method: "PUT", Path: "/api/v1/datasources/{dataSourceId}/uploads/pending/{uploadId}", Permission: "datasources.manage"},
 }

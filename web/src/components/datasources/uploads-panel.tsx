@@ -155,9 +155,14 @@ function UploadForm({
   const [inputKey, setInputKey] = useState(0)
   const [table, setTable] = useState('')
   const [preview, setPreview] = useState<UploadPreview>()
+  // Share of a large file sent so far, while it is being sent in pieces.
+  const [sending, setSending] = useState<number>()
 
   const upload = useMutation({
-    mutationFn: (req: UploadRequest) => uploadFile(sourceId, req),
+    mutationFn: (req: UploadRequest) => uploadFile(sourceId, req, setSending),
+    onSettled: () => {
+      setSending(undefined)
+    },
     onSuccess: async (tb) => {
       toast.success(t('dataSources.files.loaded', { table: tb.name, count: tb.rowCount }))
       setFile(undefined)
@@ -168,8 +173,11 @@ function UploadForm({
     },
   })
   const look = useMutation({
-    mutationFn: (f: File) => previewUpload(sourceId, f),
+    mutationFn: (f: File) => previewUpload(sourceId, f, setSending),
     onSuccess: setPreview,
+    onSettled: () => {
+      setSending(undefined)
+    },
   })
 
   return (
@@ -240,14 +248,14 @@ function UploadForm({
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!file || upload.isPending}>
+        <Button type="submit" disabled={!file || upload.isPending || look.isPending}>
           <FileUp aria-hidden="true" />
           {upload.isPending ? t('dataSources.files.uploading') : t('dataSources.files.upload')}
         </Button>
         <Button
           type="button"
           variant="outline"
-          disabled={!file || look.isPending}
+          disabled={!file || look.isPending || upload.isPending}
           onClick={() => {
             if (file) look.mutate(file)
           }}
@@ -256,6 +264,11 @@ function UploadForm({
           {t('dataSources.files.preview')}
         </Button>
       </div>
+      {sending !== undefined && sending < 1 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('dataSources.files.sending', { percent: Math.floor(sending * 100) })}
+        </p>
+      )}
       {preview && <PreviewTable preview={preview} />}
     </form>
   )

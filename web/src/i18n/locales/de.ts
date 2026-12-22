@@ -1406,6 +1406,7 @@ export const de: PartialResources = {
       retention: 'Behalten für Tage',
       retentionHint: 'Leer oder 0 behält die Tabelle.',
       upload: 'Hochladen',
+      sending: 'Datei wird gesendet: {{percent}} %',
       uploading: 'Wird hochgeladen…',
       preview: 'Vorschau',
       previewCaption: 'Die ersten Zeilen der Datei',

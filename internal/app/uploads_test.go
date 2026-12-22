@@ -162,6 +162,61 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 		t.Fatalf("list uploads: %d %s", code, raw)
 	}
 
+	// A large file sent in pieces.
+	code, m, raw = do(http.MethodPost, base+"/pending", `{"fileName":"parts.csv","size":8}`)
+	if code != http.StatusCreated {
+		t.Fatalf("begin: %d %s", code, raw)
+	}
+	pending := m["uploadId"].(string)
+	piece := func(offset int, content string) (int, map[string]any, string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPut,
+			fmt.Sprintf("%s/pending/%s?offset=%d", base, pending, offset), strings.NewReader(content))
+		req.Header.Set("Content-Type", "application/octet-stream")
+		return serve(req)
+	}
+	for _, p := range []struct {
+		offset       int
+		content      string
+		code, stored int
+	}{{0, "n\n1\n", 200, 4}, {9, "x\n", 409, 0}, {4, "2\n", 200, 6}, {4, "2\n3\n", 200, 8}} {
+		code, m, raw = piece(p.offset, p.content)
+		if code != p.code || (code == http.StatusOK && m["received"] != float64(p.stored)) {
+			t.Fatalf("piece at %d: %d %s", p.offset, code, raw)
+		}
+	}
+	byID := func(path string, fields map[string]string) (int, map[string]any, string) {
+		t.Helper()
+		var buf bytes.Buffer
+		w := multipart.NewWriter(&buf)
+		for k, v := range fields {
+			_ = w.WriteField(k, v)
+		}
+		_ = w.Close()
+		req := httptest.NewRequest(http.MethodPost, path, &buf)
+		req.Header.Set("Content-Type", w.FormDataContentType())
+		return serve(req)
+	}
+	ref := map[string]string{"table": "parts", "uploadId": pending, "fileName": "parts.csv"}
+	code, m, raw = byID(base+"/preview", ref)
+	if code != http.StatusOK || len(m["rows"].([]any)) != 3 {
+		t.Fatalf("preview pieces: %d %s", code, raw)
+	}
+	code, m, raw = byID(base, ref)
+	if code != http.StatusCreated || m["rowCount"] != float64(3) || m["fileName"] != "parts.csv" {
+		t.Fatalf("load pieces: %d %s", code, raw)
+	}
+	if code, _, raw = byID(base, ref); code != http.StatusNotFound {
+		t.Fatalf("pending upload after load: %d %s", code, raw)
+	}
+	code, _, raw = do(http.MethodPost, base+"/pending", `{"fileName":"huge.csv","size":99999999999}`)
+	if code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("over limit: %d %s", code, raw)
+	}
+	if code, _, raw = do(http.MethodDelete, base+"/parts", ""); code != http.StatusNoContent {
+		t.Fatalf("drop parts: %d %s", code, raw)
+	}
+
 	// Uploads only work on uploads sources.
 	code, m, raw = do(http.MethodPost, "/api/v1/datasources", `{"name":"Warehouse","kind":"postgres","host":"db.internal"}`)
 	if code != http.StatusCreated {
@@ -193,6 +248,12 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 	code, _, _ = upload(base, map[string]string{"table": "other"}, "a.csv", csv)
 	if code != http.StatusForbidden {
 		t.Fatalf("editor uploads with view grant: %d", code)
+	}
+	if code, _, _ = do(http.MethodPost, base+"/pending", `{"fileName":"a.csv","size":1}`); code != http.StatusForbidden {
+		t.Fatalf("editor begins with view grant: %d", code)
+	}
+	if code, _, _ = piece(0, "a"); code != http.StatusForbidden {
+		t.Fatalf("editor writes with view grant: %d", code)
 	}
 	code, _, _ = do(http.MethodDelete, base+"/sales", "")
 	if code != http.StatusForbidden {

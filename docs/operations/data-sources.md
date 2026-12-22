@@ -372,6 +372,14 @@ source and Kpivia picks a fresh folder.
 - `POST /api/v1/datasources/{id}/uploads` loads a file (multipart form with
   `table`, optional `mode` and `retentionDays`, then `file`). `create` fails if
   the table exists, `replace` swaps it, `append` adds rows by column name.
+- A large file can be sent in pieces, for proxies that cap one request:
+  `POST .../uploads/pending` (`fileName`, `size`) returns an `uploadId`, `PUT
+  .../uploads/pending/{uploadId}?offset=N` adds a piece of at most 64 MiB, and
+  the two calls above then take `uploadId` and `fileName` instead of `file`.
+  The web app does this for files over 32 MB. `KPIVIA_UPLOAD_MAX_MB` limits the
+  whole file, and unfinished uploads are removed after six hours. Loading still
+  happens in one request, so a proxy's response timeout (Cloudflare: 100
+  seconds) applies to very large files.
 - `GET` lists the tables and `DELETE .../uploads/{table}` drops one.
 
 Listing needs view access to the source; loading and dropping need edit

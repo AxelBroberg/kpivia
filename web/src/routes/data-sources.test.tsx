@@ -275,6 +275,7 @@ describe('uploads source', () => {
     expect(upload).toHaveBeenCalledWith(
       files.id,
       expect.objectContaining({ table: 'orders_2026', mode: 'create' }),
+      expect.any(Function),
     )
   })
 
@@ -291,6 +292,31 @@ describe('uploads source', () => {
     await user.upload(await screen.findByLabelText('File'), new File(['a\n1\n'], 'big.csv'))
     await user.click(screen.getByRole('button', { name: 'Upload' }))
     expect(await screen.findByText(/too large to send to this server/)).toBeVisible()
+  })
+})
+
+describe('large files', () => {
+  it('sends them in pieces, once for preview and load', async () => {
+    const calls: string[] = []
+    const base = '/api/v1/datasources/d1/uploads'
+    mockApi({
+      [`POST ${base}/pending`]: () => jsonResponse({ uploadId: 'u1' }, 201),
+      [`PUT ${base}/pending/u1`]: () => {
+        calls.push('piece')
+        return jsonResponse({ received: 1 })
+      },
+      [`POST ${base}/preview`]: () => jsonResponse({ format: 'csv', columns: [], rows: [] }),
+      [`POST ${base}`]: () => jsonResponse({ name: 'big', rowCount: 1 }, 201),
+    })
+    const file = new File(['a'], 'big.csv')
+    Object.defineProperty(file, 'size', { value: datasources.PIECE_BYTES + 1 })
+    // jsdom's Blob cannot be a request body in tests.
+    Object.defineProperty(file, 'slice', { value: () => 'a' })
+    const progress = vi.fn()
+    await datasources.previewUpload('d1', file, progress)
+    await datasources.uploadFile('d1', { table: 'big', mode: 'create', file })
+    expect(calls).toHaveLength(2)
+    expect(progress).toHaveBeenLastCalledWith(1)
   })
 })
 

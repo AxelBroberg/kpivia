@@ -1362,6 +1362,7 @@ export const sv: Resources = {
       retention: 'Behåll i dagar',
       retentionHint: 'Tomt eller 0 behåller tabellen.',
       upload: 'Ladda upp',
+      sending: 'Skickar filen: {{percent}} %',
       uploading: 'Laddar upp…',
       preview: 'Förhandsvisa',
       previewCaption: 'Filens första rader',

@@ -1349,6 +1349,7 @@ export const en = {
       retention: 'Keep for days',
       retentionHint: 'Empty or 0 keeps the table.',
       upload: 'Upload',
+      sending: 'Sending the file: {{percent}} %',
       uploading: 'Uploading…',
       preview: 'Preview',
       previewCaption: 'The first rows of the file',

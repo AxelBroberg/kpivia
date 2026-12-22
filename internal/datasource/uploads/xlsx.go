@@ -8,16 +8,24 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/xuri/excelize/v2"
 )
 
+// unzipRatio is how much larger than the upload limit a workbook's contents
+// may be. Spreadsheet XML often compresses about tenfold.
+const unzipRatio = 12
+
 // xlsxToCSV writes the first sheet of a workbook as CSV. Cells are taken as
 // displayed (formatted), and DuckDB infers types from the CSV. Unzipping
 // is bounded so a small compressed workbook cannot expand without limit.
+// Large sheets are unzipped to temporary files next to the output: the
+// system's temporary directory is often a small tmpfs.
 func xlsxToCSV(from, to string, maxBytes int64) error {
 	f, err := excelize.OpenFile(from, excelize.Options{
-		UnzipSizeLimit:    4 * maxBytes,
+		TmpDir:            filepath.Dir(to),
+		UnzipSizeLimit:    unzipRatio * maxBytes,
 		UnzipXMLSizeLimit: 16 << 20,
 	})
 	if err != nil {
@@ -61,7 +69,7 @@ func xlsxToCSV(from, to string, maxBytes int64) error {
 		for _, c := range cols {
 			written += int64(len(c)) + 1
 		}
-		if written > 4*maxBytes {
+		if written > unzipRatio*maxBytes {
 			_ = out.Close()
 			return fmt.Errorf("%w: the sheet is too large", ErrTooLarge)
 		}

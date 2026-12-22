@@ -1409,6 +1409,7 @@ export const fr: PartialResources = {
       retention: 'Conserver (jours)',
       retentionHint: 'Vide ou 0 conserve la table.',
       upload: 'Téléverser',
+      sending: 'Envoi du fichier : {{percent}} %',
       uploading: 'Téléversement…',
       preview: 'Aperçu',
       previewCaption: 'Les premières lignes du fichier',
