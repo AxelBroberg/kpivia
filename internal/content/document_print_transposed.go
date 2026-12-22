@@ -119,7 +119,10 @@ func transposedBands(res PrintResult, rows []map[string]any, items []string, rec
 			if r[c.Name] == nil {
 				row[key] = "–"
 			}
-			el := map[string]any{"type": "field", "field": key, "x": left + x, "y": 0, "w": w, "h": printRowH,
+			if st, ok := r[styleKeyPrefix+c.Name]; ok {
+				row[styleKeyPrefix+key+":"+c.Name] = st
+			}
+			el := map[string]any{"styleField": styleKeyPrefix + key + ":" + c.Name, "type": "field", "field": key, "x": left + x, "y": 0, "w": w, "h": printRowH,
 				"size": size, "align": "left", "border": "b", "borderColour": "#e2e8f0",
 				"visibleIf": "[_id] = " + strconv.Itoa(id)}
 			if numericType(c.Type) {

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { previewReport, type ReportDefinition, type ReportPreview } from '@/api/reports'
 import { QueryError } from '@/components/admin/common'
 import { Button } from '@/components/ui/button'
+import { STATUS_ICON } from '@/viz/conditional'
 
 /** Pixels per millimetre of the on-screen preview. */
 const DEFAULT_SCALE = 3
@@ -63,6 +64,12 @@ export function PreviewPageView({
                 borderBottom: sides.includes('b') ? edge : undefined,
               }}
             >
+              {it.icon && (
+                <span className="mr-1">
+                  <span aria-hidden="true">{STATUS_ICON[it.icon]}</span>
+                  <span className="sr-only">{it.icon}: </span>
+                </span>
+              )}
               {it.text}
             </span>
           )

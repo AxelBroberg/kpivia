@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/numfmt"
+	"github.com/AxelBroberg/kpivia/internal/report/layout"
 )
 
 // maxPrintCrossColumns is the most column keys a printed cross table has; a
@@ -89,6 +90,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	layout := crossPrintLayout(style, hasCols)
 
 	nc := len(colAxis.values)
+	styleAt := crossStyler(b, measure.Name, cells, len(rowAxis.values), nc)
 	custom := b.blockFormat().Format[measure.Name].printPattern() != ""
 	colOrder := crossColumnOrder(b, rowFields, colFields, colAxis.values)
 	colTotal := make([]float64, nc)
@@ -110,6 +112,9 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		for ci, c := range colOrder {
 			v, ok := cells[[2]int{ri, c}]
 			row[fmt.Sprintf("_%d", ci)] = shownNumber(v, ok, measure.Format == "" && !custom)
+			if st := styleAt(ri, c); st != nil {
+				row[fmt.Sprintf("%s_%d", styleKeyPrefix, ci)] = st
+			}
 			sum += v
 			colTotal[ci] += v
 		}
@@ -271,6 +276,9 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		if !isLabel {
 			el["format"] = pattern
 		}
+		if !isLabel && !isTotalCol {
+			el["styleField"] = styleKeyPrefix + field
+		}
 		if bs := borders(last); bs != "" {
 			el["border"], el["borderColour"] = bs, "#e2e8f0"
 		}
@@ -310,6 +318,35 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		{"id": "titles", "type": "reportHeader", "height": headH, "elements": head, "repeatOnPage": true},
 		{"id": "rows", "type": "detail", "height": rowH, "elements": detail},
 	}}, true
+}
+
+// crossStyler colours the value cells of a cross table: the rules of its
+// measure, compared over all cells and never spreading to the whole row.
+func crossStyler(b printBlock, measure string, cells map[[2]int]float64, nr, nc int) func(row, col int) *layout.CellStyle {
+	var rules []blockRule
+	for _, r := range b.blockFormat().Conditional {
+		if r.Column == measure {
+			r.WholeRow = false
+			rules = append(rules, r)
+		}
+	}
+	if len(rules) == 0 {
+		return func(int, int) *layout.CellStyle { return nil }
+	}
+	style := cellStyler(rules, func(string) []any {
+		values := make([]any, 0, nr*nc)
+		for ri := range nr {
+			for ci := range nc {
+				if v, ok := cells[[2]int{ri, ci}]; ok {
+					values = append(values, v)
+				} else {
+					values = append(values, nil)
+				}
+			}
+		}
+		return values
+	})
+	return func(row, col int) *layout.CellStyle { return style(row*nc+col, measure) }
 }
 
 // crossRowOrder mirrors the on-screen order of a cross table's rows. With two

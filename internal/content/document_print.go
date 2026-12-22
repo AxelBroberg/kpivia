@@ -655,6 +655,9 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 		}
 	}
 	rows = shapeRows(res, rows, b)
+	if b.Type != "cell" && (b.Type != "table" || b.Kind != "cross") {
+		rows = styledRows(rows, res.Columns, b.blockFormat().Conditional)
+	}
 	bands, notes := pd.blockBands(b, res, rows)
 	if b.Type == "table" && (b.Kind == "horizontal" || b.Kind == "form") && unfinishedNote(b) == "" {
 		records := maxPrintHorizontalRecords
@@ -1048,6 +1051,15 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 		if a := bf.ColumnStyle[col.Name].Align; a != "" {
 			el["align"] = a
 		}
+		// Rules colour the value: the total is a one-row result of its own.
+		total := 0.0
+		for _, r := range res.Rows {
+			n, _ := cellFloat(r[col.Name])
+			total += n
+		}
+		if st := cellStyler(bf.Conditional, resultValues([]map[string]any{{col.Name: total}}))(0, col.Name); st != nil {
+			el["style"] = st
+		}
 		return []map[string]any{{"id": "value", "type": "reportHeader", "height": printRowH + 2, "elements": []any{el}}}, nil
 	default:
 		text := b.Formula
@@ -1117,7 +1129,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 	for i, c := range cols {
 		x, cw := lefts[i], widths[i]
 		align := "left"
-		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": rowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
+		el := map[string]any{"styleField": styleKeyPrefix + c.Name, "type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": rowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
 		if numericType(c.Type) {
 			align = "right"
 			el["format"] = columnPattern(c, bf)
