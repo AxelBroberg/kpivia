@@ -208,10 +208,12 @@ describe('schedules page', () => {
     await within(dialog).findByRole('option', { name: 'Sales by week' })
     await user.selectOptions(within(dialog).getByLabelText('Saved question'), questionId)
     await user.selectOptions(within(dialog).getByLabelText('Schedule'), 'custom')
+    await user.selectOptions(within(dialog).getByLabelText('Repeat'), 'cron')
     await user.clear(within(dialog).getByLabelText('Cron expression'))
     await user.type(within(dialog).getByLabelText('Cron expression'), '* * * * *')
-    await user.type(within(dialog).getByLabelText('Email address'), 'a@example.com')
-    await user.click(within(dialog).getByRole('button', { name: 'Add recipient' }))
+    // Several pasted addresses are added at once.
+    await user.click(within(dialog).getByLabelText('Email address'))
+    await user.paste('a@example.com, B <b@example.com>')
     // send-as-owner is offered to administrators when the server allows it.
     expect(within(dialog).getByLabelText('Send as owner')).toBeInTheDocument()
     expect(
@@ -236,7 +238,11 @@ describe('schedules page', () => {
       cron: '* * * * *',
       format: 'none',
       // Yourself is filled in already; others are added to it.
-      recipients: [{ kind: 'user' }, { kind: 'email', email: 'a@example.com' }],
+      recipients: [
+        { kind: 'email', email: testUser.email },
+        { kind: 'email', email: 'a@example.com' },
+        { kind: 'email', email: 'b@example.com' },
+      ],
     })
     expect(typeof sent.timezone).toBe('string')
   })
@@ -275,7 +281,7 @@ describe('schedules page', () => {
       targetKind: 'report',
       targetId: reportId,
       format: 'pdf',
-      recipients: [{ kind: 'user' }],
+      recipients: [{ kind: 'email', email: testUser.email }],
     })
   })
 
@@ -295,13 +301,42 @@ describe('schedules page', () => {
     await user.click(await screen.findByRole('button', { name: 'New report' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByLabelText('Send as owner')).not.toBeInTheDocument()
-    // No users list, no email, a channel exists: only the channel kind remains.
-    const kind = within(dialog).getByLabelText('Recipient type')
+    // No users list and no email: only the channel can be chosen.
+    await user.type(within(dialog).getByLabelText('Email address'), 'a@example.com{Enter}')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('No account has this address')
     expect(
-      within(kind)
+      within(within(dialog).getByLabelText('Channel'))
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Channel'])
+    ).toHaveLength(2)
+  })
+
+  it('builds a custom schedule with several times', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockApi(
+      handlers({ 'POST /api/v1/subscriptions': () => jsonResponse(subscription, 201) }),
+    )
+    await renderApp('/schedules')
+    await user.click(await screen.findByRole('button', { name: 'New report' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('option', { name: 'Sales by week' })
+    await user.selectOptions(within(dialog).getByLabelText('Saved question'), questionId)
+    await user.selectOptions(within(dialog).getByLabelText('Schedule'), 'custom')
+    await user.click(within(dialog).getByRole('button', { name: 'Thu' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add time' }))
+    expect(await axeViolations(dialog)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(bodies(fetchMock, 'POST', '/api/v1/subscriptions')).toHaveLength(1)
+    })
+    const sent = (await bodies(fetchMock, 'POST', '/api/v1/subscriptions')[0]?.json()) as Record<
+      string,
+      unknown
+    >
+    expect(sent).toMatchObject({
+      rule: { repeat: 'weekly', every: 1, weekdays: [1, 4], times: ['08:00', '12:00'] },
+    })
+    expect(sent).not.toHaveProperty('cron')
   })
 
   it('shows alert state, snoozes and evaluates', async () => {

@@ -613,8 +613,11 @@ export const documentsSv: SectionResources<'documents'> = {
       'Dra en dimension eller ett mått från datapanelen, eller en tabell eller ett diagram från verktygsfältet, till sidan.',
   },
   canvas: {
-    dropHere: 'Släpp dimensioner och mått här.',
-    dropMeasure: 'Släpp ett mått här.',
+    dropHere: 'Dra hit dimensioner och mått.',
+    dropCross: 'Dra dimensioner till rader eller kolumner och ett mått till värden.',
+    dropChart: 'Dra hit en dimension och ett mått.',
+    dropMeasure: 'Dra hit ett mått.',
+    noData: 'Ingen data har valts ännu.',
   },
   slot: {
     fields: { vertical: 'Kolumner', horizontal: 'Rader', form: 'Fält' },

@@ -624,7 +624,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
   },
   canvas: {
     dropHere: 'Sleep hier dimensies en maten naartoe.',
+    dropCross: 'Sleep dimensies naar rijen of kolommen en een maat naar waarden.',
+    dropChart: 'Sleep hier een dimensie en een maat naartoe.',
     dropMeasure: 'Sleep hier een maat naartoe.',
+    noData: 'Nog geen gegevens gekozen.',
   },
   slot: {
     fields: { vertical: 'Kolommen', horizontal: 'Rijen', form: 'Velden' },

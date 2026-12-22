@@ -629,8 +629,12 @@ export const documentsFr: PartialSectionResources<'documents'> = {
       'Faites glisser une dimension ou une mesure depuis le panneau de données, ou un tableau ou un graphique depuis le ruban, sur la page.',
   },
   canvas: {
-    dropHere: 'Déposez des dimensions et des mesures ici.',
-    dropMeasure: 'Déposez une mesure ici.',
+    dropHere: 'Faites glisser ici des dimensions et des mesures.',
+    dropCross:
+      'Faites glisser des dimensions vers les lignes ou les colonnes et une mesure vers les valeurs.',
+    dropChart: 'Faites glisser ici une dimension et une mesure.',
+    dropMeasure: 'Faites glisser ici une mesure.',
+    noData: 'Aucune donnée choisie pour le moment.',
   },
   slot: {
     fields: { vertical: 'Colonnes', horizontal: 'Lignes', form: 'Champs' },
