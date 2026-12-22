@@ -209,3 +209,51 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 		t.Fatalf("drop again: %d", code)
 	}
 }
+
+// A server without KPIVIA_DATA_DIR says what is missing, not "Internal
+// Server Error".
+func TestIntegrationUploadsWithoutDataDir(t *testing.T) {
+	db := pgtest.New(t)
+	entry, err := crypto.GenerateKeyEntry("k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, err := crypto.ParseKeyring(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := db.NewUser(t)
+	bootstrapping := true
+	subject := func(context.Context) (authz.Subject, bool) {
+		return authz.Subject{UserID: admin, Kind: authz.KindUser}, !bootstrapping
+	}
+	a, err := New(config.Default(), slog.New(slog.DiscardHandler), WithDatabase(db.Pool),
+		WithCrypto(crypto.NewService(ring)), WithSubjectFunc(subject))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.AuthzService.AssignRole(t.Context(), authz.RoleAdmin, authz.UserPrincipal(admin)); err != nil {
+		t.Fatal(err)
+	}
+	bootstrapping = false
+	serve := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		rec := httptest.NewRecorder()
+		a.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+	rec := serve(http.MethodPost, "/api/v1/datasources", `{"name":"Files","kind":"uploads"}`)
+	var src struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &src); err != nil || rec.Code != http.StatusCreated {
+		t.Fatalf("create uploads source: %d %s", rec.Code, rec.Body)
+	}
+	rec = serve(http.MethodGet, "/api/v1/datasources/"+src.ID+"/uploads", "")
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "KPIVIA_DATA_DIR") {
+		t.Fatalf("list without data directory: %d %s", rec.Code, rec.Body)
+	}
+}

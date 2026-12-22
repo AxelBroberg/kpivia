@@ -12,6 +12,8 @@ export function useErrorMessage() {
   const { t, i18n } = useTranslation()
   return (error: unknown): string => {
     if (error instanceof ApiError) {
+      // A 413 without problem details comes from a proxy, not from Kpivia.
+      if (error.status === 413 && !error.problem) return t('auth.errors.requestTooLarge')
       const code = error.problem?.code
       const key = `auth.errors.${code ?? ''}`
       if (code && i18n.exists(key)) {

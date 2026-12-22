@@ -5,6 +5,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ApiError } from '@/api/client'
 import * as datasources from '@/api/datasources'
 
 import { tableNameFor } from '@/lib/table-name'
@@ -275,6 +276,21 @@ describe('uploads source', () => {
       files.id,
       expect.objectContaining({ table: 'orders_2026', mode: 'create' }),
     )
+  })
+
+  it('explains a 413 that did not come from Kpivia', async () => {
+    mockApi({
+      [`GET /api/v1/datasources/${files.id}`]: () => jsonResponse(files),
+      [`GET /api/v1/datasources/${files.id}/catalog`]: () => jsonResponse({ tables: [] }),
+      [`GET /api/v1/datasources/${files.id}/uploads`]: () => jsonResponse({ items: [] }),
+      'GET /api/v1/datasource-kinds': () => jsonResponse({ items: kinds }),
+    })
+    vi.spyOn(datasources, 'uploadFile').mockRejectedValue(new ApiError(413))
+    await renderApp(`/data-sources/${files.id}`)
+    const user = userEvent.setup()
+    await user.upload(await screen.findByLabelText('File'), new File(['a\n1\n'], 'big.csv'))
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+    expect(await screen.findByText(/too large to send to this server/)).toBeVisible()
   })
 })
 

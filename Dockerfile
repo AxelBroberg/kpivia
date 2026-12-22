@@ -113,6 +113,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -trimpath -tags "embedui $BUILD_TAGS" -buildvcs=false \
       -ldflags "-s -w -X $pkg.version=$VERSION -X $pkg.commit=$REVISION -X $pkg.buildTime=$CREATED" \
       -o /out/kpivia ./cmd/kpivia
+# Becomes /var/lib/kpivia in the runtime image (which has no shell).
+RUN mkdir /out/data
 
 # ---------------------------------------------------------------------------
 # Runtime
@@ -134,6 +136,9 @@ LABEL org.opencontainers.image.title="Kpivia" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${CREATED}"
 COPY --from=build /out/kpivia /usr/local/bin/kpivia
+# For KPIVIA_DATA_DIR: owned by the server's user, so that a new named volume
+# mounted here is writable.
+COPY --from=build --chown=65532:65532 /out/data /var/lib/kpivia
 COPY --from=duckdb-ext /ext /usr/local/lib/kpivia/duckdb-extensions
 ENV KPIVIA_EXTRACTS_EXTENSION_DIR=/usr/local/lib/kpivia/duckdb-extensions
 # Listen on all interfaces inside the container (the binary's default is loopback).

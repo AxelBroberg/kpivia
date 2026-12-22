@@ -314,6 +314,8 @@ export const nl: PartialResources = {
         'Single sign-on vereist KPIVIA_PUBLIC_URL, versleutelingssleutels en een ingeschakelde provider.',
       invalid_sso_settings:
         'Noodtoegangsaccounts moeten geldige e-mailadressen zijn (maximaal 20).',
+      requestTooLarge:
+        'Het bestand is te groot om naar deze server te sturen. Een proxy vóór Kpivia kan een lagere limiet hebben dan Kpivia zelf (het gratis abonnement van Cloudflare stopt bij 100 MB).',
       generic: 'Er ging iets mis: {{message}}',
     },
   },

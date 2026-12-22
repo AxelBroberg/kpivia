@@ -319,6 +319,8 @@ export const fr: PartialResources = {
         'L’authentification unique nécessite KPIVIA_PUBLIC_URL, des clés de chiffrement et un fournisseur activé.',
       invalid_sso_settings:
         'Les comptes de secours doivent être des adresses e-mail valides (20 au plus).',
+      requestTooLarge:
+        'Le fichier est trop volumineux pour être envoyé à ce serveur. Un proxy placé devant Kpivia peut imposer une limite plus basse que Kpivia (l’offre gratuite de Cloudflare s’arrête à 100 Mo).',
       generic: 'Une erreur est survenue : {{message}}',
     },
   },

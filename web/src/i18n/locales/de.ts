@@ -320,6 +320,8 @@ export const de: PartialResources = {
       sso_unavailable:
         'Single Sign-on benötigt KPIVIA_PUBLIC_URL, Verschlüsselungsschlüssel und einen aktivierten Anbieter.',
       invalid_sso_settings: 'Notfallkonten müssen gültige E-Mail-Adressen sein (höchstens 20).',
+      requestTooLarge:
+        'Die Datei ist zu groß, um sie an diesen Server zu senden. Ein Proxy vor Kpivia kann eine niedrigere Grenze haben als Kpivia selbst (der kostenlose Tarif von Cloudflare endet bei 100 MB).',
       generic: 'Etwas ist schiefgelaufen: {{message}}',
     },
   },
