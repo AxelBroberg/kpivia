@@ -605,8 +605,11 @@ export const documentsEn = {
       'Drag a dimension or measure from the data panel, or a table or chart from the ribbon, onto the page.',
   },
   canvas: {
-    dropHere: 'Drop dimensions and measures here.',
-    dropMeasure: 'Drop a measure here.',
+    dropHere: 'Drag dimensions and measures here.',
+    dropCross: 'Drag dimensions to rows or columns and a measure to values.',
+    dropChart: 'Drag a dimension and a measure here.',
+    dropMeasure: 'Drag a measure here.',
+    noData: 'No data chosen yet.',
   },
   slot: {
     fields: { vertical: 'Columns', horizontal: 'Rows', form: 'Fields' },

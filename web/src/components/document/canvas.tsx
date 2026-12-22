@@ -747,7 +747,7 @@ function BlockView({
           }}
         />
       ) : (
-        <BlockPlaceholder block={block} label={label} />
+        <BlockPlaceholder block={block} label={label} readOnly={readOnly} />
       )}
       {selected && !readOnly && (
         <span
@@ -768,45 +768,51 @@ function BlockView({
   )
 }
 
-function BlockPlaceholder({ block, label }: { block: DocumentBlock; label: string }) {
+/** A block with nothing to show yet: it says what is missing instead of standing blank. */
+function BlockPlaceholder({
+  block,
+  label,
+  readOnly,
+}: {
+  block: DocumentBlock
+  label: string
+  readOnly: boolean
+}) {
   const { t } = useTranslation()
   if (block.type === 'cell') {
     const raw = block.formula ?? block.text ?? ''
-    const content = raw === '' ? (block.kind === 'number' ? '0' : '\u00a0') : raw
+    const missing = block.kind === 'number' && raw === ''
     return (
       <div className="flex h-full flex-col justify-center px-3">
         <span className="text-[10px] font-medium text-muted-foreground uppercase">{label}</span>
-        <span className="truncate text-base font-semibold">{content}</span>
-        {block.kind === 'number' && raw === '' && (
-          <span className="truncate text-[10px] text-muted-foreground">
-            {t('documents.canvas.dropMeasure')}
+        {missing ? (
+          <span className="text-[11px] text-muted-foreground">
+            {t(readOnly ? 'documents.canvas.noData' : 'documents.canvas.dropMeasure')}
           </span>
+        ) : (
+          <span className="truncate text-base font-semibold">{raw || '\u00a0'}</span>
         )}
       </div>
     )
   }
   const Icon = block.type === 'table' ? Table2 : BarChart3
+  const hint =
+    block.type === 'chart'
+      ? 'documents.canvas.dropChart'
+      : block.kind === 'cross'
+        ? 'documents.canvas.dropCross'
+        : 'documents.canvas.dropHere'
   return (
     <div className="flex h-full flex-col gap-2 p-3">
       <div className="flex items-center gap-1.5 font-medium">
         <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         <span className="truncate">{label}</span>
       </div>
-      <p className="text-[11px] text-muted-foreground">{t('documents.canvas.dropHere')}</p>
-      {block.type === 'table' ? (
-        <div className="grid flex-1 content-start gap-1.5" aria-hidden="true">
-          <div className="h-3 rounded-sm bg-brand/80" />
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-2.5 rounded-sm bg-muted" />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-1 items-end gap-2" aria-hidden="true">
-          {['h-2/5', 'h-3/5', 'h-1/3', 'h-4/5'].map((h) => (
-            <div key={h} className={cn('flex-1 rounded-t-sm bg-brand/70', h)} />
-          ))}
-        </div>
-      )}
+      <div className="flex min-h-0 flex-1 items-center justify-center rounded-md border border-dashed p-2 text-center">
+        <p className="text-[11px] text-muted-foreground">
+          {t(readOnly ? 'documents.canvas.noData' : hint)}
+        </p>
+      </div>
     </div>
   )
 }

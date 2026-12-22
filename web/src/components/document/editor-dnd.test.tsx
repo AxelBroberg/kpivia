@@ -179,7 +179,7 @@ describe('document editor drag and drop', () => {
     expect(screen.queryByText('Start by choosing data')).not.toBeInTheDocument()
   })
 
-  it('drops a ribbon item on the page: a block at the drop point with default data', async () => {
+  it('drops a ribbon item on the page: an empty block at the drop point that says what to add', async () => {
     setup(definition([query]))
     await renderApp(`/documents/${id}`)
     await objectButton('status')
@@ -193,10 +193,10 @@ describe('document editor drag and drop', () => {
     const created = await screen.findByTestId('block-b1')
     expect(created).toHaveStyle({ left: '304px', top: '200px' })
     expect(created).toHaveAccessibleName(/Column chart/)
-    // The first dimension is the category and the first measure the value.
-    const category = slotZone('Category')
-    expect(within(category).getByText(/^status$/i)).toBeVisible()
-    expect(within(slotZone('Values')).getByText(/^revenue$/i)).toBeVisible()
+    // Nothing is chosen for the user: the slots are empty and the block asks for data.
+    expect(within(slotZone('Category')).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(within(slotZone('Values')).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(within(created).getByText('Drag a dimension and a measure here.')).toBeVisible()
     expect(screen.queryByTestId('drag-ghost')).not.toBeInTheDocument()
   })
 
@@ -229,8 +229,18 @@ describe('document editor drag and drop', () => {
         name: 'Vertical',
       }),
     )
-    expect(await screen.findByTestId('block-b1')).toHaveStyle({ left: '16px', top: '16px' })
-    expect(await screen.findByRole('columnheader', { name: /revenue/i })).toBeVisible()
+    const added = await screen.findByTestId('block-b1')
+    expect(added).toHaveStyle({ left: '16px', top: '16px' })
+    expect(within(added).getByText('Drag dimensions and measures here.')).toBeVisible()
+    expect(within(added).queryByRole('columnheader')).not.toBeInTheDocument()
+  })
+
+  it('tells a reader, not to drag, when a block has no data yet', async () => {
+    setup(definition([query], [block]))
+    await renderApp(`/documents/${id}?mode=read`)
+    const empty = await screen.findByTestId('block-b1')
+    expect(within(empty).getByText('No data chosen yet.')).toBeVisible()
+    expect(within(empty).queryByText('Drag dimensions and measures here.')).not.toBeInTheDocument()
   })
 
   it('drops an object on a block to add it', async () => {
