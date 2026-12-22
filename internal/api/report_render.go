@@ -298,6 +298,11 @@ func (r ReportRenderer) RenderDocument(ctx context.Context, item content.Item) (
 	return r.s.renderDocument(ctx, item)
 }
 
+// DocumentTable implements schedule.ReportRenderer.
+func (r ReportRenderer) DocumentTable(ctx context.Context, item content.Item, blockID string) (*schedule.Table, error) {
+	return r.s.blockTable(ctx, item, blockID)
+}
+
 // formatRegion is the number and date format region of the person in ctx;
 // empty when there is none.
 func formatRegion(ctx context.Context) string {

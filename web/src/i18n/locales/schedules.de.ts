@@ -185,7 +185,11 @@ export const schedulesDe: PartialSectionResources<'schedules'> = {
     addTitle: 'Neue Warnung',
     editTitle: 'Warnung bearbeiten',
     formDescription:
-      'Eine gespeicherte Frage nach Zeitplan prüfen und die Empfänger benachrichtigen, wenn eine Bedingung zutrifft.',
+      'Einen Wert nach Zeitplan prüfen und die Empfänger benachrichtigen, wenn eine Bedingung zutrifft.',
+    block: 'Tabelle oder Diagramm',
+    blockPlaceholder: 'Tabelle oder Diagramm auswählen',
+    noBlocks: 'Dieses Dokument hat noch keine Tabelle und kein Diagramm zum Überwachen.',
+    columnPlaceholder: 'Spalte auswählen',
     emptyTitle: 'Keine Warnungen',
     emptyBody:
       'Erstellen Sie eine Warnung, um informiert zu werden, wenn eine Zahl einen Grenzwert überschreitet oder sich ändert.',

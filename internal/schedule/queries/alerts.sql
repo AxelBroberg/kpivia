@@ -1,6 +1,6 @@
 -- name: InsertAlert :one
-INSERT INTO alerts (id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, next_run_at, rule)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.narg(next_run_at)::timestamptz, sqlc.narg(rule))
+INSERT INTO alerts (id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, next_run_at, rule, target_block)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.narg(next_run_at)::timestamptz, sqlc.narg(rule), sqlc.narg(target_block))
 RETURNING *;
 
 -- name: GetAlert :one

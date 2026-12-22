@@ -55,6 +55,8 @@ import {
   ScheduleFields,
   SendAsOwnerField,
 } from './shared'
+import { DocumentPicker } from './document-target'
+import { useWatchableBlocks, type WatchableBlock } from './watchable-blocks'
 import { useMyself, useScheduleAccess } from './access'
 
 const AGGREGATES = ['first', 'sum', 'min', 'max', 'avg', 'count'] as const
@@ -333,10 +335,57 @@ function numberOrUndefined(value: string): number | undefined {
   return Number.isNaN(n) ? undefined : n
 }
 
+/** A column of the watched result: a list when its columns are known. */
+function ColumnField({
+  label,
+  value,
+  columns,
+  onChange,
+}: {
+  label: string
+  value: string
+  columns: string[] | undefined
+  onChange: (column: string) => void
+}) {
+  const { t } = useTranslation()
+  if (!columns) {
+    return (
+      <Field
+        label={label}
+        value={value}
+        maxLength={200}
+        required
+        onChange={(e) => {
+          onChange(e.target.value)
+        }}
+      />
+    )
+  }
+  return (
+    <SelectField
+      label={label}
+      value={value}
+      required
+      onChange={(e) => {
+        onChange(e.target.value)
+      }}
+    >
+      <option value="">{t('schedules.alerts.columnPlaceholder')}</option>
+      {columns.map((c) => (
+        <option key={c} value={c}>
+          {c}
+        </option>
+      ))}
+    </SelectField>
+  )
+}
+
 function ConditionBuilder({
+  columns,
   condition,
   onChange,
 }: {
+  columns: string[] | undefined
   condition: AlertCondition
   onChange: (c: AlertCondition) => void
 }) {
@@ -386,23 +435,21 @@ function ConditionBuilder({
       </p>
       {condition.kind !== 'missing' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <ColumnField
             label={t('schedules.alerts.column')}
             value={condition.column ?? ''}
-            maxLength={200}
-            required
-            onChange={(e) => {
-              set({ column: e.target.value })
+            columns={columns}
+            onChange={(column) => {
+              set({ column })
             }}
           />
           {condition.kind === 'anomaly' ? (
-            <Field
+            <ColumnField
               label={t('schedules.alerts.timeColumn')}
               value={condition.timeColumn ?? ''}
-              maxLength={200}
-              required
-              onChange={(e) => {
-                set({ timeColumn: e.target.value })
+              columns={columns}
+              onChange={(timeColumn) => {
+                set({ timeColumn })
               }}
             />
           ) : (
@@ -520,8 +567,9 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
       ? alertToInput(alert)
       : {
           name: '',
+          targetKind: 'document',
           targetId: '',
-          condition: { kind: 'threshold', column: '', aggregate: 'first', op: 'gt', value: 0 },
+          condition: { kind: 'threshold', column: '', aggregate: 'sum', op: 'gt', value: 0 },
           cron: '0 * * * *',
           timezone: browserTimeZone(),
           repeatMinutes: 0,
@@ -540,6 +588,20 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
   const [chosen, setChosen] = useState<SubscriptionRecipient[]>()
   const recipients = chosen ?? (alert ? form.recipients : myself)
   const [targetName, setTargetName] = useState('')
+  const isDocument = form.targetKind === 'document'
+  const { blocks, loaded } = useWatchableBlocks(isDocument ? form.targetId : '')
+  const block = blocks.find((b) => b.id === form.targetBlock)
+  /** Watching a table or chart starts on its last column, usually the number. */
+  const watch = (next: WatchableBlock | undefined) => {
+    setForm((f) => ({
+      ...f,
+      targetBlock: next?.id,
+      condition:
+        f.condition.kind === 'missing'
+          ? f.condition
+          : { ...f.condition, column: next?.columns.at(-1) ?? '' },
+    }))
+  }
   const save = useMutation({
     mutationFn: async (body: AlertInput) =>
       alert
@@ -591,15 +653,67 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
               set({ name: e.target.value })
             }}
           />
-          <QuestionPicker
-            value={form.targetId}
-            fixed={!!alert}
-            onChange={(targetId, name) => {
-              setTargetName(name)
-              set({ targetId })
-            }}
-          />
+          {!alert && (
+            <SelectField
+              label={t('schedules.form.targetKind')}
+              value={form.targetKind}
+              onChange={(e) => {
+                setTargetName('')
+                set({
+                  targetKind: e.target.value as AlertInput['targetKind'],
+                  targetId: '',
+                  targetBlock: undefined,
+                  condition: { ...form.condition, column: '' },
+                })
+              }}
+            >
+              <option value="document">{t('schedules.form.kindDocument')}</option>
+              <option value="question">{t('schedules.form.kindQuestion')}</option>
+            </SelectField>
+          )}
+          {isDocument ? (
+            <>
+              <DocumentPicker
+                value={form.targetId}
+                fixed={!!alert}
+                onChange={(targetId, name) => {
+                  setTargetName(name)
+                  set({ targetId, targetBlock: undefined })
+                }}
+              />
+              {!alert && loaded && blocks.length === 0 && (
+                <p className="text-sm text-muted-foreground">{t('schedules.alerts.noBlocks')}</p>
+              )}
+              {!alert && blocks.length > 0 && (
+                <SelectField
+                  label={t('schedules.alerts.block')}
+                  value={form.targetBlock ?? ''}
+                  required
+                  onChange={(e) => {
+                    watch(blocks.find((b) => b.id === e.target.value))
+                  }}
+                >
+                  <option value="">{t('schedules.alerts.blockPlaceholder')}</option>
+                  {blocks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+            </>
+          ) : (
+            <QuestionPicker
+              value={form.targetId}
+              fixed={!!alert}
+              onChange={(targetId, name) => {
+                setTargetName(name)
+                set({ targetId })
+              }}
+            />
+          )}
           <ConditionBuilder
+            columns={block?.columns}
             condition={form.condition}
             onChange={(condition) => {
               set({ condition })
@@ -655,7 +769,12 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
           <Button
             type="submit"
             form={formId}
-            disabled={save.isPending || recipients.length === 0 || !form.targetId}
+            disabled={
+              save.isPending ||
+              recipients.length === 0 ||
+              !form.targetId ||
+              (isDocument && !form.targetBlock)
+            }
           >
             {save.isPending ? t('auth.working') : t('schedules.save')}
           </Button>

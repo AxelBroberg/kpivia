@@ -185,7 +185,11 @@ export const schedulesSv: SectionResources<'schedules'> = {
     addTitle: 'Nytt larm',
     editTitle: 'Redigera larm',
     formDescription:
-      'Kontrollera en sparad fråga enligt schema och meddela mottagarna när ett villkor uppfylls.',
+      'Kontrollera ett värde enligt ett schema och meddela mottagarna när ett villkor uppfylls.',
+    block: 'Tabell eller diagram',
+    blockPlaceholder: 'Välj en tabell eller ett diagram',
+    noBlocks: 'Det här dokumentet har ingen tabell eller diagram att bevaka än.',
+    columnPlaceholder: 'Välj en kolumn',
     emptyTitle: 'Inga larm',
     emptyBody: 'Skapa ett larm för att få veta när ett tal passerar en gräns eller ändras.',
     saved: 'Sparade larmet {{name}}.',

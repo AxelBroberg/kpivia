@@ -186,7 +186,11 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     addTitle: 'Nouvelle alerte',
     editTitle: 'Modifier l’alerte',
     formDescription:
-      'Vérifiez une question enregistrée selon un calendrier et prévenez les destinataires lorsqu’une condition est remplie.',
+      'Vérifiez une valeur selon une planification et avertissez les destinataires lorsqu’une condition est remplie.',
+    block: 'Tableau ou graphique',
+    blockPlaceholder: 'Choisissez un tableau ou un graphique',
+    noBlocks: 'Ce document n’a pas encore de tableau ni de graphique à surveiller.',
+    columnPlaceholder: 'Choisissez une colonne',
     emptyTitle: 'Aucune alerte',
     emptyBody:
       'Créez une alerte pour être prévenu lorsqu’un chiffre franchit une limite ou change.',

@@ -89,6 +89,11 @@ addresses) and `delivery.channel.create|update|delete`.
 
 ## Alerts
 
+An alert can also watch one table or chart of a **document**. The query
+behind the block is run as each recipient, with the document's default prompt
+answers and page filters; sorting and ranking set on the block are not applied,
+and calculated variables cannot be watched.
+
 An alert evaluates a saved question on a cron schedule (at least five minutes
 apart) and notifies recipients when a condition holds.
 

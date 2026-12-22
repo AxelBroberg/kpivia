@@ -9962,10 +9962,18 @@ export interface components {
     AlertInput: {
       name: string
       /**
+       * @description What is watched. Ignored on update.
+       * @default question
+       * @enum {string}
+       */
+      targetKind: 'question' | 'document'
+      /**
        * Format: uuid
-       * @description The saved question. Ignored on update.
+       * @description The saved question or document. Ignored on update.
        */
       targetId: string
+      /** @description For a document, the id of the table or chart. Ignored on update. */
+      targetBlock?: string
       condition: components['schemas']['AlertCondition']
       /** @description Give `cron` or `rule`. Five-field cron expression; evaluations must be at least 5 minutes apart. */
       cron?: string
@@ -9995,9 +10003,11 @@ export interface components {
       ownerId: string
       name: string
       /** @enum {string} */
-      targetKind: 'question'
+      targetKind: 'question' | 'document'
       /** Format: uuid */
       targetId: string
+      /** @description For a document, the id of the table or chart. */
+      targetBlock?: string
       condition: components['schemas']['AlertCondition']
       cron: string
       rule?: components['schemas']['ScheduleRule']

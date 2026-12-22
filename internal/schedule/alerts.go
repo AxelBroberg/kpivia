@@ -25,7 +25,9 @@ const MaxSnooze = 30 * 24 * time.Hour
 // AlertInput creates or replaces the settings of an alert.
 type AlertInput struct {
 	Name             string
+	TargetKind       string // question (default) or document
 	TargetID         uuid.UUID
+	TargetBlock      string // the table or chart of a document
 	Condition        json.RawMessage
 	Cron             string
 	Rule             *Rule // instead of Cron
@@ -44,6 +46,7 @@ type Alert struct {
 	Name             string
 	TargetKind       string
 	TargetID         uuid.UUID
+	TargetBlock      string
 	Condition        json.RawMessage
 	Cron             string
 	Rule             *Rule // instead of Cron
@@ -66,7 +69,7 @@ type Alert struct {
 
 func toAlert(r queries.Alert) Alert {
 	return Alert{
-		ID: r.ID, OwnerID: r.OwnerID, Name: r.Name, TargetKind: r.TargetKind, TargetID: r.TargetID,
+		ID: r.ID, OwnerID: r.OwnerID, Name: r.Name, TargetKind: r.TargetKind, TargetID: r.TargetID, TargetBlock: deref(r.TargetBlock),
 		Condition: r.Condition, Cron: r.Cron, Rule: parseRule(r.Rule), Timezone: r.Timezone, RepeatMinutes: int(r.RepeatMinutes),
 		NotifyOnRecovery: r.NotifyOnRecovery, SendAsOwner: r.SendAsOwner, Enabled: r.Enabled,
 		SnoozedUntil: ptrTime(r.SnoozedUntil), NextRunAt: ptrTime(r.NextRunAt), LastRunAt: ptrTime(r.LastRunAt),
@@ -96,10 +99,7 @@ func (s *Service) validateAlert(ctx context.Context, in *AlertInput, prevSendAsO
 	if len(in.Recipients) == 0 || len(in.Recipients) > MaxRecipients {
 		return nil, fmt.Errorf("%w: between 1 and %d recipients are required", ErrInvalid, MaxRecipients)
 	}
-	if _, err := s.deps.Content.GetItem(ctx, content.KindQuestion, in.TargetID); err != nil {
-		if errors.Is(err, content.ErrNotFound) {
-			return nil, fmt.Errorf("%w: question not found", ErrInvalid)
-		}
+	if err := s.validateAlertTarget(ctx, in); err != nil {
 		return nil, err
 	}
 	for i := range in.Recipients {
@@ -115,6 +115,37 @@ func (s *Service) validateAlert(ctx context.Context, in *AlertInput, prevSendAsO
 		return nil, nil
 	}
 	return &next, nil
+}
+
+func (s *Service) validateAlertTarget(ctx context.Context, in *AlertInput) error {
+	if in.TargetKind == "" {
+		in.TargetKind = TargetQuestion
+	}
+	kind := content.KindQuestion
+	switch in.TargetKind {
+	case TargetQuestion:
+		in.TargetBlock = ""
+	case TargetDocument:
+		kind = content.KindDocument
+		if s.deps.Reports == nil {
+			return fmt.Errorf("%w: documents cannot be watched on this server", ErrInvalid)
+		}
+	default:
+		return fmt.Errorf("%w: target kind must be question or document", ErrInvalid)
+	}
+	item, err := s.deps.Content.GetItem(ctx, kind, in.TargetID)
+	if errors.Is(err, content.ErrNotFound) {
+		return fmt.Errorf("%w: %s not found", ErrInvalid, in.TargetKind)
+	}
+	if err != nil {
+		return err
+	}
+	if in.TargetKind == TargetDocument {
+		if _, _, _, err := content.BlockQuery(item.Definition, in.TargetBlock); err != nil {
+			return fmt.Errorf("%w: the document has no such table or chart", ErrInvalid)
+		}
+	}
+	return nil
 }
 
 func (s *Service) writeAlertRecipients(ctx context.Context, q *queries.Queries, id uuid.UUID, rs []RecipientInput) error {
@@ -191,9 +222,9 @@ func (s *Service) CreateAlert(ctx context.Context, in AlertInput) (Alert, error)
 	err = pgx.BeginFunc(ctx, s.deps.DB, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if _, err := q.InsertAlert(ctx, queries.InsertAlertParams{
-			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: TargetQuestion, TargetID: in.TargetID, Condition: in.Condition,
+			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: in.TargetKind, TargetID: in.TargetID, Condition: in.Condition,
 			Cron: in.Cron, Timezone: in.Timezone, RepeatMinutes: int32(in.RepeatMinutes), NotifyOnRecovery: in.NotifyOnRecovery, //nolint:gosec // validated to 0..10080
-			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule),
+			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule), TargetBlock: ptrString(in.TargetBlock),
 		}); err != nil {
 			return err
 		}
@@ -288,7 +319,7 @@ func (s *Service) UpdateAlert(ctx context.Context, id uuid.UUID, in AlertInput) 
 	if err != nil {
 		return Alert{}, err
 	}
-	in.TargetID = cur.TargetID
+	in.TargetKind, in.TargetID, in.TargetBlock = cur.TargetKind, cur.TargetID, deref(cur.TargetBlock)
 	next, err := s.validateAlert(ctx, &in, cur.SendAsOwner)
 	if err != nil {
 		return Alert{}, err
@@ -395,4 +426,18 @@ func (s *Service) AlertHistory(ctx context.Context, id uuid.UUID) ([]AlertEvent,
 		out = append(out, ev)
 	}
 	return out, nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func ptrString(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

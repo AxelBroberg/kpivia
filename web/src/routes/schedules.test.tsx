@@ -346,6 +346,64 @@ describe('schedules page', () => {
     })
   })
 
+  it('watches a column of a table in a document', async () => {
+    const user = userEvent.setup()
+    const documentId = '0198d000-0000-7000-8000-0000000000dd'
+    const summary = { id: documentId, kind: 'document', name: 'Sales', collectionId: null }
+    const block = {
+      id: 'b1',
+      type: 'table',
+      kind: 'vertical',
+      queryId: 'q1',
+      assignment: { columns: ['orders.status', 'orders.amount'] },
+      x: 0,
+      y: 0,
+      w: 6,
+      h: 4,
+    }
+    const fetchMock = mockApi(
+      handlers({
+        'GET /api/v1/collections': () => jsonResponse({ items: [] }),
+        'GET /api/v1/content': () => jsonResponse({ items: [summary] }),
+        [`GET /api/v1/documents/${documentId}`]: () =>
+          jsonResponse({
+            ...summary,
+            definition: {
+              schemaVersion: 1,
+              queries: [],
+              reports: [{ id: 'r1', name: 'Report 1', layout: 'canvas', blocks: [block] }],
+            },
+          }),
+        'POST /api/v1/alerts': () => jsonResponse({ name: 'Sales' }, 201),
+      }),
+    )
+    await renderApp('/schedules')
+    await user.click(await screen.findByRole('tab', { name: 'Alerts' }))
+    await user.click(await screen.findByRole('button', { name: 'New alert' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('option', { name: 'Sales' })
+    await user.selectOptions(within(dialog).getByLabelText('Document'), documentId)
+    await within(dialog).findByRole('option', { name: 'Report 1: orders.status, orders.amount' })
+    await user.selectOptions(within(dialog).getByLabelText('Table or chart'), 'b1')
+    expect(within(dialog).getByLabelText('Column')).toHaveValue('orders.amount')
+    expect(await axeViolations(dialog)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(bodies(fetchMock, 'POST', '/api/v1/alerts')).toHaveLength(1)
+    })
+    const sent = (await bodies(fetchMock, 'POST', '/api/v1/alerts')[0]?.json()) as Record<
+      string,
+      unknown
+    >
+    expect(sent).toMatchObject({
+      name: 'Sales',
+      targetKind: 'document',
+      targetId: documentId,
+      targetBlock: 'b1',
+      condition: { column: 'orders.amount', aggregate: 'sum' },
+    })
+  })
+
   it('builds a custom schedule with several times', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(

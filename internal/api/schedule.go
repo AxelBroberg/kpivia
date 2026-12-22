@@ -289,7 +289,7 @@ func toAPIAlert(a schedule.Alert) (gen.Alert, error) {
 		}
 	}
 	return gen.Alert{
-		Id: a.ID, OwnerId: a.OwnerID, Name: a.Name, TargetKind: gen.AlertTargetKind(a.TargetKind), TargetId: a.TargetID,
+		Id: a.ID, OwnerId: a.OwnerID, Name: a.Name, TargetKind: gen.AlertTargetKind(a.TargetKind), TargetId: a.TargetID, TargetBlock: nonEmpty(a.TargetBlock),
 		Condition: cond, Cron: a.Cron, Rule: toAPIRule(a.Rule), Timezone: a.Timezone, RepeatMinutes: a.RepeatMinutes,
 		NotifyOnRecovery: a.NotifyOnRecovery, SendAsOwner: a.SendAsOwner, Enabled: a.Enabled,
 		SnoozedUntil: a.SnoozedUntil, NextRunAt: a.NextRunAt, LastRunAt: a.LastRunAt, State: gen.AlertState(a.State),
@@ -312,7 +312,7 @@ func fromAPIAlert(in gen.AlertInput) (schedule.AlertInput, error) {
 		recovery = *in.NotifyOnRecovery
 	}
 	return schedule.AlertInput{
-		Name: in.Name, TargetID: in.TargetId, Condition: cond, Cron: deref(in.Cron), Rule: fromAPIRule(in.Rule), Timezone: in.Timezone,
+		Name: in.Name, TargetKind: string(deref(in.TargetKind)), TargetID: in.TargetId, TargetBlock: deref(in.TargetBlock), Condition: cond, Cron: deref(in.Cron), Rule: fromAPIRule(in.Rule), Timezone: in.Timezone,
 		RepeatMinutes: deref(in.RepeatMinutes), NotifyOnRecovery: recovery, SendAsOwner: deref(in.SendAsOwner),
 		Enabled: enabled, Recipients: sub.Recipients,
 	}, nil
@@ -550,4 +550,11 @@ func (s *Server) RunRefreshJob(ctx context.Context, req gen.RunRefreshJobRequest
 		return nil, scheduleError(err)
 	}
 	return gen.RunRefreshJob202Response{}, nil
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

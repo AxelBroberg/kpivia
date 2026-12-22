@@ -17613,10 +17613,19 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        targetKind:
+          type: string
+          enum: [question, document]
+          default: question
+          description: What is watched. Ignored on update.
         targetId:
           type: string
           format: uuid
-          description: The saved question. Ignored on update.
+          description: The saved question or document. Ignored on update.
+        targetBlock:
+          type: string
+          maxLength: 100
+          description: For a document, the id of the table or chart. Ignored on update.
         condition:
           $ref: "#/components/schemas/AlertCondition"
         cron:
@@ -17663,10 +17672,13 @@ components:
           type: string
         targetKind:
           type: string
-          enum: [question]
+          enum: [question, document]
         targetId:
           type: string
           format: uuid
+        targetBlock:
+          type: string
+          description: For a document, the id of the table or chart.
         condition:
           $ref: "#/components/schemas/AlertCondition"
         cron:
