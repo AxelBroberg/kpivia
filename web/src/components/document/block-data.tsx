@@ -45,7 +45,9 @@ import {
 } from './merge'
 import { classifyIn } from './objects'
 import {
+  crossColumnOrder,
   crossRowOrder,
+  headerRuns,
   filterToValue,
   rankGroups,
   shapeResult,
@@ -545,12 +547,22 @@ function CrossTable({
   const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
   // One label column per row dimension; a table without row dimensions keeps one empty column.
   const rowDims = rows.length > 0 ? rows : ['']
+  // One header row per column dimension, each label spanning its group of columns.
+  // Without row dimensions a ranking ranks the columns, and their order stands.
+  const colOrder = crossColumnOrder(
+    table.colKeys,
+    columns,
+    shape.sorts,
+    rows.length > 0 ? undefined : shape.ranking,
+  )
+  const levels = Array.from({ length: Math.max(columns.length, 1) }, (_, i) => i)
+  // Widths are kept per column by its full key: all its column dimension values.
   const colNames = table.colKeys.map((k) =>
     columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure)),
   )
   const keys = [
     ...rowDims.map(rowColumnKey),
-    ...colNames.map(crossKey),
+    ...colOrder.map((c) => crossKey(colNames[c] ?? '')),
     ...(layout.rowTotals ? [TOTAL_KEY] : []),
   ]
   const sized = tableLayout(sizing.sizes, keys)
@@ -564,6 +576,8 @@ function CrossTable({
       label={t('documents.blockData.resizeColumn', { name })}
     />
   )
+  // With stacked headers the header row that resizes is the bottom one.
+  const stacked = levels.length > 1
   const headerGrip = (
     <ResizeGrip
       sizing={sizing}
@@ -580,50 +594,77 @@ function CrossTable({
       >
         {sized.colgroup}
         <thead>
-          <tr>
-            {rowDims.map((d, i) => {
-              const name = d ? columnLabel(getColumn(result, d)) : ''
-              return (
-                <th
-                  key={d}
-                  scope="col"
-                  data-col={rowColumnKey(d)}
-                  aria-label={name}
-                  className={cn(sep, 'relative px-2 py-1 font-semibold', headLeft.className)}
-                  style={{ ...headLeft.css, ...headSize }}
-                >
-                  {name}
-                  {i === 0 && headerGrip}
-                  {widthGrip(rowColumnKey(d), name)}
-                </th>
-              )
-            })}
-            {colNames.map((name, c) => (
-              <th
-                key={c}
-                scope="col"
-                data-col={crossKey(name)}
-                aria-label={name}
-                className={cn(sep, 'relative px-2 py-1 font-semibold', head.className)}
-                style={{ ...head.css, ...headSize }}
-              >
-                {name}
-                {widthGrip(crossKey(name), name)}
-              </th>
-            ))}
-            {layout.rowTotals && (
-              <th
-                scope="col"
-                data-col={TOTAL_KEY}
-                aria-label={t('documents.blockData.total')}
-                className={cn(sep, 'relative px-2 py-1 font-semibold', head.className)}
-                style={{ ...head.css, ...headSize }}
-              >
-                {t('documents.blockData.total')}
-                {widthGrip(TOTAL_KEY, t('documents.blockData.total'))}
-              </th>
-            )}
-          </tr>
+          {levels.map((level) => {
+            const bottom = level === levels.length - 1
+            return (
+              <tr key={level}>
+                {level === 0 &&
+                  rowDims.map((d, i) => {
+                    const name = d ? columnLabel(getColumn(result, d)) : ''
+                    return (
+                      <th
+                        key={d}
+                        scope="col"
+                        rowSpan={levels.length}
+                        data-col={rowColumnKey(d)}
+                        aria-label={name}
+                        className={cn(
+                          sep,
+                          'relative px-2 py-1 align-bottom font-semibold',
+                          headLeft.className,
+                        )}
+                        style={{ ...headLeft.css, ...(stacked ? undefined : headSize) }}
+                      >
+                        {name}
+                        {i === 0 && !stacked && headerGrip}
+                        {widthGrip(rowColumnKey(d), name)}
+                      </th>
+                    )
+                  })}
+                {headerRuns(table.colKeys, colOrder, level).map(({ start, span }) => {
+                  const c = colOrder[start] ?? 0
+                  const k = table.colKeys[c] ?? []
+                  const name =
+                    columns.length > 0
+                      ? label(k.slice(level, level + 1), colFmt.slice(level, level + 1))
+                      : (colNames[c] ?? '')
+                  const full = colNames[c] ?? ''
+                  return (
+                    <th
+                      key={start}
+                      scope={bottom ? 'col' : 'colgroup'}
+                      colSpan={span}
+                      data-col={bottom ? crossKey(full) : undefined}
+                      aria-label={bottom ? name : undefined}
+                      className={cn(sep, 'relative px-2 py-1 font-semibold', head.className)}
+                      style={{ ...head.css, ...(bottom ? headSize : undefined) }}
+                    >
+                      {name}
+                      {bottom && stacked && start === 0 && headerGrip}
+                      {bottom && widthGrip(crossKey(full), full)}
+                    </th>
+                  )
+                })}
+                {level === 0 && layout.rowTotals && (
+                  <th
+                    scope="col"
+                    rowSpan={levels.length}
+                    data-col={TOTAL_KEY}
+                    aria-label={t('documents.blockData.total')}
+                    className={cn(
+                      sep,
+                      'relative px-2 py-1 align-bottom font-semibold',
+                      head.className,
+                    )}
+                    style={{ ...head.css, ...(stacked ? undefined : headSize) }}
+                  >
+                    {t('documents.blockData.total')}
+                    {widthGrip(TOTAL_KEY, t('documents.blockData.total'))}
+                  </th>
+                )}
+              </tr>
+            )
+          })}
         </thead>
         <tbody>
           {shown.map((r) => {
@@ -670,13 +711,13 @@ function CrossTable({
                     </th>
                   )
                 })}
-                {table.colKeys.map((_, c) => {
+                {colOrder.map((c, at) => {
                   const st = styleAt?.(r, c)
                   return (
                     <td
                       key={c}
                       className={cn(
-                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        lines(at === colOrder.length - 1 && !layout.rowTotals),
                         'px-2 py-1 tabular-nums',
                         body.className,
                       )}
@@ -714,11 +755,11 @@ function CrossTable({
               >
                 {t('documents.blockData.total')}
               </th>
-              {table.colKeys.map((_, c) => (
+              {colOrder.map((c, at) => (
                 <td
                   key={c}
                   className={cn(
-                    lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                    lines(at === colOrder.length - 1 && !layout.rowTotals),
                     'px-2 py-1 font-semibold tabular-nums',
                     total.className,
                   )}

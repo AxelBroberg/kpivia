@@ -42,25 +42,23 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 			return crossPrint{}, false
 		}
 	}
-	key := func(r map[string]any, fields []string) (string, string) {
+	key := func(r map[string]any, fields []string) string {
 		parts := make([]string, len(fields))
 		for i, f := range fields {
 			parts[i] = printCellText(r[f])
 		}
-		return strings.Join(parts, "\x00"), strings.Join(parts, " / ")
+		return strings.Join(parts, "\x00")
 	}
 	type axis struct {
-		labels []string
 		values [][]any
 		index  map[string]int
 	}
 	rowAxis, colAxis := axis{index: map[string]int{}}, axis{index: map[string]int{}}
-	add := func(a *axis, k, label string, r map[string]any, fields []string) int {
+	add := func(a *axis, k string, r map[string]any, fields []string) int {
 		i, ok := a.index[k]
 		if !ok {
-			i = len(a.labels)
+			i = len(a.values)
 			a.index[k] = i
-			a.labels = append(a.labels, label)
 			values := make([]any, len(fields))
 			for j, f := range fields {
 				values[j] = r[f]
@@ -71,27 +69,26 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	}
 	cells := map[[2]int]float64{}
 	for _, r := range rows {
-		rk, rl := key(r, rowFields)
-		ck, cl := key(r, colFields)
-		ri, ci := add(&rowAxis, rk, rl, r, rowFields), add(&colAxis, ck, cl, r, colFields)
+		ri, ci := add(&rowAxis, key(r, rowFields), r, rowFields), add(&colAxis, key(r, colFields), r, colFields)
 		if n, ok := cellFloat(r[measure.Name]); ok {
 			cells[[2]int{ri, ci}] += n
 		}
 	}
-	if len(colAxis.labels) > maxPrintCrossColumns || len(rowAxis.labels) == 0 {
+	if len(colAxis.values) > maxPrintCrossColumns || len(rowAxis.values) == 0 {
 		return crossPrint{}, false
 	}
 	hasCols := len(colFields) > 0
 	style := b.blockFormat().CrossStyle
 	layout := crossPrintLayout(style, hasCols)
 
-	nc := len(colAxis.labels)
+	nc := len(colAxis.values)
+	colOrder := crossColumnOrder(b, rowFields, colFields, colAxis.values)
 	colTotal := make([]float64, nc)
 	var grand float64
 	// One label column per row dimension; without row dimensions, one empty column.
 	nl := max(len(rowFields), 1)
 	labelField := func(i int) string { return fmt.Sprintf("_k%d", i) }
-	out := make([]map[string]any, 0, len(rowAxis.labels)+1)
+	out := make([]map[string]any, 0, len(rowAxis.values)+1)
 	for _, ri := range crossRowOrder(b, rowFields, colFields, rowAxis.values) {
 		row := map[string]any{"_total": 0.0}
 		for i := range nl {
@@ -102,8 +99,8 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 			row[labelField(i)] = text
 		}
 		var sum float64
-		for ci := 0; ci < nc; ci++ {
-			v := cells[[2]int{ri, ci}]
+		for ci, c := range colOrder {
+			v := cells[[2]int{ri, c}]
 			row[fmt.Sprintf("_%d", ci)] = v
 			sum += v
 			colTotal[ci] += v
@@ -159,6 +156,9 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		c, _ := res.column(f)
 		rowLabelHead[i] = printColumnLabel(c)
 	}
+	// One header row per column dimension.
+	levels := max(len(colFields), 1)
+	headH := float64(levels) * printHeadH
 	var head, detail []any
 	for i := 0; i < n; i++ {
 		x := left + float64(i)*cw
@@ -172,17 +172,36 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		case isTotalCol:
 			text, field, align = "Total", "_t", "right"
 		default:
-			text, field, align = colAxis.labels[i-nl], fmt.Sprintf("_%d", i-nl), "right"
-			if !hasCols {
-				text = printColumnLabel(measure)
+			field, align = fmt.Sprintf("_%d", i-nl), "right"
+		}
+		header := func(y, w, h float64, text string) {
+			el := printText(x, y, w, h, text, size, align, true, "", "#f1f5f9")
+			if layout.separators {
+				el["border"], el["borderColour"] = "b", "#94a3b8"
+			}
+			applyCrossZone(el, style, "header", align, true)
+			head = append(head, el)
+		}
+		switch {
+		case isLabel || isTotalCol:
+			header(0, cw, headH, text)
+		case !hasCols:
+			header(0, cw, headH, printColumnLabel(measure))
+		default:
+			// A header starts where its group starts and spans the group.
+			at := i - nl
+			for level := range levels {
+				if at > 0 && sameColumnGroup(colAxis.values, colOrder[at-1], colOrder[at], level) {
+					continue
+				}
+				span := 1
+				for at+span < nc && sameColumnGroup(colAxis.values, colOrder[at], colOrder[at+span], level) {
+					span++
+				}
+				header(float64(level)*printHeadH, float64(span)*cw, printHeadH,
+					printCellText(colAxis.values[colOrder[at]][level]))
 			}
 		}
-		h := printText(x, 0, cw, printHeadH, text, size, align, true, "", "#f1f5f9")
-		if layout.separators {
-			h["border"], h["borderColour"] = "b", "#94a3b8"
-		}
-		applyCrossZone(h, style, "header", align, true)
-		head = append(head, h)
 
 		zone := "body"
 		switch {
@@ -222,7 +241,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		detail = append(detail, el)
 	}
 	return crossPrint{rows: out, bands: []map[string]any{
-		{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head},
+		{"id": "titles", "type": "reportHeader", "height": headH, "elements": head},
 		{"id": "rows", "type": "detail", "height": printRowH, "elements": detail},
 	}}, true
 }
@@ -279,6 +298,32 @@ func crossRowOrder(b printBlock, rows, columns []string, values [][]any) []int {
 		return 0
 	})
 	return order
+}
+
+// crossColumnOrder groups the columns by two or more column dimensions, so
+// each header spans its group. Without row dimensions a ranking ranks the
+// columns, and their order stands.
+func crossColumnOrder(b printBlock, rows, columns []string, values [][]any) []int {
+	own := printBlock{}
+	if len(rows) == 0 {
+		own.Ranking = b.Ranking
+	}
+	for _, s := range b.Sorts {
+		if slices.Contains(columns, s.Field) {
+			own.Sorts = append(own.Sorts, s)
+		}
+	}
+	return crossRowOrder(own, columns, nil, values)
+}
+
+// sameColumnGroup says whether two column keys are equal down to the level.
+func sameColumnGroup(values [][]any, a, b, level int) bool {
+	for i := range level + 1 {
+		if printCellText(values[a][i]) != printCellText(values[b][i]) {
+			return false
+		}
+	}
+	return true
 }
 
 type crossPrintLayoutT struct{ rowTotals, columnTotals, separators, horizontal, vertical bool }

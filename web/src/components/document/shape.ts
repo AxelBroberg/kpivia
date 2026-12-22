@@ -258,6 +258,40 @@ export function crossRowOrder(
   })
 }
 
+/**
+ * The order of a cross table's columns. With two or more column dimensions the
+ * columns are grouped by them, so each header spans its group. Pass `ranking`
+ * when the ranking ranks the columns: their order is then kept.
+ */
+export function crossColumnOrder(
+  colKeys: readonly Cell[][],
+  columns: readonly string[],
+  sorts: readonly SortSpec[] | undefined,
+  ranking?: Ranking,
+): number[] {
+  const own = (sorts ?? []).filter((s) => columns.includes(s.field))
+  return crossRowOrder(colKeys, columns, [], { sorts: own, ranking })
+}
+
+/**
+ * The header cells of one level of stacked column headers: neighbouring columns
+ * that share the key down to this level are one cell. Positions are in `order`.
+ */
+export function headerRuns(
+  colKeys: readonly Cell[][],
+  order: readonly number[],
+  level: number,
+): { start: number; span: number }[] {
+  const path = (c: number) => JSON.stringify((colKeys[c] ?? []).slice(0, level + 1))
+  const runs: { start: number; span: number }[] = []
+  order.forEach((c, i) => {
+    const run = runs[runs.length - 1]
+    if (run && path(order[run.start] ?? -1) === path(c)) run.span++
+    else runs.push({ start: i, span: 1 })
+  })
+  return runs
+}
+
 /** Sets or changes the direction of a field's sort, keeping its place; a new sort goes last. */
 export function setSortDir(sorts: readonly SortSpec[] | undefined, field: string, dir: SortDir) {
   const list = sorts ?? []

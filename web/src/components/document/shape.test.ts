@@ -10,7 +10,9 @@ import {
   applyRanking,
   rankGroups,
   applySorts,
+  crossColumnOrder,
   crossRowOrder,
+  headerRuns,
   clearSort,
   filterToValue,
   moveSort,
@@ -294,5 +296,34 @@ describe('crossRowOrder', () => {
     expect(order({ ranking: { measure: 'teu', n: 4, order: 'top' } })).toEqual(asCame)
     expect(order({ sorts: [{ field: 'teu', dir: 'desc' }] })).toEqual(asCame)
     expect(order({}, ['month'])).toEqual(asCame)
+  })
+})
+
+describe('stacked cross table columns', () => {
+  const keys = [
+    [2026, 'B'],
+    [2025, 'B'],
+    [2026, 'A'],
+    [2025, 'A'],
+  ]
+
+  it('groups the columns and follows the sorts on column dimensions', () => {
+    const columns = ['year', 'pol']
+    expect(crossColumnOrder(keys, columns, undefined)).toEqual([3, 1, 2, 0])
+    expect(
+      crossColumnOrder(keys, columns, [
+        { field: 'year', dir: 'desc' },
+        { field: 'teu', dir: 'asc' },
+      ]),
+    ).toEqual([2, 0, 3, 1])
+  })
+
+  it('spans each header over its group', () => {
+    const order = [3, 1, 2, 0]
+    expect(headerRuns(keys, order, 0)).toEqual([
+      { start: 0, span: 2 },
+      { start: 2, span: 2 },
+    ])
+    expect(headerRuns(keys, order, 1)).toHaveLength(4)
   })
 })

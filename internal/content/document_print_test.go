@@ -416,6 +416,11 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	if strings.Contains(two, "North / Apples") || !strings.Contains(two, "North") {
 		t.Errorf("row dimensions are not separate columns: %s", two)
 	}
+	// Two column dimensions are stacked headers, not one joined "a / b" header.
+	stacked := text(strings.Replace(cross(""), `"rows":["region"],"columns":["product"]`, `"rows":[],"columns":["region","product"]`, 1))
+	if strings.Contains(stacked, "North / Apples") || !strings.Contains(stacked, "Apples") {
+		t.Errorf("column dimensions are not stacked: %s", stacked)
+	}
 	// An unusable cross table (a variable as the measure) falls back to a list.
 	fallback := text(strings.Replace(cross(""), `"columns":["product"],"values":["revenue"]`, `"columns":["product"],"values":["v:x"]`, 1))
 	if !strings.Contains(fallback, "printed as a list") {
