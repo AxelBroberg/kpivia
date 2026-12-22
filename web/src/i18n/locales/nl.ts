@@ -657,6 +657,14 @@ export const nl: PartialResources = {
     },
   },
   models: {
+    columnsTitle: 'Op te nemen kolommen',
+    columnsIncluded: '{{count}} van {{total}} opgenomen. Vink uit wat u niet wilt.',
+    searchColumns: 'Kolommen zoeken',
+    includeAll: 'Alles opnemen',
+    removeAll: 'Alles verwijderen',
+    asDimension: 'Dimensie',
+    asMeasure: 'Meetwaarde',
+    readQuery: 'Kolommen uit de query halen',
     createReport: 'Rapport maken',
     chooseSource: 'Kies een gegevensbron',
     chooseTable: 'Kies een tabel',
@@ -666,9 +674,6 @@ export const nl: PartialResources = {
     readingColumns: 'De kolommen van de tabel worden gelezen…',
     filledColumns:
       'Dimensies en meetwaarden zijn uit de tabel ingevuld. Pas aan wat nodig is en sla daarna op.',
-    missingColumns_one: '{{count}} kolom van de tabel staat niet in het model.',
-    missingColumns_other: '{{count}} kolommen van de tabel staan niet in het model.',
-    addMissing: 'Toevoegen',
     title: 'Modellen',
     description:
       'De semantische laag: bedrijfsvriendelijke dimensies, maten en metrieken boven op uw tabellen.',

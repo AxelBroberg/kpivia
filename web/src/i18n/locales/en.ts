@@ -637,6 +637,14 @@ export const en = {
     },
   },
   models: {
+    columnsTitle: 'Columns to include',
+    columnsIncluded: '{{count}} of {{total}} included. Untick the ones you do not want.',
+    searchColumns: 'Search columns',
+    includeAll: 'Include all',
+    removeAll: 'Remove all',
+    asDimension: 'Dimension',
+    asMeasure: 'Measure',
+    readQuery: 'Get the columns from the query',
     createReport: 'Create report',
     chooseSource: 'Choose a data source',
     chooseTable: 'Choose a table',
@@ -646,9 +654,6 @@ export const en = {
     readingColumns: 'Reading the columns of the table…',
     filledColumns:
       'Dimensions and measures were filled in from the table. Change what you need, then save.',
-    missingColumns_one: '{{count}} column of the table is not in the model.',
-    missingColumns_other: '{{count}} columns of the table are not in the model.',
-    addMissing: 'Add them',
     title: 'Models',
     description:
       'The semantic layer: business-friendly dimensions, measures and metrics on top of your tables.',

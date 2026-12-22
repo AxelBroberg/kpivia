@@ -668,6 +668,14 @@ export const fr: PartialResources = {
     },
   },
   models: {
+    columnsTitle: 'Colonnes à inclure',
+    columnsIncluded: '{{count}} sur {{total}} incluses. Décochez celles dont vous ne voulez pas.',
+    searchColumns: 'Rechercher des colonnes',
+    includeAll: 'Tout inclure',
+    removeAll: 'Tout retirer',
+    asDimension: 'Dimension',
+    asMeasure: 'Mesure',
+    readQuery: 'Lire les colonnes de la requête',
     createReport: 'Créer un rapport',
     chooseSource: 'Choisir une source de données',
     chooseTable: 'Choisir une table',
@@ -677,9 +685,6 @@ export const fr: PartialResources = {
     readingColumns: 'Lecture des colonnes de la table…',
     filledColumns:
       'Les dimensions et les mesures ont été remplies à partir de la table. Modifiez ce qu’il faut, puis enregistrez.',
-    missingColumns_one: '{{count}} colonne de la table n’est pas dans le modèle.',
-    missingColumns_other: '{{count}} colonnes de la table ne sont pas dans le modèle.',
-    addMissing: 'Les ajouter',
     title: 'Modèles',
     description:
       'La couche sémantique : dimensions, mesures et métriques parlantes au-dessus de vos tables.',

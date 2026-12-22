@@ -643,6 +643,14 @@ export const sv: Resources = {
     },
   },
   models: {
+    columnsTitle: 'Kolumner att ta med',
+    columnsIncluded: '{{count}} av {{total}} tas med. Avmarkera dem du inte vill ha.',
+    searchColumns: 'Sök kolumner',
+    includeAll: 'Ta med alla',
+    removeAll: 'Ta bort alla',
+    asDimension: 'Dimension',
+    asMeasure: 'Mått',
+    readQuery: 'Hämta kolumnerna från frågan',
     createReport: 'Skapa rapport',
     chooseSource: 'Välj en datakälla',
     chooseTable: 'Välj en tabell',
@@ -652,9 +660,6 @@ export const sv: Resources = {
     readingColumns: 'Läser tabellens kolumner…',
     filledColumns:
       'Dimensioner och mått har fyllts i från tabellen. Ändra det du behöver och spara sedan.',
-    missingColumns_one: '{{count}} kolumn i tabellen finns inte i modellen.',
-    missingColumns_other: '{{count}} kolumner i tabellen finns inte i modellen.',
-    addMissing: 'Lägg till dem',
     title: 'Modeller',
     description:
       'Det semantiska lagret: verksamhetsnära dimensioner, mått och nyckeltal ovanpå dina tabeller.',
