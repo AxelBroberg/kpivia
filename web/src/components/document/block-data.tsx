@@ -302,10 +302,12 @@ export function BlockData({
       <Download aria-hidden="true" />
     </Button>
   )
+  // A table keeps clear of the button, which would otherwise cover its last column.
+  const beside = cn(exportButton && block.type === 'table' && 'pr-12')
   if (errors.size === 0) {
     return (
       <>
-        {content()}
+        <div className={cn('h-full', beside)}>{content()}</div>
         {exportButton}
       </>
     )
@@ -325,7 +327,7 @@ export function BlockData({
           </li>
         ))}
       </ul>
-      <div className="min-h-0 flex-1">{content()}</div>
+      <div className={cn('min-h-0 flex-1', beside)}>{content()}</div>
       {exportButton}
     </div>
   )
