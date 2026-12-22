@@ -40,3 +40,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0036](0036-pwa-and-offline-snapshots.md) | Installable PWA and opt-in encrypted offline dashboard snapshots | Accepted |
 | [0039](0039-open-core-model.md) | Open-core model: Community, Business and Enterprise editions | Accepted |
 | [0040](0040-desktop-density.md) | Desktop density follows the pointer type | Accepted |
+| [0041](0041-uploads-write-permission.md) | Uploading files has its own permission | Accepted |

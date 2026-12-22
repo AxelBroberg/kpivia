@@ -51,6 +51,7 @@ const (
 	InputRead         Permission = "input.read"
 	InputWrite        Permission = "input.write"
 	InputManage       Permission = "input.manage"
+	UploadsWrite      Permission = "uploads.write"
 	WorkspacesManage  Permission = "workspaces.manage"
 )
 
@@ -81,6 +82,7 @@ var descriptions = map[Permission]string{
 	ExtractsManage:    "Create, change, pause, refresh and delete extracts of data sources you manage.",
 	InputRead:         "See input tables and read their rows (subject to grants on each table).",
 	InputWrite:        "Add, change and delete rows of input tables you may edit.",
+	UploadsWrite:      "Upload, preview and delete files in uploads data sources you may edit.",
 	InputManage:       "Create input tables and change their columns, access and retention.",
 }
 
@@ -111,7 +113,7 @@ const (
 // log and the user list but change nothing (separation of duties).
 var builtIn = func() map[string][]Permission {
 	viewer := []Permission{ContentRead, InputRead}
-	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage, ExtractsRead, InputWrite)
+	analyst := append(slices.Clone(viewer), QueryBuilder, ContentCreate, ExportDownload, DataSourcesRead, SchedulesManage, ExtractsRead, InputWrite, UploadsWrite)
 	editor := append(slices.Clone(analyst), QuerySQL, ModelsManage, ContentShare, InputManage)
 	return map[string][]Permission{
 		RoleViewer:  viewer,
