@@ -95,6 +95,7 @@ var Operations = map[string]Operation{
 	"DiffDocumentVersions":          {Method: "GET", Path: "/api/v1/documents/{documentId}/diff", Permission: "content.read"},
 	"DiffQuestionVersions":          {Method: "GET", Path: "/api/v1/questions/{questionId}/diff", Permission: "content.read"},
 	"DiffReportVersions":            {Method: "GET", Path: "/api/v1/reports/{reportId}/diff", Permission: "content.read"},
+	"DismissProblem":                {Method: "POST", Path: "/api/v1/admin/status/problems/dismiss", Permission: "settings.manage"},
 	"DropUpload":                    {Method: "DELETE", Path: "/api/v1/datasources/{dataSourceId}/uploads/{table}", Permission: "uploads.write"},
 	"EraseExtractData":              {Method: "POST", Path: "/api/v1/extracts/erase", Permission: "extracts.manage"},
 	"EraseInputTablePersonalData":   {Method: "POST", Path: "/api/v1/input-tables/{tableId}/erasure", Permission: "input.manage"},

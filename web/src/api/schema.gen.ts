@@ -249,6 +249,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/status/problems/dismiss': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Dismiss a recent problem
+     * @description Hides the failures of one problem in the system status up to the given
+     *     time. Later failures are reported again. The job or delivery itself is
+     *     not retried or deleted.
+     */
+    post: operations['dismissProblem']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/diagnostics': {
     parameters: {
       query?: never
@@ -7452,9 +7474,24 @@ export interface components {
       code: 'job_failed' | 'delivery_failed'
       /** @description The job kind for job_failed; empty otherwise. */
       subject: string
+      /** @description ID of the item concerned (data source, extract, schedule, alert or follow), when there is one. */
+      targetId?: string
+      /** @description The item's name; absent when it no longer exists. Not included in the diagnostics bundle. */
+      targetName?: string
       count: number
       /** Format: date-time */
       last: string
+    }
+    ProblemDismissal: {
+      /** @enum {string} */
+      code: 'job_failed' | 'delivery_failed'
+      subject: string
+      targetId?: string
+      /**
+       * Format: date-time
+       * @description The `last` time of the problem as shown; newer failures stay.
+       */
+      before: string
     }
     Diagnostics: {
       /** Format: date-time */
@@ -10568,6 +10605,30 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SystemStatus']
         }
+      }
+      403: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  dismissProblem: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProblemDismissal']
+      }
+    }
+    responses: {
+      /** @description Dismissed, or there was nothing left to dismiss. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       403: components['responses']['Problem']
       default: components['responses']['Problem']

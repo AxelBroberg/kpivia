@@ -128,6 +128,7 @@ type ReportDelivery struct {
 	Reason      string
 	Attempts    int32
 	CreatedAt   time.Time
+	DismissedAt pgtype.Timestamptz
 }
 
 type ReportRun struct {

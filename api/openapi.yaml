@@ -366,6 +366,29 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/admin/status/problems/dismiss:
+    post:
+      operationId: dismissProblem
+      summary: Dismiss a recent problem
+      description: |
+        Hides the failures of one problem in the system status up to the given
+        time. Later failures are reported again. The job or delivery itself is
+        not retried or deleted.
+      tags: [meta]
+      x-kpivia-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProblemDismissal"
+      responses:
+        "204":
+          description: Dismissed, or there was nothing left to dismiss.
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/admin/diagnostics:
     get:
       operationId: getDiagnostics
@@ -13409,12 +13432,35 @@ components:
         subject:
           type: string
           description: The job kind for job_failed; empty otherwise.
+        targetId:
+          type: string
+          description: ID of the item concerned (data source, extract, schedule, alert or follow), when there is one.
+        targetName:
+          type: string
+          description: The item's name; absent when it no longer exists. Not included in the diagnostics bundle.
         count:
           type: integer
         last:
           type: string
           format: date-time
       required: [code, subject, count, last]
+    ProblemDismissal:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [job_failed, delivery_failed]
+        subject:
+          type: string
+          maxLength: 100
+        targetId:
+          type: string
+          maxLength: 100
+        before:
+          type: string
+          format: date-time
+          description: The `last` time of the problem as shown; newer failures stay.
+      required: [code, subject, before]
     Diagnostics:
       type: object
       properties:

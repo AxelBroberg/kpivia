@@ -462,7 +462,7 @@ func (q *Queries) ListChannels(ctx context.Context) ([]DeliveryChannel, error) {
 }
 
 const listDeliveries = `-- name: ListDeliveries :many
-SELECT id, run_id, recipient_id, status, reason, attempts, created_at FROM report_deliveries WHERE run_id = $1 ORDER BY created_at, id
+SELECT id, run_id, recipient_id, status, reason, attempts, created_at, dismissed_at FROM report_deliveries WHERE run_id = $1 ORDER BY created_at, id
 `
 
 func (q *Queries) ListDeliveries(ctx context.Context, runID uuid.UUID) ([]ReportDelivery, error) {
@@ -482,6 +482,7 @@ func (q *Queries) ListDeliveries(ctx context.Context, runID uuid.UUID) ([]Report
 			&i.Reason,
 			&i.Attempts,
 			&i.CreatedAt,
+			&i.DismissedAt,
 		); err != nil {
 			return nil, err
 		}

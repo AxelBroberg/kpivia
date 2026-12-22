@@ -14,6 +14,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/platform/buildinfo"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 	kmail "github.com/AxelBroberg/kpivia/internal/platform/mail"
@@ -92,9 +93,43 @@ func (s *Server) opsAlerts(ctx context.Context) []gen.OpsAlert {
 		return out
 	}
 	for _, a := range found {
-		out = append(out, gen.OpsAlert{Code: gen.OpsAlertCode(a.Code), Subject: a.Subject, Count: a.Count, Last: a.Last})
+		o := gen.OpsAlert{Code: gen.OpsAlertCode(a.Code), Subject: a.Subject, Count: a.Count, Last: a.Last}
+		if a.Target != "" {
+			o.TargetId = &a.Target
+		}
+		if a.Name != "" {
+			o.TargetName = &a.Name
+		}
+		out = append(out, o)
 	}
 	return out
+}
+
+// DismissProblem implements gen.StrictServerInterface.
+func (s *Server) DismissProblem(ctx context.Context, req gen.DismissProblemRequestObject) (gen.DismissProblemResponseObject, error) {
+	if s.deps.AuditDB == nil {
+		return nil, clientError(http.StatusServiceUnavailable, "This server runs without a database.")
+	}
+	b := req.Body
+	target := ""
+	if b.TargetId != nil {
+		target = *b.TargetId
+	}
+	n, err := opsalert.Dismiss(ctx, s.deps.AuditDB, time.Now(), string(b.Code), b.Subject, target, b.Before)
+	if err != nil {
+		return nil, err
+	}
+	if n > 0 && s.deps.Audit != nil {
+		if err := s.deps.Audit.Record(ctx, audit.Event{
+			Actor: actorOfCaller(ctx), Action: "status.problem.dismiss",
+			Target:  audit.Target{Type: "problem", ID: string(b.Code)},
+			Outcome: audit.Success,
+			Details: map[string]any{"subject": b.Subject, "targetId": target, "failures": n},
+		}); err != nil {
+			logging.FromContext(ctx).Error("audit problem dismissal", "error", err)
+		}
+	}
+	return gen.DismissProblem204Response{}, nil
 }
 
 var errNoMail = clientError(http.StatusServiceUnavailable, "Email is not configured: set KPIVIA_SMTP_HOST and KPIVIA_SMTP_FROM.")
@@ -132,9 +167,14 @@ func (s *Server) GetDiagnostics(ctx context.Context, _ gen.GetDiagnosticsRequest
 	if settings == nil {
 		settings = map[string]string{}
 	}
+	// The bundle is sent to support, so it names no items.
+	status := s.systemStatus(ctx)
+	for i := range status.Alerts {
+		status.Alerts[i].TargetId, status.Alerts[i].TargetName = nil, nil
+	}
 	return gen.GetDiagnostics200JSONResponse{
 		GeneratedAt: time.Now().UTC(),
-		Status:      s.systemStatus(ctx),
+		Status:      status,
 		Os:          runtime.GOOS, Arch: runtime.GOARCH, Cpus: runtime.NumCPU(),
 		Goroutines: runtime.NumGoroutine(), HeapBytes: heap,
 		Settings: settings,

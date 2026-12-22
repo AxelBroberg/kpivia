@@ -21,6 +21,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/ai"
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
+	"github.com/AxelBroberg/kpivia/internal/audit"
 	"github.com/AxelBroberg/kpivia/internal/auth"
 	"github.com/AxelBroberg/kpivia/internal/authz"
 	"github.com/AxelBroberg/kpivia/internal/branding"
@@ -137,6 +138,9 @@ type Deps struct {
 	Governance *governance.Service
 	// Branding holds the white-label settings; nil without a database.
 	Branding *branding.Service
+	// Audit records security-relevant actions of handlers that have no
+	// service of their own; nil without a database.
+	Audit audit.Recorder
 	// AuditDB reads the audit log; nil without a database.
 	AuditDB *pgxpool.Pool
 	// SSO manages OIDC identity providers and signs people in with them; nil
