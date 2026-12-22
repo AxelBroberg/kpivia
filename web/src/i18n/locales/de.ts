@@ -667,6 +667,15 @@ export const de: PartialResources = {
     },
   },
   models: {
+    columnsTitle: 'Zu übernehmende Spalten',
+    columnsIncluded:
+      '{{count}} von {{total}} übernommen. Wählen Sie die ab, die Sie nicht möchten.',
+    searchColumns: 'Spalten suchen',
+    includeAll: 'Alle übernehmen',
+    removeAll: 'Alle entfernen',
+    asDimension: 'Dimension',
+    asMeasure: 'Kennzahl',
+    readQuery: 'Spalten aus der Abfrage holen',
     createReport: 'Bericht erstellen',
     chooseSource: 'Datenquelle wählen',
     chooseTable: 'Tabelle wählen',
@@ -676,9 +685,6 @@ export const de: PartialResources = {
     readingColumns: 'Die Spalten der Tabelle werden gelesen…',
     filledColumns:
       'Dimensionen und Kennzahlen wurden aus der Tabelle übernommen. Passen Sie sie bei Bedarf an und speichern Sie dann.',
-    missingColumns_one: '{{count}} Spalte der Tabelle ist nicht im Modell.',
-    missingColumns_other: '{{count}} Spalten der Tabelle sind nicht im Modell.',
-    addMissing: 'Hinzufügen',
     title: 'Modelle',
     description:
       'Die semantische Ebene: geschäftsnahe Dimensionen, Kennzahlen und Metriken über Ihren Tabellen.',

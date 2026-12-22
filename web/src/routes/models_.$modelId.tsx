@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
+import { runSql } from '@/api/sql'
 import { type CatalogTable, catalogQueryOptions } from '@/api/datasources'
 import { myPermissionsQueryOptions } from '@/api/access'
 import {
@@ -46,6 +47,7 @@ import { type LineagePreview, previewLineageChange } from '@/api/lineage'
 import { FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { ImpactDialog } from '@/components/lineage/impact-dialog'
+import { ColumnList } from '@/components/models/column-list'
 import { PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -63,7 +65,14 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { addColumns, fieldName, findTable, uniqueName, unusedColumns } from '@/lib/model-from-table'
+import {
+  addColumns,
+  columnOf,
+  fieldName,
+  findTable,
+  removeColumns,
+  uniqueName,
+} from '@/lib/model-from-table'
 
 /** A table to start a new model from, as linked from its data source. */
 interface NewModelSearch {
@@ -124,13 +133,12 @@ function useDebounced<T>(value: T, ms = 400): T {
   return debounced
 }
 
-const noFields = (m: ModelDefinition) => !m.dimensions?.length && !m.measures?.length
-
 const fieldsOf = (m: ModelDefinition) => JSON.stringify([m.dimensions ?? [], m.measures ?? []])
 
 /**
- * Looks up the model's table in the data source's catalogue. In a new model
- * without fields of its own, picking a table fills them in from its columns.
+ * Looks up the model's columns: its table's in the data source's catalogue,
+ * or those its SQL query returns. In a new model, picking a table or reading
+ * a query's columns adds a field for every column.
  */
 function useTableColumns(
   draft: ModelDefinition,
@@ -146,66 +154,121 @@ function useTableColumns(
     enabled: sourceId !== undefined,
   })
   const tables = catalog.data?.tables ?? []
-  const table = draft.sql === undefined ? findTable(tables, draft.table) : undefined
+
+  // An SQL model has no catalogue entry: its columns come from running it.
+  const queryKey = JSON.stringify([draft.data_source, draft.sql])
+  const run = useMutation({
+    mutationFn: async (input: { key: string; dataSourceId: string; sql: string }) => {
+      const result = await runSql({
+        dataSourceId: input.dataSourceId,
+        sql: input.sql,
+        queryId: crypto.randomUUID(),
+      })
+      return {
+        key: input.key,
+        table: {
+          name: '',
+          schema: '',
+          primaryKey: [],
+          columns: result.columns.map((c) => ({
+            name: c.name,
+            type: c.type,
+            databaseType: c.type,
+            pii: false,
+            semanticType: '',
+          })),
+        } as unknown as CatalogTable,
+      }
+    },
+  })
+  const sql = draft.sql
+  const queried = run.data?.key === queryKey ? run.data.table : undefined
+  const table = sql === undefined ? findTable(tables, draft.table) : queried
+
   // What the last automatic fill produced, so an untouched one can be redone
   // when another table is picked.
   const [filled, setFilled] = useState<{ key: string; fields: string; name: string }>()
 
-  const fill = (d: ModelDefinition) => (table ? addColumns(d, table, t('models.rowsLabel')) : d)
-  const key = table ? `${draft.data_source}\n${table.schema}\n${table.name}` : undefined
+  const key = !table
+    ? undefined
+    : sql === undefined
+      ? `${draft.data_source}\n${table.schema}\n${table.name}`
+      : queryKey
   if (isNew && table && models.data && key !== undefined && key !== filled?.key) {
     const untouched = filled?.fields === fieldsOf(draft)
-    if (noFields(draft) || untouched) {
-      const taken = new Set(models.data.map((m) => m.model.name))
-      const name =
-        draft.name === '' || draft.name === filled?.name
-          ? uniqueName(fieldName(table.name), taken)
-          : draft.name
-      const next = fill({
-        ...draft,
+    // Fields of a table picked before have no place in this one.
+    const known = new Set(table.columns.map((c) => c.name))
+    const stale = [...(draft.dimensions ?? []), ...(draft.measures ?? [])]
+      .map(columnOf)
+      .filter((c): c is string => c !== undefined && !known.has(c))
+    let base = untouched
+      ? { ...draft, dimensions: [], measures: [], primary_key: [] }
+      : removeColumns(draft, new Set(stale)).model
+    let name = draft.name
+    if (sql === undefined) {
+      if (draft.name === '' || draft.name === filled?.name) {
+        name = uniqueName(fieldName(table.name), new Set(models.data.map((m) => m.model.name)))
+      }
+      base = {
+        ...base,
         name,
         table: { ...draft.table, name: table.name, schema: table.schema || undefined },
-        ...(untouched ? { dimensions: [], measures: [], primary_key: [] } : {}),
-      })
-      setFilled({ key, fields: fieldsOf(next), name })
-      setDraft(() => next)
+      }
     }
+    const next = addColumns(base, table, t('models.rowsLabel'))
+    setFilled({ key, fields: fieldsOf(next), name })
+    setDraft(() => next)
   }
 
   return {
     sources: sources.data ?? [],
     tables,
+    table,
     filled: filled !== undefined && filled.key === key,
     reading:
       !table &&
       Boolean(draft.table?.name) &&
       (catalog.data?.sync?.status === 'queued' || catalog.data?.sync?.status === 'running'),
-    missing: table && !noFields(draft) ? unusedColumns(draft, table).length : 0,
-    addMissing: () => {
-      setDraft(fill)
-    },
+    readQuery:
+      sql !== undefined && !queried && sourceId !== undefined && sql.trim() !== ''
+        ? () => {
+            run.mutate({ key: queryKey, dataSourceId: sourceId, sql })
+          }
+        : undefined,
+    readingQuery: run.isPending,
+    queryError: run.error,
   }
 }
 
-function ColumnsNotice({ columns }: { columns: ReturnType<typeof useTableColumns> }) {
+function ColumnsSection({
+  columns,
+  draft,
+  onChange,
+}: {
+  columns: ReturnType<typeof useTableColumns>
+  draft: ModelDefinition
+  onChange: (next: ModelDefinition) => void
+}) {
   const { t } = useTranslation()
-  if (!columns.filled && !columns.reading && columns.missing === 0) return null
+  const { table } = columns
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
-      <p role="status">
-        {columns.reading
-          ? t('models.readingColumns')
-          : columns.missing > 0
-            ? t('models.missingColumns', { count: columns.missing })
-            : t('models.filledColumns')}
-      </p>
-      {columns.missing > 0 && (
-        <Button variant="outline" onClick={columns.addMissing}>
-          <Plus aria-hidden="true" />
-          {t('models.addMissing')}
-        </Button>
+    <>
+      {columns.readQuery && (
+        <div className="mt-4 grid justify-items-start gap-2">
+          <Button variant="outline" onClick={columns.readQuery} disabled={columns.readingQuery}>
+            <Plus aria-hidden="true" />
+            {t('models.readQuery')}
+          </Button>
+          {columns.queryError && <FormError error={columns.queryError} />}
+        </div>
       )}
-    </div>
+      {(columns.reading || columns.filled) && (
+        <p role="status" className="mt-4 text-sm text-muted-foreground">
+          {t(columns.reading ? 'models.readingColumns' : 'models.filledColumns')}
+        </p>
+      )}
+      {table && <ColumnList model={draft} table={table} onChange={onChange} />}
+    </>
   )
 }
 
@@ -391,7 +454,7 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
               sources={columns.sources}
               tables={columns.tables}
             />
-            <ColumnsNotice columns={columns} />
+            <ColumnsSection columns={columns} draft={draft} onChange={setDraft} />
           </TabsContent>
           <TabsContent value="dimensions" className="mt-4">
             <DimensionsSection {...list('dimensions')} />

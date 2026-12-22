@@ -58,28 +58,57 @@ const PII_OF: Record<string, PIIKind> = {
   ip_address: 'ip_address',
 }
 
-const sourceColumns = (model: ModelDefinition) =>
-  new Set(
-    [...(model.dimensions ?? []), ...(model.measures ?? [])].map(
-      (f) => f.column ?? ('agg' in f ? undefined : f.name),
-    ),
-  )
+/** The columns of a table that can become a dimension or a measure. */
+export const usableColumns = (table: CatalogTable): CatalogColumn[] =>
+  table.columns.filter((c) => dimensionType(c))
+
+/** The fields taken out of a model, to put back exactly as they were. */
+export interface RemovedFields {
+  dimensions: Dimension[]
+  measures: Measure[]
+}
+
+/** The column a dimension or measure reads; none for expressions and row counts. */
+export function columnOf(field: Dimension | Measure): string | undefined {
+  if (field.column) return field.column
+  return 'agg' in field || field.expr ? undefined : field.name
+}
+
+/** The model without the fields that read any of the columns, and those fields. */
+export function removeColumns(
+  model: ModelDefinition,
+  columns: ReadonlySet<string>,
+): { model: ModelDefinition; removed: RemovedFields } {
+  const reads = (f: Dimension | Measure) => columns.has(columnOf(f) ?? '')
+  const dimensions = model.dimensions ?? []
+  const measures = model.measures ?? []
+  return {
+    model: {
+      ...model,
+      dimensions: dimensions.filter((f) => !reads(f)),
+      measures: measures.filter((f) => !reads(f)),
+    },
+    removed: { dimensions: dimensions.filter(reads), measures: measures.filter(reads) },
+  }
+}
 
 /** The columns of the table that no dimension or measure of the model uses yet. */
 export function unusedColumns(model: ModelDefinition, table: CatalogTable): CatalogColumn[] {
-  const used = sourceColumns(model)
-  return table.columns.filter((c) => dimensionType(c) && !used.has(c.name))
+  const used = new Set([...(model.dimensions ?? []), ...(model.measures ?? [])].map(columnOf))
+  return usableColumns(table).filter((c) => !used.has(c.name))
 }
 
 /**
  * The model with a field added for every column it does not use yet. Existing
  * fields are left as they are. rowsLabel names the row count added to a model
- * without measures.
+ * without measures; without it none is added. With `only`, just those columns
+ * are added.
  */
 export function addColumns(
   model: ModelDefinition,
   table: CatalogTable,
-  rowsLabel: string,
+  rowsLabel?: string,
+  only?: ReadonlySet<string>,
 ): ModelDefinition {
   const dimensions: Dimension[] = [...(model.dimensions ?? [])]
   const measures: Measure[] = [...(model.measures ?? [])]
@@ -89,10 +118,11 @@ export function addColumns(
     taken.add(name)
     return name
   }
-  if (measures.length === 0) {
+  if (measures.length === 0 && rowsLabel !== undefined) {
     measures.push({ name: claim('row_count'), label: rowsLabel, agg: 'count' })
   }
   for (const c of unusedColumns(model, table)) {
+    if (only && !only.has(c.name)) continue
     const type = dimensionType(c)
     if (!type) continue
     const name = claim(c.name)

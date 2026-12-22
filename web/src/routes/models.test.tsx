@@ -146,7 +146,18 @@ describe('model editor', () => {
     expect(screen.getByRole('tab', { name: 'Measures (2)' })).toBeVisible()
     expect(await axeViolations()).toEqual([])
 
-    // An untouched fill follows the picked table.
+    // Every column is ticked; unticking takes it out, ticking puts it back.
+    const list = screen.getByRole('region', { name: 'Columns to include' })
+    expect(within(list).getByRole('checkbox', { name: 'Region' })).toBeChecked()
+    await user.click(within(list).getByRole('checkbox', { name: 'Amount' }))
+    expect(screen.getByRole('tab', { name: 'Measures (1)' })).toBeVisible()
+    await user.click(within(list).getByRole('button', { name: 'Remove all' }))
+    expect(within(list).getByText(/0 of 2 included/)).toBeVisible()
+    await user.click(within(list).getByRole('button', { name: 'Include all' }))
+    expect(screen.getByRole('tab', { name: 'Measures (2)' })).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Dimensions (1)' })).toBeVisible()
+
+    // The list follows the picked table.
     await user.selectOptions(screen.getByLabelText('Table name'), 'stock')
     expect(await screen.findByRole('tab', { name: 'Measures (1)' })).toBeVisible()
     expect(screen.getByLabelText('Name')).toHaveValue('stock')
@@ -154,6 +165,35 @@ describe('model editor', () => {
     // Typing the name is still possible.
     await user.click(screen.getByRole('button', { name: 'Type the table name instead' }))
     expect(screen.getByLabelText('Schema')).toHaveValue('main')
+  })
+
+  it('takes every column of an SQL query too', async () => {
+    mockApi({
+      'GET /api/v1/semantic/models': () => jsonResponse([]),
+      'GET /api/v1/datasources': () =>
+        jsonResponse({ items: [{ id: 'ds1', name: 'dw', kind: 'postgres' }] }),
+      'GET /api/v1/datasource-kinds': () =>
+        jsonResponse({ items: [{ kind: 'postgres', dialect: 'postgres' }] }),
+      'GET /api/v1/datasources/ds1/catalog': () => jsonResponse({ tables: [] }),
+      'POST /api/v1/queries': () =>
+        jsonResponse({
+          columns: [
+            { name: 'region', type: 'string' },
+            { name: 'amount', type: 'decimal' },
+          ],
+          rows: [],
+        }),
+      'POST /api/v1/semantic/validate': () => jsonResponse({ valid: true, issues: [] }),
+      'POST /api/v1/semantic/compile': () => jsonResponse(compiled),
+    })
+    await renderApp('/models/new')
+    const user = userEvent.setup()
+    await screen.findByRole('option', { name: 'dw' })
+    await user.selectOptions(screen.getByLabelText('Data source'), 'dw')
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }))
+    await user.click(screen.getByRole('button', { name: 'Get the columns from the query' }))
+    expect(await screen.findByRole('tab', { name: 'Dimensions (1)' })).toBeVisible()
+    expect(screen.getByRole('checkbox', { name: 'amount' })).toBeChecked()
   })
 
   it('shows validation problems from saving and keeps measure filters', async () => {
