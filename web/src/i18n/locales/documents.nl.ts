@@ -56,6 +56,7 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     editQueries: 'Query’s bewerken…',
     refresh: 'Document vernieuwen',
     openObjects: 'Gegevensobjecten',
+    resizePanel: 'Breedte van {{name}} wijzigen',
     hideProperties: 'Eigenschappen verbergen',
     showProperties: 'Eigenschappen tonen',
     hideObjects: 'Gegevensobjecten verbergen',

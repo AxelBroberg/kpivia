@@ -73,7 +73,7 @@ function RibbonButton({ icon: Icon, label, title, disabled, spec, onClick }: Rib
       )}
     >
       <Icon aria-hidden="true" className="size-5 text-brand" />
-      <span className="max-w-16 text-center break-words">{label}</span>
+      <span className="max-w-20 text-center">{label}</span>
     </button>
   )
 }

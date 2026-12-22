@@ -57,6 +57,7 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     editQueries: 'Abfragen bearbeiten…',
     refresh: 'Dokument aktualisieren',
     openObjects: 'Datenobjekte',
+    resizePanel: 'Breite von {{name}} ändern',
     hideProperties: 'Eigenschaften ausblenden',
     showProperties: 'Eigenschaften anzeigen',
     hideObjects: 'Datenobjekte ausblenden',

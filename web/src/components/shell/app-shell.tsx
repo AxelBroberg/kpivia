@@ -21,6 +21,17 @@ const CommandMenu = lazy(loadCommandMenu)
 
 const SIDEBAR_STORAGE_KEY = 'kpivia-sidebar-collapsed'
 
+// Documents keep their own choice: they start collapsed, as the editor needs the width.
+const DOCUMENT_SIDEBAR_STORAGE_KEY = 'kpivia-sidebar-collapsed-documents'
+
+function readDocumentCollapsed() {
+  try {
+    return localStorage.getItem(DOCUMENT_SIDEBAR_STORAGE_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
 function readCollapsed() {
   try {
     const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY)
@@ -42,22 +53,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const fullWidth = useRouterState({
     select: (st) => /^\/documents\/[^/]+/.test(st.location.pathname),
   })
-  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [pageCollapsed, setPageCollapsed] = useState(readCollapsed)
+  const [documentCollapsed, setDocumentCollapsed] = useState(readDocumentCollapsed)
+  const collapsed = fullWidth ? documentCollapsed : pageCollapsed
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
   // The palette's code is fetched on first use (or hover/focus of the trigger).
   const [commandMounted, setCommandMounted] = useState(false)
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsed((value) => {
+    const set = fullWidth ? setDocumentCollapsed : setPageCollapsed
+    const key = fullWidth ? DOCUMENT_SIDEBAR_STORAGE_KEY : SIDEBAR_STORAGE_KEY
+    set((value) => {
       try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!value))
+        localStorage.setItem(key, String(!value))
       } catch {
         // Not persisted.
       }
       return !value
     })
-  }, [])
+  }, [fullWidth])
 
   const openCommand = useCallback(() => {
     setCommandMounted(true)
@@ -92,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {t('shell.skipToContent')}
       </a>
 
-      <AppSidebar collapsed={collapsed || fullWidth} onToggleCollapsed={toggleCollapsed} />
+      <AppSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
 
       <div className="flex min-w-0 flex-1 flex-col">

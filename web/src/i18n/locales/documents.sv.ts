@@ -55,6 +55,7 @@ export const documentsSv: SectionResources<'documents'> = {
     editQueries: 'Redigera frågor…',
     refresh: 'Uppdatera dokument',
     openObjects: 'Dataobjekt',
+    resizePanel: 'Ändra bredden på {{name}}',
     hideProperties: 'Dölj egenskaper',
     showProperties: 'Visa egenskaper',
     hideObjects: 'Dölj dataobjekt',
