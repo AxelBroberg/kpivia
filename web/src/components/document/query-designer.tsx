@@ -3,31 +3,27 @@
 
 /**
  * The document query panel's designer: an object tree of the semantic models,
- * the result objects, the query filters, the query properties, a data preview
- * and a run button. Objects are dragged (pointer events, see dnd-react.tsx) or
- * added with the buttons on each row, so it works without a mouse.
+ * what to show, the filters and the live result, with the query properties and
+ * filter groups under "Advanced". Objects are ticked or dragged (pointer
+ * events, see dnd-react.tsx), so it works without a mouse.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowDown,
-  ArrowUp,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Filter,
-  GripVertical,
   Hash,
   Info,
   Layers,
-  ListPlus,
-  Play,
   Plus,
-  RefreshCw,
   Search,
   Tag,
   X,
 } from 'lucide-react'
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -113,7 +109,10 @@ import {
 } from './prompts'
 import { PromptsContext, resultKey } from './use-results'
 
-const PREVIEW_SIZES = [10, 20, 50, 100] as const
+/** Info and filter buttons of an object row: out of the way until the row is pointed at. */
+const ROW_ACTION =
+  'size-8 shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100'
+const CHIP_ACTION = 'size-6 shrink-0 rounded-full pointer-coarse:size-11'
 const GROUP_ICON: Record<GroupId, typeof Tag> = {
   dimensions: Layers,
   details: Tag,
@@ -186,9 +185,21 @@ export function QueryDesigner({
     )
   }
 
+  const addGroup = (mode: GroupMode, into?: string) => {
+    const g = newGroup(mode)
+    const filters = addNode(state.filters, g, into)
+    const n = groupEntries(filters).find((x) => x.id === g.id)
+    commit(
+      { ...state, filters },
+      t('documents.queryPanel.addedGroup', {
+        name: t(`documents.queryPanel.groupName_${mode}`, { n: n?.n ?? 1 }),
+      }),
+    )
+  }
+
   return (
     <div
-      className="grid h-full min-h-0 gap-3 overflow-y-auto min-[1000px]:grid-cols-[minmax(15rem,19rem)_minmax(0,1fr)] min-[1000px]:overflow-visible"
+      className="grid h-full min-h-0 gap-3 overflow-y-auto min-[900px]:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)] min-[900px]:overflow-visible"
       data-testid="query-designer"
     >
       <ObjectTree
@@ -205,41 +216,78 @@ export function QueryDesigner({
         onAddResult={(f) => {
           addToResults(f)
         }}
+        onRemoveResult={(f) => {
+          commit(
+            removeResult(state, f.ref),
+            t('documents.queryPanel.removedResult', { name: f.label }),
+          )
+        }}
         onAddFilter={addAsFilter}
       />
-      <div className="grid min-h-0 min-w-0 content-start gap-3 pr-1 min-[1000px]:overflow-y-auto">
+      <div className="flex min-h-0 min-w-0 flex-col gap-2 min-[900px]:overflow-y-auto">
         <AskAssistant
           onQuery={(query) => {
             commit(fromPanelQuery(query), t('documents.queryPanel.ask.applied'))
           }}
         />
-        <div className="grid gap-3 min-[1300px]:grid-cols-2">
-          <ResultObjects
-            state={state}
-            byRef={byRef}
-            onAdd={addToResults}
-            onChange={(next, said) => {
-              commit(next, said)
-            }}
-          />
-          <Properties state={state} byRef={byRef} onChange={commit} />
-        </div>
+        <ResultObjects
+          state={state}
+          byRef={byRef}
+          onAdd={addToResults}
+          onChange={(next, said) => {
+            commit(next, said)
+          }}
+        />
         <QueryFilters
           state={state}
           byRef={byRef}
+          fields={chosen ? fields.filter((f) => f.model === chosen) : fields}
           prompts={onAddPrompt ? (prompts ?? []) : undefined}
           onAddPrompt={onAddPrompt}
           queryChoices={queryChoices}
           onAdd={addAsFilter}
+          onAddGroup={addGroup}
           onChange={(filters, said) => {
             commit({ ...state, filters }, said)
           }}
         />
-        <PreviewAndRun
-          query={toStoredQuery(state, byRef)}
-          models={models.data}
-          limit={state.limit}
-        />
+        <LiveResult query={toStoredQuery(state, byRef)} models={models.data} limit={state.limit} />
+        <details className="shrink-0 rounded-lg border bg-card">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-medium select-none">
+            {t('documents.queryPanel.advanced')}
+          </summary>
+          <div className="grid gap-3 border-t p-3">
+            <Properties state={state} byRef={byRef} onChange={commit} />
+            <div className="grid gap-1">
+              <h3 className="text-sm font-semibold">{t('documents.queryPanel.filterGroups')}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t('documents.queryPanel.filtersHint')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    addGroup('or')
+                  }}
+                >
+                  <Plus aria-hidden="true" />
+                  {t('documents.queryPanel.addGroupOr')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    addGroup('and')
+                  }}
+                >
+                  <Plus aria-hidden="true" />
+                  {t('documents.queryPanel.addGroupAnd')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
       <p role="status" className="sr-only">
         {announce}
@@ -316,6 +364,7 @@ function ObjectTree({
   onSearch,
   used,
   onAddResult,
+  onRemoveResult,
   onAddFilter,
 }: {
   fields: readonly BuilderField[]
@@ -326,6 +375,7 @@ function ObjectTree({
   onSearch: (s: string) => void
   used: string[]
   onAddResult: (f: BuilderField) => void
+  onRemoveResult: (f: BuilderField) => void
   onAddFilter: (f: BuilderField) => void
 }) {
   const { t } = useTranslation()
@@ -371,7 +421,6 @@ function ObjectTree({
           }}
         />
       </div>
-      <p className="text-xs text-muted-foreground">{t('documents.queryPanel.dragHint')}</p>
       <div className="min-h-0 flex-1 overflow-y-auto" data-testid="object-tree">
         {groups.length === 0 && (
           <p className="p-2 text-sm text-muted-foreground">{t('documents.queryPanel.noMatch')}</p>
@@ -395,6 +444,7 @@ function ObjectTree({
                     inResults={used.includes(f.ref)}
                     showModel={!model}
                     onAddResult={onAddResult}
+                    onRemoveResult={onRemoveResult}
                     onAddFilter={onAddFilter}
                   />
                 ))}
@@ -412,12 +462,14 @@ function ObjectRow({
   inResults,
   showModel,
   onAddResult,
+  onRemoveResult,
   onAddFilter,
 }: {
   field: BuilderField
   inResults: boolean
   showModel: boolean
   onAddResult: (f: BuilderField) => void
+  onRemoveResult: (f: BuilderField) => void
   onAddFilter: (f: BuilderField) => void
 }) {
   const { t } = useTranslation()
@@ -425,24 +477,35 @@ function ObjectRow({
   const drag = useDraggable({ type: 'field', field: field.ref, from: 'tree' }, field.label)
   const descId = useId()
   return (
-    <li className="rounded-md hover:bg-accent/50">
+    <li className={cn('group/row rounded-md hover:bg-accent/60', inResults && 'bg-brand-subtle')}>
       <div
         {...drag}
         data-testid={`object-${field.ref}`}
-        className="flex min-h-11 cursor-grab touch-manipulation items-center gap-1 pl-1 select-none [-webkit-touch-callout:none]"
+        className="flex min-h-8 cursor-grab touch-manipulation items-center gap-1 pl-2 select-none [-webkit-touch-callout:none] pointer-coarse:min-h-11"
       >
-        <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        <KindIcon field={field} />
-        <span className="min-w-0 flex-1 truncate text-sm" title={field.description}>
-          {field.label}
-          {showModel && (
-            <span className="ml-1 text-xs text-muted-foreground">{field.modelLabel}</span>
-          )}
-        </span>
+        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch text-sm">
+          <input
+            type="checkbox"
+            className="size-4 shrink-0 accent-primary pointer-coarse:size-6"
+            checked={inResults}
+            aria-label={t('documents.queryPanel.addToResults', { name: field.label })}
+            onChange={(e) => {
+              if (e.target.checked) onAddResult(field)
+              else onRemoveResult(field)
+            }}
+          />
+          <KindIcon field={field} />
+          <span className="min-w-0 flex-1 truncate" title={field.description}>
+            {field.label}
+            {showModel && (
+              <span className="ml-1 text-xs text-muted-foreground">{field.modelLabel}</span>
+            )}
+          </span>
+        </label>
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0"
+          className={ROW_ACTION}
           aria-expanded={open}
           aria-controls={descId}
           aria-label={t('documents.queryPanel.info', { name: field.label })}
@@ -455,19 +518,7 @@ function ObjectRow({
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0"
-          disabled={inResults}
-          aria-label={t('documents.queryPanel.addToResults', { name: field.label })}
-          onClick={() => {
-            onAddResult(field)
-          }}
-        >
-          <ListPlus aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 shrink-0"
+          className={ROW_ACTION}
           aria-label={t('documents.queryPanel.addAsFilter', { name: field.label })}
           onClick={() => {
             onAddFilter(field)
@@ -512,25 +563,26 @@ function ResultObjects({
     ...state.measures.map((m, i) => ({ ref: m, kind: 'measure' as const, index: i })),
   ]
   return (
-    <Section
-      title={t('documents.queryPanel.results')}
-      hint={t('documents.queryPanel.resultsHint')}
+    <section
+      aria-label={t('documents.queryPanel.show')}
       data-testid="result-objects"
+      className="flex shrink-0 items-start gap-2 rounded-lg border bg-card px-3 py-1.5"
     >
+      <h3 className="flex min-h-11 w-14 shrink-0 items-center text-sm font-semibold text-muted-foreground">
+        {t('documents.queryPanel.show')}
+      </h3>
       <div
         ref={zone}
         data-testid="result-zone"
-        className={cn('grid min-h-24 content-start gap-1 rounded-md', dropRing(drop))}
+        className={cn('flex min-h-11 min-w-0 flex-1 items-center rounded-md', dropRing(drop))}
       >
         {rows.length === 0 && (
-          <p className="p-3 text-sm text-muted-foreground">
-            {t('documents.queryPanel.resultsEmpty')}
-          </p>
+          <p className="text-sm text-muted-foreground">{t('documents.queryPanel.showEmpty')}</p>
         )}
         <ol
           hidden={rows.length === 0}
           aria-label={t('documents.queryPanel.results')}
-          className="grid gap-1"
+          className="flex flex-wrap gap-1.5"
         >
           {rows.map((r) => {
             const f = byRef.get(r.ref)
@@ -571,7 +623,7 @@ function ResultObjects({
           })}
         </ol>
       </div>
-    </Section>
+    </section>
   )
 }
 
@@ -602,7 +654,7 @@ function ResultRow({
     onDrop: (p, at, el) => {
       if (p.type !== 'field') return
       const r = el.getBoundingClientRect()
-      onDropOn(p.field, at.y > (r.top + r.bottom) / 2)
+      onDropOn(p.field, at.x > (r.left + r.right) / 2)
     },
   })
   return (
@@ -611,13 +663,15 @@ function ResultRow({
       {...drag}
       data-testid={`result-${field.ref}`}
       className={cn(
-        'flex min-h-11 touch-manipulation items-center gap-1 rounded-md border bg-background pl-1 select-none [-webkit-touch-callout:none]',
+        'flex min-h-11 touch-manipulation items-center gap-1 rounded-full border pl-3 select-none [-webkit-touch-callout:none]',
+        field.kind === 'measure'
+          ? 'border-amber-600/30 bg-amber-600/5'
+          : 'border-sky-600/30 bg-sky-600/5',
         dropRing(drop),
       )}
     >
-      <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <KindIcon field={field} />
-      <span className="min-w-0 flex-1 truncate text-sm">{field.label}</span>
+      <span className="max-w-56 truncate text-sm">{field.label}</span>
       {isTemporal(field) && (
         <NativeSelect
           aria-label={t('builder.grainOf', { name: field.label })}
@@ -635,34 +689,38 @@ function ResultRow({
           ))}
         </NativeSelect>
       )}
+      {count > 1 && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={CHIP_ACTION}
+            disabled={index === 0}
+            aria-label={t('documents.queryPanel.moveEarlier', { name: field.label })}
+            onClick={() => {
+              onMove(index, index - 1)
+            }}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={CHIP_ACTION}
+            disabled={index >= count - 1}
+            aria-label={t('documents.queryPanel.moveLater', { name: field.label })}
+            onClick={() => {
+              onMove(index, index + 2)
+            }}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </>
+      )}
       <Button
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0"
-        disabled={index === 0}
-        aria-label={t('documents.queryPanel.moveEarlier', { name: field.label })}
-        onClick={() => {
-          onMove(index, index - 1)
-        }}
-      >
-        <ArrowUp aria-hidden="true" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-11 shrink-0"
-        disabled={index >= count - 1}
-        aria-label={t('documents.queryPanel.moveLater', { name: field.label })}
-        onClick={() => {
-          onMove(index, index + 2)
-        }}
-      >
-        <ArrowDown aria-hidden="true" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-11 shrink-0"
+        className="size-11 shrink-0 rounded-full"
         aria-label={t('documents.queryPanel.removeResult', { name: field.label })}
         onClick={onRemove}
       >
@@ -677,18 +735,23 @@ function ResultRow({
 function QueryFilters({
   state,
   byRef,
+  fields,
   prompts,
   onAddPrompt,
   queryChoices,
   onAdd,
+  onAddGroup,
   onChange,
 }: {
   state: PanelState
   byRef: ReadonlyMap<string, BuilderField>
+  /** What "Add filter" offers. */
+  fields: readonly BuilderField[]
   prompts?: readonly DocumentPrompt[]
   onAddPrompt?: (prompt: DocumentPrompt) => void
   queryChoices?: readonly FilterQueryChoice[]
   onAdd: (f: BuilderField, groupId?: string) => void
+  onAddGroup: (mode: GroupMode, into?: string) => void
   onChange: (filters: PanelNode[], said?: string) => void
 }) {
   const { t } = useTranslation()
@@ -703,17 +766,6 @@ function QueryFilters({
   const nameOf = (id: string) => {
     const g = groups.find((x) => x.id === id)
     return g ? t(`documents.queryPanel.groupName_${g.mode}`, { n: g.n }) : ''
-  }
-  const addGroup = (mode: GroupMode, into?: string) => {
-    const g = newGroup(mode)
-    const next = addNode(state.filters, g, into)
-    const n = groupEntries(next).find((x) => x.id === g.id)
-    onChange(
-      next,
-      t('documents.queryPanel.addedGroup', {
-        name: t(`documents.queryPanel.groupName_${mode}`, { n: n?.n ?? 1 }),
-      }),
-    )
   }
   const ctx: NodeContext = {
     byRef,
@@ -733,54 +785,49 @@ function QueryFilters({
     onMove: (id, into) => {
       onChange(moveFilter(state.filters, id, into))
     },
-    onAddGroup: addGroup,
+    onAddGroup,
   }
   return (
-    <Section
-      title={t('documents.queryPanel.filters')}
-      hint={t('documents.queryPanel.filtersHint')}
+    <section
+      aria-label={t('documents.queryPanel.filterBy')}
       data-testid="query-filters"
+      className="flex shrink-0 items-start gap-2 rounded-lg border bg-card px-3 py-1.5"
     >
+      <h3 className="flex min-h-11 w-14 shrink-0 items-center text-sm font-semibold text-muted-foreground">
+        {t('documents.queryPanel.filterBy')}
+      </h3>
       <div
         ref={zone}
         data-testid="filter-zone"
-        className={cn('grid min-h-20 content-start gap-2 rounded-md', dropRing(drop))}
-      >
-        {state.filters.length === 0 && (
-          <p className="p-3 text-sm text-muted-foreground">
-            {t('documents.queryPanel.filtersEmpty')}
-          </p>
+        className={cn(
+          'flex min-h-11 min-w-0 flex-1 flex-wrap items-start gap-1.5 rounded-md',
+          dropRing(drop),
         )}
+      >
         <NodeList
           nodes={state.filters}
           depth={0}
           ctx={ctx}
           label={t('documents.queryPanel.filters')}
         />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          className="min-h-11"
-          onClick={() => {
-            addGroup('or')
+        <NativeSelect
+          aria-label={t('documents.queryPanel.addFilter')}
+          className="w-36 border-dashed text-primary"
+          value=""
+          onChange={(e) => {
+            const f = byRef.get(e.target.value)
+            if (f) onAdd(f)
           }}
         >
-          <Plus aria-hidden="true" />
-          {t('documents.queryPanel.addGroupOr')}
-        </Button>
-        <Button
-          variant="outline"
-          className="min-h-11"
-          onClick={() => {
-            addGroup('and')
-          }}
-        >
-          <Plus aria-hidden="true" />
-          {t('documents.queryPanel.addGroupAnd')}
-        </Button>
+          <option value="">{`+ ${t('documents.queryPanel.addFilter')}`}</option>
+          {fields.map((f) => (
+            <option key={f.ref} value={f.ref}>
+              {f.label}
+            </option>
+          ))}
+        </NativeSelect>
       </div>
-    </Section>
+    </section>
   )
 }
 
@@ -812,7 +859,12 @@ function NodeList({
   label: string
 }) {
   return (
-    <ul hidden={nodes.length === 0} aria-label={label} className="grid gap-2">
+    <ul
+      hidden={nodes.length === 0}
+      aria-label={label}
+      // At the top level the filters sit side by side, with "Add filter" after them.
+      className={depth === 0 ? 'contents' : 'flex flex-wrap items-start gap-1.5'}
+    >
       {nodes.map((n) => {
         if (isGroup(n)) return <GroupBox key={n.id} group={n} depth={depth + 1} ctx={ctx} />
         const field = ctx.byRef.get(n.field)
@@ -859,7 +911,7 @@ function GroupBox({ group, depth, ctx }: { group: PanelGroup; depth: number; ctx
     <li
       data-testid={`group-${group.id}`}
       data-mode={group.group}
-      className="grid gap-2 rounded-md border-2 border-primary/40 bg-primary/5 p-2"
+      className="grid w-full gap-2 rounded-md border-2 border-primary/40 bg-primary/5 p-2"
     >
       <div role="group" aria-label={name} className="flex flex-wrap items-center gap-2">
         <div
@@ -1066,7 +1118,7 @@ function FilterRow({
   return (
     <li
       data-testid={`filter-${filter.id}`}
-      className="grid items-start gap-2 rounded-md border bg-background p-2 min-[700px]:grid-cols-[minmax(6rem,9rem)_11rem_minmax(0,1fr)_auto]"
+      className="flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border bg-muted/30 py-0.5 pl-2"
     >
       <span className="flex min-h-11 min-w-0 items-center gap-1 text-sm font-medium">
         <KindIcon field={field} />
@@ -1074,7 +1126,7 @@ function FilterRow({
       </span>
       <NativeSelect
         aria-label={t('builder.filterOperator', { name: field.label })}
-        className="w-full"
+        className="w-auto"
         value={filter.op}
         onChange={(e) => {
           const next = panelOpsFor(field.type).find((o) => o === e.target.value)
@@ -1095,11 +1147,11 @@ function FilterRow({
             </option>
           ))}
       </NativeSelect>
-      <div className="flex min-w-0 flex-wrap items-start gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {(canAsk || canQuery || canCompare || ofQuery) && (
           <NativeSelect
             aria-label={t('documents.prompts.filter.source', { name: field.label })}
-            className="w-64"
+            className="w-auto"
             value={source}
             onChange={(e) => {
               const first = queryChoices?.[0]
@@ -1145,7 +1197,7 @@ function FilterRow({
           <>
             <NativeSelect
               aria-label={t('documents.prompts.filter.promptFor', { name: field.label })}
-              className="w-64"
+              className="w-48"
               value={filter.prompt}
               onChange={(e) => {
                 if (e.target.value !== '+') {
@@ -1234,7 +1286,7 @@ function FilterRow({
         <X aria-hidden="true" />
       </Button>
       {groups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 min-[700px]:col-span-4">
+        <div className="flex flex-wrap items-center gap-2 pr-2">
           <Label htmlFor={`move-${filter.id}`} className="text-xs text-muted-foreground">
             {t('documents.queryPanel.moveTo', { name: field.label })}
           </Label>
@@ -1304,7 +1356,7 @@ function ValueInput({
       type={HTML_TYPE[kind]}
       step={kind === 'number' ? 'any' : kind === 'datetime' ? 1 : undefined}
       inputMode={kind === 'number' ? 'decimal' : undefined}
-      className="w-48 min-w-0 flex-1"
+      className="w-40 min-w-0"
       value={value}
       onChange={(e) => {
         onChange(normalise(kind, e.target.value))
@@ -1510,9 +1562,13 @@ function Properties({
   )
 }
 
-/* ------------------------------------------------------------ preview and run */
+/* ---------------------------------------------------------------- live result */
 
-function PreviewAndRun({
+/** How long the query has to stay unchanged before it is run. */
+const SETTLE_MS = 400
+
+/** The result of the query as it stands, run again after each change. */
+function LiveResult({
   query: stored,
   models,
   limit,
@@ -1524,7 +1580,6 @@ function PreviewAndRun({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const ps = useContext(PromptsContext)
-  const [size, setSize] = useState<number>(20)
   // Filters that ask a prompt run with the answers given when the document opened.
   // Filters on the result of another query are resolved by the server from the saved document.
   const query = useMemo(
@@ -1533,132 +1588,87 @@ function PreviewAndRun({
   )
   const afterSaving = hasQueryFilters(stored)
   const can = runnable(query)
-  const previewQuery = useMemo(() => ({ ...query, limit: size }), [query, size])
+
+  // Typing a value or a row limit does not send a query per keystroke.
+  const wanted = JSON.stringify({ ...query, limit: clampLimit(limit) })
+  const [settled, setSettled] = useState(wanted)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSettled(wanted)
+    }, SETTLE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [wanted])
+  const asked = useMemo(() => JSON.parse(settled) as SemanticQuery, [settled])
   const defs = models.map((m) => m.model)
 
-  const preview = useQuery({
-    queryKey: ['semantic', 'preview', previewQuery],
-    queryFn: async ({ signal }) =>
-      withModelFormats(await runSemanticQuery(previewQuery, signal), defs),
-    enabled: can,
+  const live = useQuery({
+    queryKey: ['semantic', 'live', asked],
+    queryFn: async ({ signal }) => {
+      const raw = await runSemanticQuery(asked, signal)
+      return { raw, shown: withModelFormats(raw, defs) }
+    },
+    enabled: runnable(asked),
     retry: false,
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   })
-  const run = useMutation({
-    mutationFn: async (q: SemanticQuery) => ({ q, raw: await runSemanticQuery(q) }),
-    onSuccess: ({ q, raw }) => {
-      // The blocks of the document read the same entry, so the query is not run twice.
-      queryClient.setQueryData(resultKey({ kind: 'semantic', ...q }), withModelFormats(raw, defs))
-    },
-  })
-  // A changed query makes the last run stale.
-  const last = useRef(JSON.stringify(query))
+  // The blocks of the document read the same entry, so the query is not run twice.
+  const current = live.isPlaceholderData ? undefined : live.data?.shown
   useEffect(() => {
-    if (last.current !== JSON.stringify(query)) {
-      last.current = JSON.stringify(query)
-      run.reset()
-    }
-  }, [query, run])
+    if (current) queryClient.setQueryData(resultKey({ kind: 'semantic', ...asked }), current)
+  }, [current, asked, queryClient])
 
-  const done = run.data?.raw
+  const busy = can && (settled !== wanted || live.isFetching)
+  const result = can ? live.data?.raw : undefined
   return (
-    <Section title={t('documents.queryPanel.previewRun')} data-testid="query-preview">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="grid gap-1">
-          <Label htmlFor="qp-preview-size">{t('documents.queryPanel.previewSize')}</Label>
-          <NativeSelect
-            id="qp-preview-size"
-            className="w-32"
-            value={size}
-            onChange={(e) => {
-              setSize(Number(e.target.value))
-            }}
-          >
-            {PREVIEW_SIZES.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <Button
-          variant="outline"
-          className="min-h-11"
-          disabled={!can || preview.isFetching}
-          onClick={() => {
-            void preview.refetch()
-          }}
-        >
-          <RefreshCw aria-hidden="true" />
-          {t('documents.queryPanel.refreshPreview')}
-        </Button>
-        <Button
-          className="ml-auto min-h-11"
-          disabled={!can || run.isPending}
-          onClick={() => {
-            run.mutate({ ...query, limit: clampLimit(limit) })
-          }}
-        >
-          <Play aria-hidden="true" />
-          {t('documents.queryPanel.run')}
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">{t('documents.queryPanel.runHint')}</p>
+    <section
+      aria-label={t('documents.queryPanel.result')}
+      data-testid="query-preview"
+      className="flex shrink-0 flex-col gap-2"
+    >
       {afterSaving && (
         <p role="note" data-testid="filter-query-note" className="text-sm text-muted-foreground">
           {t('documents.filterQuery.adHoc')}
         </p>
       )}
-      {run.isPending && (
+      {!can && <p className="p-3 text-sm text-muted-foreground">{t('builder.emptyBody')}</p>}
+      {can && live.isError && <FormError error={live.error} />}
+      {busy && (
         <p role="status" className="text-sm text-muted-foreground">
           {t('builder.running')}
         </p>
       )}
-      {run.isError && <FormError error={run.error} />}
-      {done && (
-        <p
-          role="status"
-          data-testid="run-summary"
-          className="flex flex-wrap items-center gap-2 rounded-md bg-muted/50 p-2 text-sm"
-        >
-          <strong>{t('documents.queryPanel.ranTitle')}</strong>
-          {t('sql.summary', { count: done.rowCount, ms: done.durationMs ?? 0 })}
-          <Badge variant={done.cached ? 'secondary' : 'outline'}>
-            {done.cached ? t('sql.cached') : t('documents.queryPanel.fresh')}
-          </Badge>
-          <FreshnessBadge freshness={done.freshness} />
-          <FreshnessRefresh
-            freshness={done.freshness}
-            className="min-h-11"
-            label={t('documents.queryPanel.refreshExtract')}
-          />
-          {done.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
-        </p>
-      )}
-      {!can && <p className="text-sm text-muted-foreground">{t('builder.emptyBody')}</p>}
-      {can && preview.isError && <FormError error={preview.error} />}
-      {can && preview.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t('builder.running')}
-        </p>
-      )}
-      {can && preview.data && (
-        <div className="grid gap-1">
-          <p role="status" className="text-sm text-muted-foreground">
-            {t('documents.queryPanel.previewSummary', {
-              count: preview.data.rowCount,
-              size,
-            })}
+      {result && live.data && !live.isError && (
+        <>
+          <p
+            role="status"
+            data-testid="run-summary"
+            className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+          >
+            {t('sql.summary', { count: result.rowCount, ms: result.durationMs ?? 0 })}
+            <Badge variant={result.cached ? 'secondary' : 'outline'}>
+              {result.cached ? t('sql.cached') : t('documents.queryPanel.fresh')}
+            </Badge>
+            <FreshnessBadge freshness={result.freshness} />
+            <FreshnessRefresh
+              freshness={result.freshness}
+              className="min-h-11"
+              label={t('documents.queryPanel.refreshExtract')}
+            />
+            {result.truncated && <Badge variant="outline">{t('sql.truncated')}</Badge>}
           </p>
           <div className="overflow-x-auto rounded-md border" data-testid="preview-table">
             <Visualization
-              result={preview.data}
+              result={live.data.shown}
               type="table"
-              height={Math.min(360, 80 + size * 8)}
+              tableToggle={false}
+              height={Math.min(480, 56 + result.rowCount * 36)}
             />
           </div>
-        </div>
+        </>
       )}
-    </Section>
+    </section>
   )
 }

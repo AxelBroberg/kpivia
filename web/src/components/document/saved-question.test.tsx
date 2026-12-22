@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
 import { axeViolations } from '@/test/axe'
+import { newQuery } from '@/test/query-menu'
 import { jsonResponse, mockApi, renderApp } from '@/test/render'
 
 const docId = '0190f2f0-0000-7000-8000-0000000000d1'
@@ -110,7 +111,7 @@ describe('saved questions in documents', () => {
     await renderApp(`/documents/${docId}`)
     await user.click(must((await screen.findAllByRole('button', { name: 'Edit queries…' }))[0]))
     const panel = await screen.findByRole('dialog', { name: 'Queries' })
-    await user.click(within(panel).getByRole('button', { name: 'Add saved question…' }))
+    await newQuery(user, panel, 'Add saved question…')
 
     const picker = await screen.findByRole('dialog', { name: 'Add a saved question' })
     expect(await axeViolations(picker)).toEqual([])

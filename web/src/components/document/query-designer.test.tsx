@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
 import { axeViolations } from '@/test/axe'
+import { newQuery } from '@/test/query-menu'
 import { jsonResponse, mockApi, renderApp } from '@/test/render'
 
 const id = '0190f2f0-0000-7000-8000-0000000000d1'
@@ -120,7 +121,7 @@ async function openPanel(cached = false) {
   if (!open) throw new Error('no button')
   await user.click(open)
   const dialog = await screen.findByRole('dialog', { name: 'Queries' })
-  await user.click(within(dialog).getByRole('button', { name: 'Add query' }))
+  await newQuery(user, dialog, 'Add query')
   await within(dialog).findByTestId('query-designer')
   return { user, dialog, fetchMock }
 }
@@ -203,7 +204,7 @@ describe('document query panel designer', () => {
       expect(body.query).toMatchObject({
         measures: ['orders.revenue'],
         filters: [{ field: 'orders.qty', op: 'between', values: [5, 9] }],
-        limit: 20,
+        limit: 1000,
       })
     })
     expect(await axeViolations()).toEqual([])
@@ -214,9 +215,9 @@ describe('document query panel designer', () => {
 
   it('adds with the buttons, reorders, removes and edits list values', async () => {
     const { user, dialog } = await openPanel()
-    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Add Quantity to results' }))
-    expect(within(dialog).getByRole('button', { name: 'Add Status to results' })).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Quantity to results' }))
+    expect(within(dialog).getByRole('checkbox', { name: 'Add Status to results' })).toBeChecked()
     await user.click(within(dialog).getByRole('button', { name: 'Move Quantity earlier' }))
     const results = within(dialog).getByRole('list', { name: 'Result objects' })
     expect(within(results).getAllByRole('listitem')[0]).toHaveTextContent('Quantity')
@@ -252,40 +253,63 @@ describe('document query panel designer', () => {
     expect(within(filters).getByText('No value needed')).toBeVisible()
   })
 
-  it('sets the row limit, previews 20 rows and runs the whole query', async () => {
+  it('shows the result by itself and runs it again when the row limit changes', async () => {
     const { user, dialog, fetchMock } = await openPanel(true)
-    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Revenue to results' }))
 
     const preview = await within(dialog).findByTestId('preview-table')
     expect(await within(preview).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
-    expect(within(dialog).getByText('Preview: 2 rows (at most 20).')).toBeVisible()
-    expect(within(dialog).getByText('The server returns at most 10,000 rows.')).toBeVisible()
+    expect(within(dialog).getByTestId('run-summary')).toHaveTextContent('2 rows in 5 ms')
+    expect(within(dialog).getByTestId('run-summary')).toHaveTextContent('Cached')
+    expect(within(dialog).queryByRole('button', { name: 'Run query' })).not.toBeInTheDocument()
 
+    await user.click(within(dialog).getByText('Advanced'))
+    expect(within(dialog).getByText('The server returns at most 10,000 rows.')).toBeVisible()
     const limit = within(dialog).getByRole('spinbutton', { name: 'Maximum rows' })
     await user.clear(limit)
     await user.type(limit, '250')
-    await user.click(within(dialog).getByRole('button', { name: 'Run query' }))
-    expect(await within(dialog).findByTestId('run-summary')).toHaveTextContent('2 rows in 5 ms')
-    expect(within(dialog).getByTestId('run-summary')).toHaveTextContent('Cached')
-    const bodies = await Promise.all(queryBodies(fetchMock).map((r) => r.clone().json()))
-    const limits = bodies.map((b: { query: { limit: number } }) => b.query.limit)
-    expect(limits).toContain(20)
-    expect(limits.at(-1)).toBe(250)
+    const limits = async () => {
+      const bodies = await Promise.all(queryBodies(fetchMock).map((r) => r.clone().json()))
+      return bodies.map((b: { query: { limit: number } }) => b.query.limit)
+    }
+    await waitFor(async () => {
+      expect((await limits()).at(-1)).toBe(250)
+    })
+    // Typing does not send a query per keystroke.
+    expect(await limits()).not.toContain(2)
     // Distinct is offered, but not used while the query has measures.
     expect(within(dialog).getByRole('checkbox', { name: 'Distinct rows only' })).toBeEnabled()
     expect(within(dialog).getByText(/already group the rows/)).toBeVisible()
     expect(await axeViolations()).toEqual([])
   })
 
+  it('adds a filter from the list and unticks a field again', async () => {
+    const { user, dialog } = await openPanel()
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Add filter' }),
+      'orders.status',
+    )
+    const filters = within(dialog).getByRole('list', { name: 'Query filters' })
+    expect(within(filters).getByText('Status')).toBeVisible()
+
+    const tick = within(dialog).getByRole('checkbox', { name: 'Add Revenue to results' })
+    await user.click(tick)
+    expect(within(dialog).getByRole('list', { name: 'Result objects' })).toBeVisible()
+    await user.click(tick)
+    expect(tick).not.toBeChecked()
+    expect(within(dialog).queryByRole('list', { name: 'Result objects' })).not.toBeInTheDocument()
+  })
+
   it('groups filters as Any of / All of, with drag and tap, and stores them as where', async () => {
     const { user, dialog, fetchMock } = await openPanel()
-    await user.click(within(dialog).getByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Revenue to results' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add Status as filter' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add Quantity as filter' }))
 
     // No group yet, so no "Move to" control either.
     expect(within(dialog).queryByRole('combobox', { name: /Move the filter on/ })).toBeNull()
+    await user.click(within(dialog).getByText('Advanced'))
     await user.click(within(dialog).getByRole('button', { name: 'Add an “Any of” group' }))
     expect(await within(dialog).findByRole('group', { name: 'Any of 1' })).toBeVisible()
 
@@ -351,7 +375,8 @@ describe('document query panel designer', () => {
 
   it('limits nesting to three levels', async () => {
     const { user, dialog } = await openPanel()
-    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByText('Advanced'))
     await user.click(within(dialog).getByRole('button', { name: 'Add an “All of” group' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add a group inside All of 1' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add a group inside Any of 1' }))
@@ -363,7 +388,8 @@ describe('document query panel designer', () => {
 
   it('offers ends with, and stores the distinct toggle for a dimension-only query', async () => {
     const { user, dialog, fetchMock } = await openPanel()
-    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Status to results' }))
+    await user.click(within(dialog).getByText('Advanced'))
     const distinct = within(dialog).getByRole('checkbox', { name: 'Distinct rows only' })
     expect(distinct).not.toBeChecked()
     await user.click(distinct)
@@ -380,7 +406,7 @@ describe('document query panel designer', () => {
       })
     })
     // With a measure, distinct is not sent: the server would refuse it.
-    await user.click(within(dialog).getByRole('button', { name: 'Add Revenue to results' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Revenue to results' }))
     await waitFor(async () => {
       const last = queryBodies(fetchMock).at(-1)
       const body = (await last?.clone().json()) as { query: Record<string, unknown> }

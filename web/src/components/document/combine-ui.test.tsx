@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
 import { axeViolations } from '@/test/axe'
+import { newQuery } from '@/test/query-menu'
 import { jsonResponse, mockApi, renderApp } from '@/test/render'
 
 const id = '0190f2f0-0000-7000-8000-0000000000c1'
@@ -140,8 +141,12 @@ describe('combined queries in the query panel', () => {
     setup(definition([q1, q3, q4]))
     await renderApp(`/documents/${id}`)
     const dialog = await openPanel(user)
-    expect(within(dialog).getByRole('button', { name: 'Combine queries…' })).toBeDisabled()
-    expect(within(dialog).getByText(/needs two semantic queries/i)).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: 'New query' }))
+    expect(await screen.findByRole('menuitem', { name: 'Combine queries…' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByText(/needs two semantic queries/i)).toBeVisible()
   })
 
   it('creates a combined query: operation, two queries with the same columns, shared columns', async () => {
@@ -149,7 +154,7 @@ describe('combined queries in the query panel', () => {
     const fetchMock = setup(definition([q1, q2, q3, q4]))
     await renderApp(`/documents/${id}`)
     const panel = await openPanel(user)
-    await user.click(within(panel).getByRole('button', { name: 'Combine queries…' }))
+    await newQuery(user, panel, 'Combine queries…')
 
     const dialog = await screen.findByRole('dialog', { name: 'Combine queries' })
     // The first pair that fits is chosen; the shared columns are listed.

@@ -4,6 +4,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   BookOpen,
+  ChevronDown,
   Code2,
   Combine,
   Copy,
@@ -26,6 +27,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { QueryResult } from '@/viz/types'
@@ -108,46 +115,35 @@ export function QueryPanel({
       <DialogContent
         showCloseButton={false}
         className={cn(
-          'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-none p-4 sm:max-w-none',
-          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[94dvh] min-[1100px]:w-[98vw] min-[1100px]:max-w-[1920px] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[1920px]',
+          'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2 overflow-hidden rounded-none p-3 sm:max-w-none',
+          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[96dvh] min-[1100px]:w-[98vw] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg',
         )}
       >
         <DialogHeader className="flex-row items-center gap-3 text-left">
-          <div className="min-w-0 flex-1">
-            <DialogTitle>{t('documents.queries.title')}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {t('documents.editor.panels')}
-            </DialogDescription>
-          </div>
-          <Button
-            className="min-h-11"
-            onClick={() => {
-              onOpenChange(false)
-            }}
-          >
-            {t('documents.queries.done')}
-          </Button>
-        </DialogHeader>
-        <div className="grid min-h-0 gap-3 min-[900px]:grid-cols-[13rem_minmax(0,1fr)]">
+          <DialogTitle className="shrink-0">{t('documents.queries.title')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('documents.editor.panels')}</DialogDescription>
           <nav
             aria-label={t('documents.queries.title')}
-            className="flex min-h-0 flex-col gap-2 overflow-y-auto"
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
           >
-            <ul className="grid gap-1">
+            <ul className="contents">
               {definition.queries.map((q) => (
-                <li key={q.id} className="flex items-center gap-1">
+                <li
+                  key={q.id}
+                  className={cn(
+                    'flex items-center rounded-md border',
+                    q.id === selected?.id
+                      ? 'border-primary bg-primary/10 font-medium text-primary'
+                      : 'hover:bg-accent',
+                  )}
+                >
                   <button
                     type="button"
                     aria-current={q.id === selected?.id ? 'true' : undefined}
                     onClick={() => {
                       onSelect(q.id)
                     }}
-                    className={cn(
-                      'flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-md border px-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                      q.id === selected?.id
-                        ? 'border-primary bg-primary/10 font-medium text-primary'
-                        : 'hover:bg-accent',
-                    )}
+                    className="flex min-h-11 min-w-0 touch-manipulation items-center gap-2 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     {kindOf(q) === 'sql' ? (
                       <Code2 aria-hidden="true" className="size-4 shrink-0" />
@@ -156,7 +152,7 @@ export function QueryPanel({
                     ) : (
                       <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
                     )}
-                    <span className="truncate">{q.name}</span>
+                    <span className="max-w-48 truncate">{q.name}</span>
                     {broken.has(q.id) && (
                       <>
                         <TriangleAlert
@@ -197,101 +193,118 @@ export function QueryPanel({
                 </li>
               ))}
             </ul>
-            <Button
-              variant="outline"
-              className="min-h-11 w-full justify-start"
-              disabled={atMax}
-              onClick={() => {
-                const r = addQuery(definition)
-                onCommit(r.definition)
-                if (r.id) onSelect(r.id)
-              }}
-            >
-              <Plus aria-hidden="true" />
-              {t('documents.queries.add')}
-            </Button>
-            <Button
-              variant="outline"
-              className="min-h-11 w-full justify-start"
-              disabled={!canCombine(definition)}
-              aria-describedby={canCombine(definition) ? undefined : 'combine-hint'}
-              onClick={() => {
-                setCombining(true)
-              }}
-            >
-              <Combine aria-hidden="true" />
-              {t('documents.combine.open')}
-            </Button>
-            {!canCombine(definition) && (
-              <p id="combine-hint" className="text-xs text-muted-foreground">
-                {t('documents.combine.none')}
-              </p>
-            )}
-            <Button
-              variant="outline"
-              className="min-h-11 w-full justify-start"
-              disabled={atMax}
-              onClick={() => {
-                setPicking(true)
-              }}
-            >
-              <BookOpen aria-hidden="true" />
-              {t('documents.queries.addQuestion')}
-            </Button>
-            <section
-              aria-label={t('documents.merge.title')}
-              className="grid gap-1 border-t pt-2"
-              data-testid="query-merged-dimensions"
-            >
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="min-h-11 text-primary">
+                  <Plus aria-hidden="true" />
+                  {t('documents.queries.new')}
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-72">
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={atMax}
+                  onSelect={() => {
+                    const r = addQuery(definition)
+                    onCommit(r.definition)
+                    if (r.id) onSelect(r.id)
+                  }}
+                >
+                  <Plus aria-hidden="true" />
+                  {t('documents.queries.add')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={atMax}
+                  onSelect={() => {
+                    setPicking(true)
+                  }}
+                >
+                  <BookOpen aria-hidden="true" />
+                  {t('documents.queries.addQuestion')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={!canCombine(definition)}
+                  onSelect={() => {
+                    setCombining(true)
+                  }}
+                >
+                  <Combine aria-hidden="true" />
+                  {t('documents.combine.open')}
+                </DropdownMenuItem>
+                {!canCombine(definition) && (
+                  <p className="px-2 pb-1 text-xs text-muted-foreground">
+                    {t('documents.combine.none')}
+                  </p>
+                )}
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={definition.queries.length < 2}
+                  onSelect={() => {
+                    setMerging(true)
+                  }}
+                >
+                  <Link2 aria-hidden="true" />
+                  {t('documents.merge.open')}
+                </DropdownMenuItem>
+                <p className="border-t px-2 py-1 text-xs text-muted-foreground">
+                  {t('documents.queries.count', {
+                    used: definition.queries.length,
+                    max: MAX_QUERIES,
+                  })}
+                </p>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </nav>
+          <Button
+            className="min-h-11 shrink-0"
+            onClick={() => {
+              onOpenChange(false)
+            }}
+          >
+            {t('documents.queries.done')}
+          </Button>
+        </DialogHeader>
+        <section
+          aria-label={t('documents.merge.title')}
+          className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground empty:hidden"
+          data-testid="query-merged-dimensions"
+        >
+          {(definition.mergeKeys ?? []).length > 0 && (
+            <>
+              <h3 className="font-semibold tracking-wide uppercase">
                 {t('documents.merge.title')}
               </h3>
-              {(definition.mergeKeys ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">{t('documents.merge.none')}</p>
-              ) : (
-                <ul className="grid gap-0.5">
-                  {(definition.mergeKeys ?? []).map((k) => (
-                    <li key={k.name} className="flex min-h-8 items-center gap-2 text-sm">
-                      <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                      <span className="truncate">{k.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Button
-                variant="outline"
-                className="min-h-11 w-full justify-start"
-                disabled={definition.queries.length < 2}
-                onClick={() => {
-                  setMerging(true)
-                }}
-              >
-                <Link2 aria-hidden="true" />
-                {t('documents.merge.open')}
-              </Button>
-            </section>
-            <p className="text-xs text-muted-foreground">
-              {t('documents.queries.count', { used: definition.queries.length, max: MAX_QUERIES })}
-            </p>
-          </nav>
-          <div className="min-h-0 min-w-0 overflow-y-auto">
-            {selected ? (
-              <QueryEditor
-                key={selected.id}
-                stored={selected}
-                onCommit={(next) => {
-                  onCommit(next)
-                }}
-                definition={definition}
-                onEdit={onEdit}
-              />
-            ) : (
-              <div className="rounded-lg border border-dashed p-6 text-sm">
-                <p className="font-medium">{t('documents.queries.empty')}</p>
-                <p className="mt-1 text-muted-foreground">{t('documents.queries.emptyBody')}</p>
-              </div>
-            )}
-          </div>
+              <ul className="contents">
+                {(definition.mergeKeys ?? []).map((k) => (
+                  <li key={k.name} className="flex items-center gap-1 text-sm">
+                    <Link2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                    <span className="truncate">{k.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        <div className="min-h-0 min-w-0 overflow-y-auto">
+          {selected ? (
+            <QueryEditor
+              key={selected.id}
+              stored={selected}
+              onCommit={(next) => {
+                onCommit(next)
+              }}
+              definition={definition}
+              onEdit={onEdit}
+            />
+          ) : (
+            <div className="rounded-lg border border-dashed p-6 text-sm">
+              <p className="font-medium">{t('documents.queries.empty')}</p>
+              <p className="mt-1 text-muted-foreground">{t('documents.queries.emptyBody')}</p>
+            </div>
+          )}
         </div>
         {merging && (
           <MergeDialog
@@ -427,17 +440,17 @@ function QueryEditor({
   return (
     <div
       className={cn(
-        query.kind === 'sql' ? 'grid content-start gap-4' : 'flex h-full min-h-0 flex-col gap-3',
+        query.kind === 'sql' ? 'grid content-start gap-3' : 'flex h-full min-h-0 flex-col gap-2',
       )}
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="grid min-w-48 flex-1 gap-1">
-          <label htmlFor="query-name" className="text-sm font-medium">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-48 flex-1">
+          <label htmlFor="query-name" className="sr-only">
             {t('documents.queries.name')}
           </label>
           <Input
             id="query-name"
-            className="h-11"
+            className="h-11 max-w-md"
             value={name}
             maxLength={200}
             onChange={(e) => {
