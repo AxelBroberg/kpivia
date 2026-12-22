@@ -58,7 +58,7 @@ var liveWant = map[string][]string{
 	"measure_filters":                 {"IT|30|30", "NO|NULL|200", "SE|150|150", "NULL|NULL|70"},
 	"filters":                         {"0"},
 	"segment_and_having":              {"Astrid|150"},
-	"measure_as_dimension": {"100|1", "200|1"},
+	"measure_as_dimension":            {"100|1", "200|1"},
 	"expression_dimension":            {"true|2"},
 	"distinct_dimensions":             {"IT", "NO", "SE", "NULL"},
 	"or_group":                        {"3"},
