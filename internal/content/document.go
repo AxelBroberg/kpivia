@@ -103,6 +103,7 @@ type documentDefinition struct {
 				Measure string `json:"measure"`
 				N       int    `json:"n"`
 				Order   string `json:"order"`
+				By      string `json:"by"`
 			} `json:"ranking"`
 		} `json:"blocks"`
 		Print json.RawMessage `json:"print"`
@@ -328,8 +329,9 @@ func ValidateDocument(definition json.RawMessage) error {
 				sorted[so.Field] = true
 			}
 			if rk := b.Ranking; rk != nil {
-				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") {
-					return bad("block %s: ranking needs a measure, n between 1 and %d, and an order of top or bottom", b.ID, MaxBlockRank)
+				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") ||
+					(rk.By != "" && rk.By != "rows") {
+					return bad("block %s: ranking needs a measure, n between 1 and %d, an order of top or bottom, and by may only be rows", b.ID, MaxBlockRank)
 				}
 			}
 			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames, vars); err != nil {

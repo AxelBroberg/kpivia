@@ -743,7 +743,8 @@ export function setBlockRanking(
     const rest = omit(b, ['ranking'])
     if (!ranking?.measure) return rest
     const n = Math.min(MAX_RANK, Math.max(1, Math.floor(ranking.n) || 1))
-    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order } }
+    const by = ranking.by === 'rows' ? { by: ranking.by } : {}
+    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order, ...by } }
   })
 }
 

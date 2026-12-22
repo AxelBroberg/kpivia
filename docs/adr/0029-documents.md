@@ -44,7 +44,13 @@ cells, adds formulas and filters, and optionally prints the result.
   key) and a `ranking` (`{measure, n, order}`, Top or Bottom N, N from 1 to
   1000); both are applied in the browser to the block's result, after the
   section filter, so they never change the stored query and a truncated
-  result is ranked only over the rows that were fetched. A report's `sections`
+  result is ranked only over the rows that were fetched. A ranking ranks
+  groups by the sum of the measure and keeps every row of a kept group: a
+  chart's categories, a cross table's rows, or the dimensions a table shows.
+  With `by: rows` it ranks single result rows instead. Rankings saved before
+  `by` existed rank by sum; a block whose rows are already one per group
+  shows the same as before. The sum is not the real total of an average or a
+  distinct count, as in cross table totals. A report's `sections`
   are `{id, dimension, queryId, break, sort}`: the section repeats the blocks
   whose `sectionId` names it once per distinct value of `dimension` in the
   query's result, each copy filtered to that value (blocks of another query
