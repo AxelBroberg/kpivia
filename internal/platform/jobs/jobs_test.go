@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
@@ -150,4 +151,51 @@ func TestRegisterAfterNewPanics(t *testing.T) {
 		}
 	}()
 	jobs.Register(reg, &pingWorker{})
+}
+
+func TestSuccessResolvesEarlierFailures(t *testing.T) {
+	pgtest.Skip(t)
+	db := pgtest.New(t)
+	reg := jobs.NewRegistry()
+	jobs.Register(reg, &pingWorker{done: make(chan uuid.UUID, 4)})
+	c, err := jobs.New(db.Pool, reg, slog.New(slog.DiscardHandler), jobs.Options{Work: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	same, other := uuid.New(), uuid.New()
+	for _, id := range []uuid.UUID{same, other} {
+		if _, err := db.Pool.Exec(t.Context(), `INSERT INTO river_job (state, max_attempts, kind, args, finalized_at)
+			VALUES ('discarded', 3, 'test.ping', jsonb_build_object('id', $1::text), now())`, id.String()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	errc := make(chan error, 1)
+	go func() { errc <- c.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		if err := <-errc; err != nil {
+			t.Errorf("Run: %v", err)
+		}
+	})
+	if _, err := c.Insert(t.Context(), pingArgs{ID: same}, nil); err != nil {
+		t.Fatal(err)
+	}
+	var resolved []string
+	for deadline := time.Now().Add(15 * time.Second); len(resolved) == 0; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the earlier failure was not marked")
+		}
+		rows, err := db.Pool.Query(t.Context(), `SELECT args->>'id' FROM river_job
+			WHERE state = 'discarded' AND metadata->>'kpivia:resolved' = 'succeeded'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resolved, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(resolved) != 1 || resolved[0] != same.String() {
+		t.Fatalf("resolved %v, want only %s", resolved, same)
+	}
 }

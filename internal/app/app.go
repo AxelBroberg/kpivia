@@ -479,6 +479,7 @@ func (a *App) routes() (http.Handler, error) {
 		DataApp:               a.DataApp,
 		ExtractRouter:         a.extractRouter(),
 		AuditDB:               a.DB,
+		Audit:                 a.Audit,
 		Semantic:              a.Semantic,
 		LineageBlockCertified: a.Config.Lineage.BlockCertified,
 		EmbedHostOrigins:      a.Config.HTTP.EmbedFrameAncestors,

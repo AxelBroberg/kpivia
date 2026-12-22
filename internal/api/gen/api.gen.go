@@ -2548,16 +2548,16 @@ func (e MfaVerifyRequestMethod) Valid() bool {
 
 // Defines values for OpsAlertCode.
 const (
-	DeliveryFailed OpsAlertCode = "delivery_failed"
-	JobFailed      OpsAlertCode = "job_failed"
+	OpsAlertCodeDeliveryFailed OpsAlertCode = "delivery_failed"
+	OpsAlertCodeJobFailed      OpsAlertCode = "job_failed"
 )
 
 // Valid indicates whether the value is a known member of the OpsAlertCode enum.
 func (e OpsAlertCode) Valid() bool {
 	switch e {
-	case DeliveryFailed:
+	case OpsAlertCodeDeliveryFailed:
 		return true
-	case JobFailed:
+	case OpsAlertCodeJobFailed:
 		return true
 	default:
 		return false
@@ -2576,6 +2576,24 @@ func (e PrincipalType) Valid() bool {
 	case PrincipalTypeGroup:
 		return true
 	case PrincipalTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProblemDismissalCode.
+const (
+	ProblemDismissalCodeDeliveryFailed ProblemDismissalCode = "delivery_failed"
+	ProblemDismissalCodeJobFailed      ProblemDismissalCode = "job_failed"
+)
+
+// Valid indicates whether the value is a known member of the ProblemDismissalCode enum.
+func (e ProblemDismissalCode) Valid() bool {
+	switch e {
+	case ProblemDismissalCodeDeliveryFailed:
+		return true
+	case ProblemDismissalCodeJobFailed:
 		return true
 	default:
 		return false
@@ -7469,6 +7487,12 @@ type OpsAlert struct {
 
 	// Subject The job kind for job_failed; empty otherwise.
 	Subject string `json:"subject"`
+
+	// TargetId ID of the item concerned (data source, extract, schedule, alert or follow), when there is one.
+	TargetId *string `json:"targetId,omitempty"`
+
+	// TargetName The item's name; absent when it no longer exists. Not included in the diagnostics bundle.
+	TargetName *string `json:"targetName,omitempty"`
 }
 
 // OpsAlertCode defines model for OpsAlert.Code.
@@ -7633,6 +7657,18 @@ type Problem struct {
 	// Type URI reference that identifies the problem type.
 	Type string `json:"type"`
 }
+
+// ProblemDismissal defines model for ProblemDismissal.
+type ProblemDismissal struct {
+	// Before The `last` time of the problem as shown; newer failures stay.
+	Before   time.Time            `json:"before"`
+	Code     ProblemDismissalCode `json:"code"`
+	Subject  string               `json:"subject"`
+	TargetId *string              `json:"targetId,omitempty"`
+}
+
+// ProblemDismissalCode defines model for ProblemDismissal.Code.
+type ProblemDismissalCode string
 
 // PublicDashboard defines model for PublicDashboard.
 type PublicDashboard struct {
@@ -9999,6 +10035,9 @@ type PutLicenseKeyJSONRequestBody = LicenseKeyInput
 // SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
 type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 
+// DismissProblemJSONRequestBody defines body for DismissProblem for application/json ContentType.
+type DismissProblemJSONRequestBody = ProblemDismissal
+
 // ExplainAiResultsJSONRequestBody defines body for ExplainAiResults for application/json ContentType.
 type ExplainAiResultsJSONRequestBody = AiExplainRequest
 
@@ -10842,6 +10881,9 @@ type ServerInterface interface {
 	// GetSystemStatus Show the state of this Kpivia instance
 	// (GET /api/v1/admin/status)
 	GetSystemStatus(w http.ResponseWriter, r *http.Request)
+	// DismissProblem Dismiss a recent problem
+	// (POST /api/v1/admin/status/problems/dismiss)
+	DismissProblem(w http.ResponseWriter, r *http.Request)
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(w http.ResponseWriter, r *http.Request)
@@ -11996,6 +12038,20 @@ func (siw *ServerInterfaceWrapper) GetSystemStatus(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSystemStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissProblem operation middleware
+func (siw *ServerInterfaceWrapper) DismissProblem(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissProblem(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20489,6 +20545,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/license/usage-report", wrapper.GetLicenseUsageReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/update", wrapper.GetUpdateStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/status", wrapper.GetSystemStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/status/problems/dismiss", wrapper.DismissProblem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/admin/diagnostics", wrapper.GetDiagnostics)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/admin/mail/test", wrapper.SendTestEmail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/setup", wrapper.GetSetupStatus)
@@ -21451,6 +21508,55 @@ type GetSystemStatusdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetSystemStatusdefaultApplicationProblemPlusJSONResponse) VisitGetSystemStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissProblemRequestObject struct {
+	Body *DismissProblemJSONRequestBody
+}
+
+type DismissProblemResponseObject interface {
+	VisitDismissProblemResponse(w http.ResponseWriter) error
+}
+
+type DismissProblem204Response struct {
+}
+
+func (response DismissProblem204Response) VisitDismissProblemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DismissProblem403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DismissProblem403ApplicationProblemPlusJSONResponse) VisitDismissProblemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissProblemdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DismissProblemdefaultApplicationProblemPlusJSONResponse) VisitDismissProblemResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -52970,6 +53076,9 @@ type StrictServerInterface interface {
 	// GetSystemStatus Show the state of this Kpivia instance
 	// (GET /api/v1/admin/status)
 	GetSystemStatus(ctx context.Context, request GetSystemStatusRequestObject) (GetSystemStatusResponseObject, error)
+	// DismissProblem Dismiss a recent problem
+	// (POST /api/v1/admin/status/problems/dismiss)
+	DismissProblem(ctx context.Context, request DismissProblemRequestObject) (DismissProblemResponseObject, error)
 	// GetUpdateStatus Show whether a newer Kpivia release exists
 	// (GET /api/v1/admin/update)
 	GetUpdateStatus(ctx context.Context, request GetUpdateStatusRequestObject) (GetUpdateStatusResponseObject, error)
@@ -54256,6 +54365,37 @@ func (sh *strictHandler) GetSystemStatus(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSystemStatusResponseObject); ok {
 		if err := validResponse.VisitGetSystemStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DismissProblem operation middleware
+func (sh *strictHandler) DismissProblem(w http.ResponseWriter, r *http.Request) {
+	var request DismissProblemRequestObject
+
+	var body DismissProblemJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DismissProblem(ctx, request.(DismissProblemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissProblem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DismissProblemResponseObject); ok {
+		if err := validResponse.VisitDismissProblemResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

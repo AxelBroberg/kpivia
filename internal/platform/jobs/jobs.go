@@ -103,6 +103,7 @@ func New(pool *pgxpool.Pool, reg *Registry, logger *slog.Logger, opts Options) (
 	cfg := &river.Config{
 		Logger:       logger,
 		ErrorHandler: errorHandler{},
+		Middleware:   []rivertype.Middleware{&resolver{pool: pool}},
 		JobTimeout:   opts.JobTimeout,
 	}
 	if work {
@@ -169,6 +170,33 @@ func (c *Client) Run(ctx context.Context) error {
 func (c *Client) Ping(ctx context.Context) error {
 	var n int
 	return c.pool.QueryRow(ctx, "SELECT count(*) FROM (SELECT 1 FROM river_job LIMIT 1) AS j").Scan(&n)
+}
+
+// resolver marks earlier discarded jobs as resolved when the same job for the
+// same item succeeds, so that they stop being reported as problems (see
+// package opsalert). "scheduled_for" only tells periods apart and is not
+// part of what makes a job the same.
+type resolver struct {
+	river.MiddlewareDefaults
+	pool *pgxpool.Pool
+}
+
+// Work implements rivertype.WorkerMiddleware.
+func (r *resolver) Work(ctx context.Context, job *rivertype.JobRow, doInner func(context.Context) error) error {
+	if err := doInner(ctx); err != nil {
+		return err
+	}
+	_, err := r.pool.Exec(context.WithoutCancel(ctx), `
+		UPDATE river_job SET metadata = metadata || '{"kpivia:resolved": "succeeded"}'::jsonb
+		WHERE state = 'discarded' AND finalized_at IS NOT NULL AND kind = $1
+			AND args - 'scheduled_for' = $2::jsonb - 'scheduled_for'
+			AND NOT jsonb_exists(metadata, 'kpivia:resolved')`, job.Kind, string(job.EncodedArgs))
+	if err != nil {
+		// The job itself succeeded; failing it here would run it again.
+		logging.FromContext(ctx).WarnContext(ctx, "marking earlier failures resolved failed",
+			slog.String("kind", job.Kind), slog.Any("error", err))
+	}
+	return nil
 }
 
 // errorHandler logs failed and panicking jobs by kind, ID and attempt,
