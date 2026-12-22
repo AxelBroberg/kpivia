@@ -559,3 +559,33 @@ func TestCrossRowOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestShapeRowsRanking(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"}}}
+	for _, r := range [][]any{
+		{"A", "2025", 9.0}, {"B", "2025", 6.0}, {"B", "2026", 6.0}, {"C", "2025", 1.0}, {"D", "2025", nil},
+	} {
+		res.Rows = append(res.Rows, map[string]any{"port": r[0], "year": r[1], "teu": r[2]})
+	}
+	for _, tc := range []struct{ name, block, want string }{
+		{"cross table by sum", `{"type":"table","kind":"cross","assignment":{"rows":["port"],"columns":["year"]},"ranking":{"measure":"teu","n":1,"order":"top"}}`, "B2025 B2026"},
+		{"table by its dimensions", `{"type":"table","kind":"vertical","assignment":{"fields":["port","teu"]},"ranking":{"measure":"teu","n":2,"order":"top"}}`, "B2025 B2026 A2025"},
+		{"chart bottom by category", `{"type":"chart","kind":"column","assignment":{"category":["port"],"series":["year"]},"ranking":{"measure":"teu","n":2,"order":"bottom"}}`, "C2025 A2025"},
+		{"rows", `{"type":"table","kind":"cross","assignment":{"rows":["port"]},"ranking":{"measure":"teu","n":2,"order":"top","by":"rows"}}`, "A2025 B2025"},
+		{"bottom rows skip empty values", `{"type":"table","kind":"vertical","assignment":{"fields":["teu"]},"ranking":{"measure":"teu","n":1,"order":"bottom"}}`, "C2025"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var b printBlock
+			if err := json.Unmarshal([]byte(tc.block), &b); err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, r := range shapeRows(res, res.Rows, b) {
+				got = append(got, fmt.Sprint(r["port"], r["year"]))
+			}
+			if s := strings.Join(got, " "); s != tc.want {
+				t.Errorf("got %q, want %q", s, tc.want)
+			}
+		})
+	}
+}

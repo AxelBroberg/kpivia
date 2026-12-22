@@ -40,6 +40,7 @@ import { classifyIn } from './objects'
 import {
   crossRowOrder,
   filterToValue,
+  rankGroups,
   shapeResult,
   sortOf,
   type SortDir,
@@ -156,7 +157,10 @@ export function BlockData({
     }
     const calc = withVariables(rows, variables, used)
     return {
-      result: block.type === 'cell' ? calc.result : shapeResult(calc.result, block),
+      result:
+        block.type === 'cell'
+          ? calc.result
+          : shapeResult(calc.result, block, rankedBy(block, calc.result)),
       errors: calc.errors,
       aggregates: calc.aggregates,
     }
@@ -336,6 +340,16 @@ export function BlockData({
       <div className="min-h-0 flex-1">{content()}</div>
       {exportButton}
     </div>
+  )
+}
+
+/** The columns whose values make one group of the block's ranking. */
+function rankedBy(block: DocumentBlock, result: QueryResult) {
+  const classify = classifyIn(result)
+  return rankGroups(
+    block,
+    readSlots(block, classify),
+    (f) => classify(block.queryId ?? '', f) === 'measure',
   )
 }
 

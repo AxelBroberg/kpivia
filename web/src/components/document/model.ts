@@ -310,7 +310,13 @@ export function addBlock(
   const id = nextId('b', blockIds(report))
   const step = (report.blocks.length % 10) * GRID * 2
   const size = DEFAULT_SIZE[spec.type]
-  const free = at || sectionId ? undefined : freeSpot(report.blocks, size.w, size.h)
+  const free = at
+    ? undefined
+    : freeSpot(
+        report.blocks.filter((b) => b.sectionId === sectionId),
+        size.w,
+        size.h,
+      )
   const block: DocumentBlock = {
     id,
     ...spec,
@@ -533,17 +539,57 @@ export function addSection(
   }
 }
 
-/** Removes a section; its blocks stay on the page, below the free blocks. */
+/**
+ * Splits the report by a dimension: adds a section and, when it is the first,
+ * repeats what the page already shows in it. Text above the first table or
+ * chart is a title and stays once at the top; `repeats` keeps other blocks
+ * (say, of a query without the dimension) out as well.
+ */
+export function splitReport(
+  d: DocumentDefinition,
+  reportId: string,
+  dimension: string,
+  queryId?: string,
+  repeats: (b: DocumentBlock) => boolean = () => true,
+): Result {
+  const first = (findReport(d, reportId)?.sections?.length ?? 0) === 0
+  const added = addSection(d, reportId, dimension, queryId)
+  const { id } = added
+  if (!id || !first) return added
+  const blocks = findReport(d, reportId)?.blocks ?? []
+  const isText = (b: DocumentBlock) => b.type === 'cell' && b.kind === 'text'
+  const dataTop = Math.min(...blocks.filter((b) => !isText(b)).map((b) => b.y))
+  const moved = blocks.filter((b) => (isText(b) ? b.y >= dataTop : repeats(b)))
+  const shift = Math.min(...moved.map((b) => b.y)) - GRID * 2
+  const ids = new Set(moved.map((b) => b.id))
+  return {
+    id,
+    definition: updateReport(added.definition, reportId, (r) => ({
+      ...r,
+      blocks: r.blocks.map((b) =>
+        ids.has(b.id) ? { ...b, sectionId: id, y: geom(b.y - shift) } : b,
+      ),
+    })),
+  }
+}
+
+/** Removes a section; its blocks go back to the page, below the free blocks, arranged as they were. */
 export function removeSection(
   d: DocumentDefinition,
   reportId: string,
   sectionId: string,
 ): DocumentDefinition {
-  let next = d
   const report = findReport(d, reportId)
-  for (const b of report?.blocks ?? []) {
-    if (b.sectionId === sectionId) next = moveToSection(next, reportId, b.id, undefined)
-  }
+  if (!report) return d
+  const inside = report.blocks.filter((b) => b.sectionId === sectionId)
+  const top = Math.min(...inside.map((b) => b.y))
+  const start = report.blocks.some((b) => !b.sectionId) ? snap(freeBottom(report) + GRID) : GRID * 2
+  const next = updateReport(d, reportId, (r) => ({
+    ...r,
+    blocks: r.blocks.map((b) =>
+      b.sectionId === sectionId ? { ...omit(b, ['sectionId']), y: geom(b.y - top + start) } : b,
+    ),
+  }))
   return updateReport(next, reportId, (r) => {
     const { pageFilters, ...rest } = r
     // A page filter scoped to the section goes with it: the server refuses a scope naming no section.
@@ -600,7 +646,6 @@ export function setSectionSort(
 // Page layout: free blocks on top, then one band per section.
 
 export const SECTION_HEADER = 44
-export const DROP_STRIP = 44
 export const MIN_HEADER = 48
 const BAND_PAD = 16
 const MIN_BAND_CONTENT = 96
@@ -630,16 +675,18 @@ export const bandContent = (r: DocumentReport, sectionId: string) =>
     .reduce((m, b) => Math.max(m, b.y + b.h + BAND_PAD), MIN_BAND_CONTENT)
 
 /**
- * Where the section bands sit: below the free blocks (and the drop strip
- * while designing). `headerHeight` can be frozen while a block is dragged so
+ * Where the section bands sit: below the free blocks. A split page without free
+ * blocks has no header. `headerHeight` can be frozen while a block is dragged so
  * the bands do not move under the pointer.
  */
 export function pageLayout(
   r: DocumentReport,
-  opts: { strip?: boolean; headerHeight?: number; repeats?: Record<string, number> } = {},
+  opts: { headerHeight?: number; repeats?: Record<string, number> } = {},
 ): PageLayout {
-  const headerHeight = opts.headerHeight ?? Math.max(MIN_HEADER, freeBottom(r) + BAND_PAD)
-  let top = headerHeight + (opts.strip ? DROP_STRIP : 0)
+  const empty = (r.sections?.length ?? 0) > 0 && freeBlocks(r).length === 0
+  const headerHeight =
+    opts.headerHeight ?? (empty ? 0 : Math.max(MIN_HEADER, freeBottom(r) + BAND_PAD))
+  let top = headerHeight
   const bands = (r.sections ?? []).map((s) => {
     const band = {
       id: s.id,
@@ -668,7 +715,7 @@ export function moveToSection(
   const block = findBlock(d, reportId, blockId)
   if (!report || !block || (block.sectionId ?? undefined) === sectionId) return d
   if (sectionId && !findSection(d, reportId, sectionId)) return d
-  const lay = layout ?? pageLayout(report, { strip: true })
+  const lay = layout ?? pageLayout(report)
   return updateBlock(d, reportId, blockId, (b) => {
     const rest = omit(b, ['sectionId'])
     if (!sectionId) {
@@ -743,7 +790,8 @@ export function setBlockRanking(
     const rest = omit(b, ['ranking'])
     if (!ranking?.measure) return rest
     const n = Math.min(MAX_RANK, Math.max(1, Math.floor(ranking.n) || 1))
-    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order } }
+    const by = ranking.by === 'rows' ? { by: ranking.by } : {}
+    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order, ...by } }
   })
 }
 

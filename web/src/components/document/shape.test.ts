@@ -8,6 +8,7 @@ import type { QueryResult } from '@/viz/types'
 
 import {
   applyRanking,
+  rankGroups,
   applySorts,
   crossRowOrder,
   clearSort,
@@ -122,6 +123,45 @@ describe('applyRanking', () => {
       sorts: [{ field: 'region', dir: 'asc' }],
     })
     expect(col(r, 'region')).toEqual(['north', 'south', 'west'])
+  })
+})
+
+describe('applyRanking by group', () => {
+  const teu = fromRows(
+    [
+      { name: 'port', type: 'string' },
+      { name: 'year', type: 'string' },
+      { name: 'teu', type: 'integer' },
+    ],
+    [
+      ['A', '2025', 9],
+      ['B', '2025', 6],
+      ['B', '2026', 6],
+      ['C', '2025', 1],
+      ['D', '2025', null],
+    ],
+  )
+  const ports = (r: typeof teu) => r.data[0]
+
+  it('ranks the sum per group and keeps every row of a kept group', () => {
+    const top = applyRanking(teu, { measure: 'teu', n: 2, order: 'top' }, ['port'])
+    expect(ports(top)).toEqual(['B', 'B', 'A'])
+    const bottom = applyRanking(teu, { measure: 'teu', n: 2, order: 'bottom' }, ['port'])
+    expect(ports(bottom)).toEqual(['C', 'A'])
+  })
+
+  it('ranks single rows when asked to or when nothing groups them', () => {
+    const by = { measure: 'teu', n: 2, order: 'top' } as const
+    expect(ports(applyRanking(teu, { ...by, by: 'rows' }, ['port']))).toEqual(['A', 'B'])
+    expect(ports(applyRanking(teu, by))).toEqual(['A', 'B'])
+  })
+
+  it('groups by categories, cross table rows or the dimensions of a table', () => {
+    const measure = (f: string) => f === 'teu'
+    const slots = { category: ['port'], rows: ['year'], fields: ['port', 'teu'] }
+    expect(rankGroups({ type: 'chart', kind: 'column' }, slots, measure)).toEqual(['port'])
+    expect(rankGroups({ type: 'table', kind: 'cross' }, slots, measure)).toEqual(['year'])
+    expect(rankGroups({ type: 'table', kind: 'vertical' }, slots, measure)).toEqual(['port'])
   })
 })
 
