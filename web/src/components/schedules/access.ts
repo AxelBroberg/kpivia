@@ -3,8 +3,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 
-import { usersQueryOptions } from '@/api/auth'
-import { refreshJobsQueryOptions, scheduleSettingsQueryOptions } from '@/api/schedules'
+import { sessionQueryOptions, usersQueryOptions } from '@/api/auth'
+import {
+  refreshJobsQueryOptions,
+  scheduleSettingsQueryOptions,
+  type SubscriptionRecipient,
+} from '@/api/schedules'
 
 /** What the caller may do. Permissions are not exposed, so they are probed. */
 export function useScheduleAccess() {
@@ -20,4 +24,17 @@ export function useScheduleAccess() {
     users: users.data ?? [],
     jobs,
   }
+}
+
+/**
+ * The signed-in person as a recipient, the usual first choice for a new
+ * schedule. Empty while loading, or when there is no way to reach them.
+ */
+export function useMyself(): SubscriptionRecipient[] {
+  const { settings, canListUsers } = useScheduleAccess()
+  const user = useQuery(sessionQueryOptions).data?.user
+  if (!user) return []
+  if (canListUsers) return [{ kind: 'user', userId: user.id, label: user.displayName }]
+  if (settings.data?.emailEnabled) return [{ kind: 'email', email: user.email }]
+  return []
 }
