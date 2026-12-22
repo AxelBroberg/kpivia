@@ -68,6 +68,11 @@ services:
       KPIVIA_SMTP_USERNAME: ${KPIVIA_SMTP_USERNAME:-}
       KPIVIA_SMTP_PASSWORD: ${KPIVIA_SMTP_PASSWORD:-}
       KPIVIA_SMTP_FROM: ${KPIVIA_SMTP_FROM:-}
+      # Uploaded files and file-based data sources, kept in the data volume.
+      KPIVIA_DATA_DIR: /var/lib/kpivia
+      KPIVIA_UPLOAD_MAX_MB: ${KPIVIA_UPLOAD_MAX_MB:-1024}
+    volumes:
+      - kpivia-data:/var/lib/kpivia
     # Keyring protecting secrets stored in the database (mounted read-only).
     # Back it up separately from the database: docs/operations/encryption.md.
     secrets: [encryption_keys]
@@ -169,6 +174,7 @@ services:
 
 volumes:
   postgres-data:
+  kpivia-data:
 
 secrets:
   encryption_keys:

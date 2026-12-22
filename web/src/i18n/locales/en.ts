@@ -304,6 +304,8 @@ export const en = {
       sso_unavailable:
         'Single sign-on needs KPIVIA_PUBLIC_URL, encryption keys and an enabled provider.',
       invalid_sso_settings: 'Break-glass accounts must be valid email addresses (at most 20).',
+      requestTooLarge:
+        'The file is too large to send to this server. A proxy in front of Kpivia may set a lower limit than Kpivia itself (Cloudflare’s free plan stops at 100 MB).',
       generic: 'Something went wrong: {{message}}',
     },
   },

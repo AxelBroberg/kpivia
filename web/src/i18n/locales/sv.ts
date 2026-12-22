@@ -309,6 +309,8 @@ export const sv: Resources = {
       sso_unavailable:
         'SSO kräver KPIVIA_PUBLIC_URL, krypteringsnycklar och en aktiverad leverantör.',
       invalid_sso_settings: 'Nödkonton måste vara giltiga e-postadresser (högst 20).',
+      requestTooLarge:
+        'Filen är för stor för att skickas till servern. En proxy framför Kpivia kan ha en lägre gräns än Kpivia självt (Cloudflares gratisplan stoppar vid 100 MB).',
       generic: 'Något gick fel: {{message}}',
     },
   },

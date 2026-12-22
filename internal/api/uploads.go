@@ -17,6 +17,7 @@ import (
 
 	"github.com/AxelBroberg/kpivia/internal/api/gen"
 	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
 )
@@ -41,6 +42,10 @@ func uploadError(err error) error {
 		return clientError(http.StatusNotFound, err.Error())
 	case errors.Is(err, uploads.ErrTooLarge):
 		return clientError(http.StatusRequestEntityTooLarge, err.Error())
+	case errors.Is(err, datasource.ErrInvalidConfig):
+		// Such as a server without a data directory: say what is wrong.
+		return clientError(http.StatusUnprocessableEntity,
+			strings.TrimPrefix(err.Error(), datasource.ErrInvalidConfig.Error()+": "))
 	case errors.Is(err, uploads.ErrInvalid), errors.Is(err, uploads.ErrUnavailable):
 		return clientError(http.StatusUnprocessableEntity, err.Error())
 	}

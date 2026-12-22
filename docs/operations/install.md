@@ -36,6 +36,8 @@ What the compose file sets up:
 | `kpivia` | Starts only after `migrate` succeeded (the server refuses to start with pending migrations). Published on `127.0.0.1:8080` only. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`, tmpfs `/tmp`. Configured with `KPIVIA_*` variables, including `KPIVIA_DATABASE_URL` pointing at the bundled PostgreSQL. |
 | `postgres` | PostgreSQL 18, data in the named volume `postgres-data`, SCRAM password authentication, data checksums, `pg_isready` healthcheck. Not published on the host; only on the `backend` network, which is `internal` (no outside access). |
 
+Uploaded files and file-based data sources live in the named volume `kpivia-data` (`KPIVIA_DATA_DIR=/var/lib/kpivia`). If your `docker-compose.yml` predates it, copy that variable and volume from the current one. A reverse proxy in front of Kpivia may cap upload size below `KPIVIA_UPLOAD_MAX_MB` (nginx: `client_max_body_size`, 1 MB by default; Cloudflare free plan: 100 MB).
+
 Database TLS: Kpivia verifies the database server certificate by default (`sslmode=verify-full`). The compose file sets `sslmode=disable` because the connection never leaves the internal `backend` network. When you point Kpivia at an external database, use `verify-full` (see [database.md](database.md)).
 
 Metrics: set `KPIVIA_METRICS_ADDR=:9464` in `.env` to enable the Prometheus endpoint. The port is not published; scrape `http://kpivia:9464/metrics` from a container attached to the `backend` network. See [observability.md](observability.md).
@@ -80,7 +82,7 @@ docker compose run --rm --user "$(id -u):$(id -g)" restore /backups/kpivia-<time
 docker compose run --rm migrate && docker compose up -d --wait
 ```
 
-The `backup` and `restore` services use the PostgreSQL client tools of the pinned PostgreSQL image, because the Kpivia image is distroless and ships none. Back up `secrets/encryption-keys` separately; a dump without it cannot decrypt stored secrets.
+The `backup` and `restore` services use the PostgreSQL client tools of the pinned PostgreSQL image, because the Kpivia image is distroless and ships none. The database dump does not contain uploaded files: back up the `kpivia-data` volume too. Back up `secrets/encryption-keys` separately; a dump without it cannot decrypt stored secrets.
 
 Moving to a new PostgreSQL major version requires `pg_upgrade` or a dump and restore; the PostgreSQL image is pinned for that reason.
 
