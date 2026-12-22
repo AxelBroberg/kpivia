@@ -3,12 +3,21 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { FileDown, Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { myPermissionsQueryOptions } from '@/api/access'
 import { exportDocumentPdf } from '@/api/documents'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 import { downloadBlob, exportPrompts, pdfFileName } from './export-pdf'
 import type { Answers, DocumentPrompt } from './prompts'
@@ -26,6 +35,8 @@ interface Props {
   ready: boolean
   /** The open document has changes that are not saved: the PDF prints the saved version. */
   dirty: boolean
+  /** Saves the document; absent when the viewer may not. */
+  onSave?: (() => Promise<unknown>) | undefined
 }
 
 /**
@@ -43,11 +54,15 @@ export function ExportPdfButton({
   pageFilters,
   ready,
   dirty,
+  onSave,
 }: Props) {
   const { t } = useTranslation()
   const perms = useQuery(myPermissionsQueryOptions)
+  const [asking, setAsking] = useState(false)
   const run = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (save: boolean) => {
+      // The server prints the saved document, so unsaved work has to be saved first.
+      if (save) await onSave?.()
       const blob = await exportDocumentPdf(
         documentId,
         reportId,
@@ -66,7 +81,7 @@ export function ExportPdfButton({
     },
   })
   if (perms.data?.includes('export.download') !== true) return null
-  return (
+  const trigger = (
     <Button
       variant="outline"
       className="min-h-11 min-w-11"
@@ -74,7 +89,8 @@ export function ExportPdfButton({
       aria-busy={run.isPending}
       title={dirty ? t('documents.print.unsaved') : t('documents.print.exportHint')}
       onClick={() => {
-        run.mutate()
+        if (dirty && onSave) setAsking(true)
+        else run.mutate(false)
       }}
     >
       {run.isPending ? (
@@ -84,5 +100,38 @@ export function ExportPdfButton({
       )}
       {run.isPending ? t('documents.print.exporting') : t('documents.print.export')}
     </Button>
+  )
+  return (
+    <>
+      {trigger}
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('documents.print.saveFirstTitle')}</DialogTitle>
+            <DialogDescription>{t('documents.print.saveFirst')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setAsking(false)
+              }}
+            >
+              {t('documents.print.cancel')}
+            </Button>
+            <Button
+              className="min-h-11"
+              onClick={() => {
+                setAsking(false)
+                run.mutate(true)
+              }}
+            >
+              {t('documents.print.saveAndExport')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

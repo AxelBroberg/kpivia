@@ -298,6 +298,16 @@ func printResult(results map[string]PrintResult, queryID, sectionID string) (Pri
 	return r, ok
 }
 
+// PrintEmpty reports that the report tab has no block to print, so that it
+// would come out as blank paper.
+func PrintEmpty(definition json.RawMessage, reportID string) (bool, error) {
+	p, err := readPrintPlan(definition, reportID)
+	if err != nil {
+		return false, err
+	}
+	return len(p.head)+len(p.body) == 0, nil
+}
+
 // PrintQueryRefs returns the runs of stored queries that printing the report
 // needs: the section's and those of the blocks that show data.
 func PrintQueryRefs(definition json.RawMessage, reportID string) ([]PrintQueryRef, error) {

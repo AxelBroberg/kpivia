@@ -24,6 +24,9 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 )
 
+var errEmptyPrint = clientError(http.StatusUnprocessableEntity,
+	"There is nothing to print: the saved document has no blocks here. Add a block and save.")
+
 // ExportDocument implements gen.StrictServerInterface. It loads the stored
 // document and its stored queries, runs them as the caller (so the caller's
 // row and column policies apply, ADR-0007) and prints the chosen report tab
@@ -56,6 +59,13 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	var pageGiven []pageFilterAnswer
 	for _, a := range deref(req.Body.PageFilters) {
 		pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
+	}
+	empty, err := content.PrintEmpty(item.Definition, req.Body.ReportId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if empty {
+		return nil, errEmptyPrint
 	}
 	pages, err := s.documentPages(ctx, item, req.Body.ReportId, given, pageGiven)
 	if err != nil {
@@ -150,11 +160,22 @@ func (s *Server) renderDocument(ctx context.Context, item content.Item) ([]byte,
 	}
 	var pages []layout.Page
 	for _, r := range d.Reports {
+		// An empty tab would be a blank page in the middle of the file.
+		empty, err := content.PrintEmpty(item.Definition, r.ID)
+		if err != nil {
+			return nil, contentError(err)
+		}
+		if empty {
+			continue
+		}
 		p, err := s.documentPages(ctx, item, r.ID, nil, nil)
 		if err != nil {
 			return nil, err
 		}
 		pages = append(pages, p...)
+	}
+	if len(pages) == 0 {
+		return nil, errEmptyPrint
 	}
 	return pdf.Render(pages, pdf.Meta{Title: item.Name})
 }
