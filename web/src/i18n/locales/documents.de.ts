@@ -630,8 +630,11 @@ export const documentsDe: PartialSectionResources<'documents'> = {
       'Ziehen Sie eine Dimension oder Kennzahl aus dem Datenbereich oder eine Tabelle oder ein Diagramm aus dem Menüband auf die Seite.',
   },
   canvas: {
-    dropHere: 'Dimensionen und Kennzahlen hier ablegen.',
-    dropMeasure: 'Eine Kennzahl hier ablegen.',
+    dropHere: 'Dimensionen und Kennzahlen hierher ziehen.',
+    dropCross: 'Dimensionen auf Zeilen oder Spalten und eine Kennzahl auf Werte ziehen.',
+    dropChart: 'Eine Dimension und eine Kennzahl hierher ziehen.',
+    dropMeasure: 'Eine Kennzahl hierher ziehen.',
+    noData: 'Noch keine Daten ausgewählt.',
   },
   slot: {
     fields: { vertical: 'Spalten', horizontal: 'Zeilen', form: 'Felder' },

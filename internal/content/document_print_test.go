@@ -512,3 +512,27 @@ func TestPrintThousandsSwitch(t *testing.T) {
 		}
 	}
 }
+
+func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
+	def := `{"schemaVersion":1,
+"queries":[{"id":"q1","name":"Sales","query":{"measures":["s.revenue"],"dimensions":[{"field":"s.product"}]}}],
+"reports":[{"id":"r1","name":"Draft","layout":"canvas","blocks":[
+ {"id":"t","type":"table","kind":"vertical","x":0,"y":0,"w":300,"h":100},
+ {"id":"c","type":"chart","kind":"column","x":0,"y":110,"w":300,"h":100},
+ {"id":"n","type":"cell","kind":"number","x":0,"y":220,"w":200,"h":30}
+]}]}`
+	_, pages := layoutPrint(t, def, printResults())
+	var text string
+	for _, p := range pages {
+		text += pageText(p)
+	}
+	for _, want := range []string{
+		"This table is empty: no data has been chosen for it.",
+		"This chart is empty: no data has been chosen for it.",
+		"This number is empty: no data has been chosen for it.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in %q", want, text)
+		}
+	}
+}

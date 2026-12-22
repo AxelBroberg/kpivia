@@ -52,7 +52,6 @@ import {
   addSection,
   assignedFields,
   assignObject,
-  autoAssign,
   bringToFront,
   documentTree,
   duplicateBlock,
@@ -469,16 +468,11 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       ? t('documents.merge.queryField', { label, query: queryName(ref.queryId) })
       : label
   }
-  const objectInfos = objects.map((o) => ({ name: o.name, kind: o.kind }))
-
-  /** A new block; with a query, it gets its first dimension and first measure. */
+  /** A new block starts empty; its placeholder says what to add. */
   const create = (spec: BlockSpec, at?: Point, inSection?: string) => {
     const r = addBlock(definition, activeReportId, spec, at, inSection)
     if (!r.id) return
-    const next = selectedQuery
-      ? autoAssign(r.definition, activeReportId, r.id, selectedQuery.id, objectInfos)
-      : r.definition
-    apply(next)
+    apply(r.definition)
     select(r.id)
   }
   const add = (spec: BlockSpec) => {

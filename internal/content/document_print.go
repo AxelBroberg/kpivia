@@ -644,6 +644,9 @@ func (pd *PrintDocument) blockBox(b printBlock) (width, left float64) {
 // print below it.
 func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[string]any) ([]map[string]any, []string) {
 	width, left := pd.blockBox(b)
+	if note := unfinishedNote(b); note != "" {
+		return nil, []string{note}
+	}
 	switch b.Type {
 	case "cell":
 		return pd.cellBands(b, res, left, width, b.blockFormat())
@@ -667,6 +670,27 @@ func (pd *PrintDocument) blockBands(b printBlock, res PrintResult, rows []map[st
 		}
 		return bands, notes
 	}
+}
+
+// unfinishedNote says what a block still lacks before it can show anything, so
+// that it does not print as unexplained blank space. It is empty for a block
+// with enough data, and for text cells.
+func unfinishedNote(b printBlock) string {
+	var what string
+	switch {
+	case b.Type == "table":
+		what = "table"
+	case b.Type == "chart":
+		what = "chart"
+	case b.Type == "cell" && b.Kind == "number" && b.Formula == "" && b.Text == "":
+		what = "number"
+	default:
+		return ""
+	}
+	if len(b.Assignment) == 0 {
+		return fmt.Sprintf("This %s is empty: no data has been chosen for it.", what)
+	}
+	return ""
 }
 
 func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width float64, bf blockFormat) ([]map[string]any, []string) {
