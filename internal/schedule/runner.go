@@ -36,6 +36,8 @@ type ReportRenderer interface {
 	RenderTable(ctx context.Context, item content.Item) (*Table, error)
 	// RenderDocument prints a document, all its report tabs, as a PDF.
 	RenderDocument(ctx context.Context, item content.Item) ([]byte, error)
+	// DocumentTable is the result behind one table or chart of a document.
+	DocumentTable(ctx context.Context, item content.Item, blockID string) (*Table, error)
 }
 
 // SQLRunner runs SQL questions through the query engine. The subject in ctx

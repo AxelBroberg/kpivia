@@ -190,7 +190,11 @@ export const schedulesNl: PartialSectionResources<'schedules'> = {
     addTitle: 'Nieuwe melding',
     editTitle: 'Melding bewerken',
     formDescription:
-      'Controleer een opgeslagen vraag volgens een planning en waarschuw de ontvangers wanneer aan een voorwaarde wordt voldaan.',
+      'Controleer volgens een planning een waarde en waarschuw de ontvangers als een voorwaarde geldt.',
+    block: 'Tabel of grafiek',
+    blockPlaceholder: 'Kies een tabel of grafiek',
+    noBlocks: 'Dit document heeft nog geen tabel of grafiek om te bewaken.',
+    columnPlaceholder: 'Kies een kolom',
     emptyTitle: 'Geen meldingen',
     emptyBody:
       'Maak een melding aan om te horen wanneer een getal een grens overschrijdt of verandert.',

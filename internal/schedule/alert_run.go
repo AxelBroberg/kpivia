@@ -16,6 +16,8 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/AxelBroberg/kpivia/internal/audit"
+	"github.com/AxelBroberg/kpivia/internal/authz"
+	"github.com/AxelBroberg/kpivia/internal/content"
 	"github.com/AxelBroberg/kpivia/internal/delivery"
 	"github.com/AxelBroberg/kpivia/internal/platform/jobs"
 	"github.com/AxelBroberg/kpivia/internal/platform/logging"
@@ -198,7 +200,7 @@ func (s *Service) evaluateRecipient(ctx context.Context, a queries.Alert, cond C
 		return false
 	}
 	sctx := s.deps.Directory.As(ctx, *subject)
-	tbl, status, _ := s.evaluate(sctx, a.TargetID, false)
+	tbl, status, _ := s.evaluateAlertTarget(sctx, a)
 	if status == "skipped" {
 		return false
 	}
@@ -237,7 +239,7 @@ func (s *Service) evaluateRecipient(ctx context.Context, a queries.Alert, cond C
 	failed := false
 	switch {
 	case n.Send:
-		msg := alertMessage(s.msgsForRecipient(ctx, r.UserID, r.Email), a, cond, out, from, s.link(a.TargetID))
+		msg := alertMessage(s.msgsForRecipient(ctx, r.UserID, r.Email), a, cond, out, from, s.linkFor(a.TargetKind, a.TargetID))
 		msg.ID = a.ID.String() + ":" + r.ID.String() + ":" + strconv.FormatInt(now.Unix(), 10)
 		if err := s.deps.Delivery.Deliver(ctx, target, msg); err != nil {
 			result, failed = "failed", true
@@ -315,4 +317,30 @@ func describe(l msgs, c Condition, o Outcome) string {
 		return fmt.Sprintf(l.cond.change, l.aggregate(c.Aggregate), c.Column, v, l.direction(c.Direction), strconv.FormatFloat(*c.Percent, 'f', -1, 64))
 	}
 	return l.cond.conditionMet
+}
+
+func (s *Service) evaluateAlertTarget(ctx context.Context, a queries.Alert) (*Table, string, string) {
+	if a.TargetKind != TargetDocument {
+		return s.evaluate(ctx, a.TargetID, false)
+	}
+	if s.deps.Reports == nil {
+		return nil, "skipped", reasonUnsupported
+	}
+	if err := s.deps.Checker.Require(ctx, authz.ContentRead); err != nil {
+		return nil, "skipped", reasonNoAccess
+	}
+	item, err := s.deps.Content.GetItem(ctx, content.KindDocument, a.TargetID)
+	if err != nil {
+		return nil, "skipped", reasonNoAccess
+	}
+	tbl, err := s.deps.Reports.DocumentTable(ctx, item, deref(a.TargetBlock))
+	switch {
+	case errors.Is(err, authz.ErrDenied):
+		return nil, "skipped", reasonNoAccess
+	case errors.Is(err, ErrUnsupported):
+		return nil, "skipped", reasonUnsupported
+	case err != nil:
+		return nil, "failed", reasonQueryFailed
+	}
+	return tbl, "", ""
 }

@@ -120,6 +120,10 @@ func (f *fakeReports) RenderDocument(ctx context.Context, it content.Item) ([]by
 	return f.RenderPDF(ctx, it)
 }
 
+func (f *fakeReports) DocumentTable(context.Context, content.Item, string) (*schedule.Table, error) {
+	return &schedule.Table{Columns: []query.Column{{Name: "orders.amount", Type: "float"}}, Data: [][]any{{10.0, 5.0}}, Rows: 2}, nil
+}
+
 func (f *fakeReports) RenderPDF(_ context.Context, it content.Item) ([]byte, error) {
 	f.mu.Lock()
 	f.items = append(f.items, it.ID)
@@ -710,6 +714,39 @@ func TestIntegrationScheduledDocument(t *testing.T) {
 	got := e.deliv.to(aliceEmail)
 	if len(got) != 1 || len(got[0].msg.Attachments) != 1 || got[0].msg.Attachments[0].ContentType != "application/pdf" ||
 		!strings.HasSuffix(got[0].msg.Link, "/documents/"+doc.ID.String()) {
+		t.Fatalf("delivery: %+v", got)
+	}
+}
+
+// An alert watches one table or chart of a document.
+func TestIntegrationDocumentAlert(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, options{})
+	aliceID, aliceEmail, alice := e.user(t, authz.RoleAnalyst)
+	col, err := e.content.CreateCollection(alice, content.CollectionInput{Name: "Docs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := json.RawMessage(`{"schemaVersion":1,"queries":[{"id":"q1","name":"Q","query":{"kind":"builder"}}],"reports":[{"id":"r1","name":"R","layout":"canvas","blocks":[{"id":"b1","type":"table","kind":"vertical","queryId":"q1","x":0,"y":0,"w":6,"h":4}]}]}`)
+	doc, err := e.content.CreateItem(alice, content.KindDocument, &col.ID, content.ItemInput{Name: "Sales", Definition: def})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := alertInput(doc, `{"kind":"threshold","column":"orders.amount","aggregate":"sum","op":"gt","value":12}`, userR(aliceID))
+	in.TargetKind, in.TargetBlock = schedule.TargetDocument, "nope"
+	if _, err := e.svc.CreateAlert(alice, in); !errors.Is(err, schedule.ErrInvalid) {
+		t.Fatalf("unknown block: %v", err)
+	}
+	in.TargetBlock = "b1"
+	a, err := e.svc.CreateAlert(alice, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.EvaluateAlert(t.Context(), a.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := e.deliv.to(aliceEmail)
+	if len(got) != 1 || !strings.HasSuffix(got[0].msg.Link, "/documents/"+doc.ID.String()) {
 		t.Fatalf("delivery: %+v", got)
 	}
 }

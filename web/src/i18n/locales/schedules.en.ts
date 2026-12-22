@@ -180,7 +180,11 @@ export const schedulesEn = {
     addTitle: 'New alert',
     editTitle: 'Edit alert',
     formDescription:
-      'Check a saved question on a schedule and notify the recipients when a condition holds.',
+      'Check a number on a schedule and notify the recipients when a condition holds.',
+    block: 'Table or chart',
+    blockPlaceholder: 'Choose a table or chart',
+    noBlocks: 'This document has no table or chart to watch yet.',
+    columnPlaceholder: 'Choose a column',
     emptyTitle: 'No alerts',
     emptyBody: 'Create an alert to be told when a number crosses a limit or changes.',
     saved: 'Saved alert {{name}}.',

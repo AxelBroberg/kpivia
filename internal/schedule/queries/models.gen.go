@@ -30,6 +30,7 @@ type Alert struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	Rule             []byte
+	TargetBlock      *string
 }
 
 type AlertEvent struct {

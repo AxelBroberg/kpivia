@@ -838,3 +838,22 @@ func printText(x, y, w, h float64, text string, size float64, align string, bold
 	}
 	return el
 }
+
+// BlockQuery says which report tab a block of a document is on, which section
+// of it (empty for none) and which stored query it shows.
+func BlockQuery(definition json.RawMessage, blockID string) (reportID, sectionID, queryID string, err error) {
+	var d struct {
+		Reports []printReport `json:"reports"`
+	}
+	if err := json.Unmarshal(definition, &d); err != nil {
+		return "", "", "", fmt.Errorf("%w: document definition: fields have the wrong types", ErrInvalid)
+	}
+	for _, r := range d.Reports {
+		for _, b := range r.Blocks {
+			if b.ID == blockID && b.QueryID != "" {
+				return r.ID, b.SectionID, b.QueryID, nil
+			}
+		}
+	}
+	return "", "", "", fmt.Errorf("%w: the document has no such table or chart", ErrNotFound)
+}

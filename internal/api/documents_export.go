@@ -112,28 +112,9 @@ func (s *Server) documentPages(ctx context.Context, item content.Item, reportID 
 		if stored == nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "A block refers to a query the document does not have.")
 		}
-		var tbl *schedule.Table
-		if _, combined := content.ParseCombination(stored.Query); combined {
-			// The same code as running it: each operand as the caller, then the set operation.
-			run := s.storedOperandRunner(ctx, item, given, page, nil, query.CacheUse, content.MaxPrintRows, uuid.Nil)
-			part, err := combineStored(item.Definition, *stored, run, content.MaxPrintRows, 1)
-			if err != nil {
-				return nil, err
-			}
-			tbl = part.table()
-		} else {
-			r, err := s.storedQueryRequest(ctx, item, *stored, given, page, nil)
-			if err != nil {
-				return nil, err
-			}
-			r.MaxRows = content.MaxPrintRows
-			x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
-			if err != nil {
-				return nil, queryError(err)
-			}
-			if tbl, err = schedule.CollectTable(ctx, x); err != nil {
-				return nil, queryError(err)
-			}
+		tbl, err := s.runStoredQuery(ctx, item, *stored, given, page)
+		if err != nil {
+			return nil, printError(err)
 		}
 		if tbl.Truncated {
 			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("A query of the document has more than %d rows; narrow it before printing.", content.MaxPrintRows))
@@ -176,6 +157,76 @@ func (s *Server) renderDocument(ctx context.Context, item content.Item) ([]byte,
 		pages = append(pages, p...)
 	}
 	return pdf.Render(pages, pdf.Meta{Title: item.Name})
+}
+
+// queryRunError marks an error of executing a query, which the API reports
+// differently from an error of building the request.
+type queryRunError struct{ err error }
+
+func (e queryRunError) Error() string { return e.err.Error() }
+func (e queryRunError) Unwrap() error { return e.err }
+
+func printError(err error) error {
+	var run queryRunError
+	if errors.As(err, &run) {
+		return queryError(run.err)
+	}
+	return err
+}
+
+// runStoredQuery runs one stored query of a document as the caller.
+func (s *Server) runStoredQuery(ctx context.Context, item content.Item, stored storedDocQuery,
+	given []promptAnswer, page []pageCondition,
+) (*schedule.Table, error) {
+	if _, combined := content.ParseCombination(stored.Query); combined {
+		// The same code as running it: each operand as the caller, then the set operation.
+		run := s.storedOperandRunner(ctx, item, given, page, nil, query.CacheUse, content.MaxPrintRows, uuid.Nil)
+		part, err := combineStored(item.Definition, stored, run, content.MaxPrintRows, 1)
+		if err != nil {
+			return nil, err
+		}
+		return part.table(), nil
+	}
+	r, err := s.storedQueryRequest(ctx, item, stored, given, page, nil)
+	if err != nil {
+		return nil, err
+	}
+	r.MaxRows = content.MaxPrintRows
+	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
+	if err != nil {
+		return nil, queryRunError{err}
+	}
+	tbl, err := schedule.CollectTable(ctx, x)
+	if err != nil {
+		return nil, queryRunError{err}
+	}
+	return tbl, nil
+}
+
+// blockTable is the result behind one table or chart of a document, with the
+// default prompt answers and page filters, as the caller. An alert watches it.
+func (s *Server) blockTable(ctx context.Context, item content.Item, blockID string) (*schedule.Table, error) {
+	reportID, sectionID, queryID, err := content.BlockQuery(item.Definition, blockID)
+	if err != nil {
+		return nil, schedule.ErrUnsupported
+	}
+	stored := findStoredQuery(item.Definition, queryID)
+	if stored == nil || s.deps.Queries == nil {
+		return nil, schedule.ErrUnsupported
+	}
+	page, err := resolvePageFilters(item.Definition, reportID, sectionID, nil)
+	if err != nil {
+		return nil, err
+	}
+	tbl, err := s.runStoredQuery(ctx, item, *stored, nil, page)
+	if err != nil {
+		return nil, err
+	}
+	// A total over a cut-off result would be wrong.
+	if tbl.Truncated {
+		return nil, schedule.ErrUnsupported
+	}
+	return tbl, nil
 }
 
 func printRows(rows []map[string]any) []layout.Row {

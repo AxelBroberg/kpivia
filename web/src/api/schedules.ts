@@ -144,7 +144,9 @@ export function followToInput(f: Follow): FollowInput {
 export function alertToInput(a: Alert): AlertInput {
   return {
     name: a.name,
+    targetKind: a.targetKind,
     targetId: a.targetId,
+    ...(a.targetBlock ? { targetBlock: a.targetBlock } : {}),
     condition: a.condition,
     ...(a.rule ? { rule: a.rule } : { cron: a.cron }),
     timezone: a.timezone,

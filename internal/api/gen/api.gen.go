@@ -112,12 +112,15 @@ func (e AlertState) Valid() bool {
 
 // Defines values for AlertTargetKind.
 const (
+	AlertTargetKindDocument AlertTargetKind = "document"
 	AlertTargetKindQuestion AlertTargetKind = "question"
 )
 
 // Valid indicates whether the value is a known member of the AlertTargetKind enum.
 func (e AlertTargetKind) Valid() bool {
 	switch e {
+	case AlertTargetKindDocument:
+		return true
 	case AlertTargetKindQuestion:
 		return true
 	default:
@@ -290,6 +293,24 @@ func (e AlertEventNotice) Valid() bool {
 	case AlertEventNoticeSent:
 		return true
 	case AlertEventNoticeSuppressed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlertInputTargetKind.
+const (
+	AlertInputTargetKindDocument AlertInputTargetKind = "document"
+	AlertInputTargetKindQuestion AlertInputTargetKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the AlertInputTargetKind enum.
+func (e AlertInputTargetKind) Valid() bool {
+	switch e {
+	case AlertInputTargetKindDocument:
+		return true
+	case AlertInputTargetKindQuestion:
 		return true
 	default:
 		return false
@@ -4257,11 +4278,14 @@ type Alert struct {
 	SnoozedUntil *time.Time    `json:"snoozedUntil"`
 
 	// State Your own state; empty before the first evaluation or when you are not a recipient.
-	State      AlertState         `json:"state"`
-	TargetId   openapi_types.UUID `json:"targetId"`
-	TargetKind AlertTargetKind    `json:"targetKind"`
-	Timezone   string             `json:"timezone"`
-	UpdatedAt  time.Time          `json:"updatedAt"`
+	State AlertState `json:"state"`
+
+	// TargetBlock For a document, the id of the table or chart.
+	TargetBlock *string            `json:"targetBlock,omitempty"`
+	TargetId    openapi_types.UUID `json:"targetId"`
+	TargetKind  AlertTargetKind    `json:"targetKind"`
+	Timezone    string             `json:"timezone"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
 }
 
 // AlertState Your own state; empty before the first evaluation or when you are not a recipient.
@@ -4364,12 +4388,21 @@ type AlertInput struct {
 	// SendAsOwner Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
 	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
 
-	// TargetId The saved question. Ignored on update.
+	// TargetBlock For a document, the id of the table or chart. Ignored on update.
+	TargetBlock *string `json:"targetBlock,omitempty"`
+
+	// TargetId The saved question or document. Ignored on update.
 	TargetId openapi_types.UUID `json:"targetId"`
+
+	// TargetKind What is watched. Ignored on update.
+	TargetKind *AlertInputTargetKind `json:"targetKind,omitempty"`
 
 	// Timezone Example: Europe/Stockholm
 	Timezone string `json:"timezone"`
 }
+
+// AlertInputTargetKind What is watched. Ignored on update.
+type AlertInputTargetKind string
 
 // Analysis defines model for Analysis.
 type Analysis struct {

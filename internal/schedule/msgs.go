@@ -43,7 +43,7 @@ var allMsgs = map[string]msgs{
 		reportRan: "The report \"%s\" ran.", attachedAs: " It is attached as a %s.", tooLarge: " The file is too large to attach; open the report in Kpivia.",
 		rows: "%d rows.", truncated: " The result was truncated at the row limit.", fileFailed: " The file could not be created.", fileTooLarge: " The file is too large to attach; open the report in Kpivia.",
 		fileCSV: "CSV file", fileXLSX: "Excel file", filePDF: "PDF",
-		alertFiring: "Alert firing: %s", alertFiringText: "%s is firing: %s.", alertNoData: "Alert has no data: %s", alertNoDataText: "%s: the question returned no data to evaluate.",
+		alertFiring: "Alert firing: %s", alertFiringText: "%s is firing: %s.", alertNoData: "Alert has no data: %s", alertNoDataText: "%s: there is no data to evaluate.",
 		alertOK: "Alert recovered: %s", alertOKText: "%s is back to normal (was %s).", alertValue: " Value: %s.",
 	},
 	"sv": {
@@ -51,7 +51,7 @@ var allMsgs = map[string]msgs{
 		reportRan: "Rapporten \"%s\" har körts.", attachedAs: " Den bifogas som %s.", tooLarge: " Filen är för stor för att bifogas; öppna rapporten i Kpivia.",
 		rows: "%d rader.", truncated: " Resultatet kortades vid radgränsen.", fileFailed: " Filen kunde inte skapas.", fileTooLarge: " Filen är för stor för att bifogas; öppna rapporten i Kpivia.",
 		fileCSV: "CSV-fil", fileXLSX: "Excel-fil", filePDF: "PDF",
-		alertFiring: "Larm utlöst: %s", alertFiringText: "%s har utlösts: %s.", alertNoData: "Larmet saknar data: %s", alertNoDataText: "%s: frågan gav ingen data att utvärdera.",
+		alertFiring: "Larm utlöst: %s", alertFiringText: "%s har utlösts: %s.", alertNoData: "Larmet saknar data: %s", alertNoDataText: "%s: det finns inga data att utvärdera.",
 		alertOK: "Larm normaliserat: %s", alertOKText: "%s är tillbaka till det normala (var %s).", alertValue: " Värde: %s.",
 	},
 	"de": {
@@ -59,7 +59,7 @@ var allMsgs = map[string]msgs{
 		reportRan: "Der Bericht \"%s\" wurde ausgeführt.", attachedAs: " Er ist als %s angehängt.", tooLarge: " Die Datei ist zu groß für den Anhang; öffnen Sie den Bericht in Kpivia.",
 		rows: "%d Zeilen.", truncated: " Das Ergebnis wurde am Zeilenlimit abgeschnitten.", fileFailed: " Die Datei konnte nicht erstellt werden.", fileTooLarge: " Die Datei ist zu groß für den Anhang; öffnen Sie den Bericht in Kpivia.",
 		fileCSV: "CSV-Datei", fileXLSX: "Excel-Datei", filePDF: "PDF",
-		alertFiring: "Warnung ausgelöst: %s", alertFiringText: "%s wurde ausgelöst: %s.", alertNoData: "Warnung ohne Daten: %s", alertNoDataText: "%s: Die Abfrage lieferte keine Daten zur Auswertung.",
+		alertFiring: "Warnung ausgelöst: %s", alertFiringText: "%s wurde ausgelöst: %s.", alertNoData: "Warnung ohne Daten: %s", alertNoDataText: "%s: Es gibt keine Daten zur Auswertung.",
 		alertOK: "Warnung behoben: %s", alertOKText: "%s ist wieder normal (war %s).", alertValue: " Wert: %s.",
 	},
 	"fr": {
@@ -67,7 +67,7 @@ var allMsgs = map[string]msgs{
 		reportRan: "Le rapport « %s » s’est exécuté.", attachedAs: " Il est joint au format %s.", tooLarge: " Le fichier est trop volumineux pour être joint ; ouvrez le rapport dans Kpivia.",
 		rows: "%d lignes.", truncated: " Le résultat a été tronqué à la limite de lignes.", fileFailed: " Le fichier n’a pas pu être créé.", fileTooLarge: " Le fichier est trop volumineux pour être joint ; ouvrez le rapport dans Kpivia.",
 		fileCSV: "fichier CSV", fileXLSX: "fichier Excel", filePDF: "PDF",
-		alertFiring: "Alerte déclenchée : %s", alertFiringText: "%s est déclenchée : %s.", alertNoData: "Alerte sans données : %s", alertNoDataText: "%s : la question n’a renvoyé aucune donnée à évaluer.",
+		alertFiring: "Alerte déclenchée : %s", alertFiringText: "%s est déclenchée : %s.", alertNoData: "Alerte sans données : %s", alertNoDataText: "%s : il n’y a aucune donnée à évaluer.",
 		alertOK: "Alerte résolue : %s", alertOKText: "%s est revenue à la normale (état précédent : %s).", alertValue: " Valeur : %s.",
 	},
 	"nl": {
@@ -75,7 +75,7 @@ var allMsgs = map[string]msgs{
 		reportRan: "Het rapport \"%s\" is uitgevoerd.", attachedAs: " Het is bijgevoegd als %s.", tooLarge: " Het bestand is te groot om bij te voegen; open het rapport in Kpivia.",
 		rows: "%d rijen.", truncated: " Het resultaat is afgekapt bij de rijlimiet.", fileFailed: " Het bestand kon niet worden gemaakt.", fileTooLarge: " Het bestand is te groot om bij te voegen; open het rapport in Kpivia.",
 		fileCSV: "CSV-bestand", fileXLSX: "Excel-bestand", filePDF: "PDF",
-		alertFiring: "Waarschuwing actief: %s", alertFiringText: "%s is actief: %s.", alertNoData: "Waarschuwing zonder gegevens: %s", alertNoDataText: "%s: de vraag leverde geen gegevens op om te beoordelen.",
+		alertFiring: "Waarschuwing actief: %s", alertFiringText: "%s is actief: %s.", alertNoData: "Waarschuwing zonder gegevens: %s", alertNoDataText: "%s: er zijn geen gegevens om te beoordelen.",
 		alertOK: "Waarschuwing hersteld: %s", alertOKText: "%s is weer normaal (was %s).", alertValue: " Waarde: %s.",
 	},
 }
