@@ -9,7 +9,9 @@
 
 import type { SemanticQuery } from '@/lib/query-builder'
 
-import { cleanFormat, type BlockFormat } from './block-format'
+import type { TableSizes } from '@/components/ui/table-sizes'
+
+import { cleanFormat, formatOf, type BlockFormat } from './block-format'
 import { moveItem, type Point } from './dnd'
 import { withoutFiltersOn } from './filter-query'
 import {
@@ -461,6 +463,26 @@ export function setBlockFormat(
     if (JSON.stringify(next) === JSON.stringify(b.format)) return b
     const rest = omit(b, ['format'])
     return next ? { ...rest, format: next } : rest
+  })
+}
+
+/** Keeps the column widths and row heights of a table block, beside its other formatting. */
+export function setTableSizes(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  sizes: TableSizes,
+): DocumentDefinition {
+  const format = formatOf(findBlock(d, reportId, blockId))
+  const columnStyle = { ...format.columnStyle }
+  for (const [key, width] of Object.entries(sizes.widths)) {
+    columnStyle[key] = { ...columnStyle[key], width }
+  }
+  return setBlockFormat(d, reportId, blockId, {
+    ...format,
+    columnStyle,
+    rowHeight: sizes.rowHeight,
+    headerHeight: sizes.headerHeight,
   })
 }
 

@@ -81,6 +81,7 @@ import {
   renameReport,
   sendToBack,
   setBlockFormat,
+  setTableSizes,
   setFormula,
   setText,
   snap,
@@ -1353,6 +1354,9 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         onDropObject={dropObject}
                         onSortField={(id, field, dir) => {
                           apply(setBlockSort(definition, activeReportId, id, field, dir))
+                        }}
+                        onResizeTable={(id, sizes) => {
+                          apply(setTableSizes(definition, activeReportId, id, sizes))
                         }}
                         onDropSection={dropSection}
                         onSetSectionDimension={setDimension}

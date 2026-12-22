@@ -154,6 +154,9 @@ export interface VizSettings {
   striped?: boolean
   density?: 'compact' | 'comfortable'
   totalsRow?: boolean
+  /** Table: the height in pixels of each data row and of the header row. */
+  rowHeight?: number
+  headerHeight?: number
   /** Cross table: lines between cells, totals and per-zone formatting. */
   crossStyle?: CrossStyle
 

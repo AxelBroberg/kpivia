@@ -25,6 +25,7 @@ const (
 	maxFormatAffix        = 16
 	maxFormatPattern      = 100
 	maxColumnWidth        = 2000
+	maxRowHeight          = 400
 )
 
 var (
@@ -109,6 +110,8 @@ type blockFormat struct {
 	Striped        *bool                         `json:"striped"`
 	Density        string                        `json:"density"`
 	TotalsRow      bool                          `json:"totalsRow"`
+	RowHeight      *int                          `json:"rowHeight"`
+	HeaderHeight   *int                          `json:"headerHeight"`
 	CrossStyle     *blockCrossStyle              `json:"crossStyle"`
 	Conditional    []blockRule                   `json:"conditional"`
 	SeriesColors   map[string]string             `json:"seriesColors"`
@@ -184,6 +187,11 @@ func validateBlockFormat(raw json.RawMessage) error {
 		}
 		if c.Width != nil && (*c.Width < 1 || *c.Width > maxColumnWidth) {
 			return fmt.Errorf("column style of %q: width is between 1 and %d", k, maxColumnWidth)
+		}
+	}
+	for _, h := range []*int{f.RowHeight, f.HeaderHeight} {
+		if h != nil && (*h < 1 || *h > maxRowHeight) {
+			return fmt.Errorf("row heights are between 1 and %d", maxRowHeight)
 		}
 	}
 	if f.Density != "" && f.Density != "compact" && f.Density != "comfortable" {

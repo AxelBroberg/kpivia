@@ -753,16 +753,17 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 	if len(cols) == 0 {
 		return nil, notes
 	}
-	cw := width / float64(len(cols))
+	lefts, widths := columnBoxes(cols, left, width, bf)
+	rowH, headH := printHeight(bf.RowHeight, printRowH), printHeight(bf.HeaderHeight, printHeadH)
 	size := 9.0
 	if len(cols) > 8 {
 		size = 7
 	}
 	var head, detail []any
 	for i, c := range cols {
-		x := left + float64(i)*cw
+		x, cw := lefts[i], widths[i]
 		align := "left"
-		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": printRowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
+		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": rowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
 		if numericType(c.Type) {
 			align = "right"
 			pattern := modelPattern(c.Format)
@@ -790,15 +791,58 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		if label == "" {
 			label = c.Name
 		}
-		h := printText(x, 0, cw, printHeadH, label, size, align, true, "", "#f1f5f9")
+		h := printText(x, 0, cw, headH, label, size, align, true, "", "#f1f5f9")
 		h["border"], h["borderColour"] = "b", "#94a3b8"
 		head = append(head, h)
 	}
-	bands := []map[string]any{{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head}}
+	bands := []map[string]any{{"id": "titles", "type": "reportHeader", "height": headH, "elements": head}}
 	if len(rows) > 0 {
-		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": printRowH, "elements": detail})
+		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": rowH, "elements": detail})
 	}
 	return bands, notes
+}
+
+// defaultColumnPx is the width of a column that has none when others have one,
+// as in the browser.
+const defaultColumnPx = 120
+
+// columnBoxes places the columns of a table across the block. They share its
+// width evenly unless a column has been resized: then the columns keep their
+// widths, scaled down when together they are wider than the block.
+func columnBoxes(cols []PrintColumn, left, width float64, bf blockFormat) (lefts, widths []float64) {
+	resized := false
+	total := 0.0
+	widths = make([]float64, len(cols))
+	for i, c := range cols {
+		px := float64(defaultColumnPx)
+		if w := bf.ColumnStyle[c.Name].Width; w != nil && *w > 0 {
+			px, resized = float64(*w), true
+		}
+		widths[i] = px * pxToMM
+		total += widths[i]
+	}
+	lefts = make([]float64, len(cols))
+	x := left
+	for i := range widths {
+		switch {
+		case !resized:
+			widths[i] = width / float64(len(cols))
+		case total > width:
+			widths[i] *= width / total
+		}
+		lefts[i] = x
+		x += widths[i]
+	}
+	return lefts, widths
+}
+
+// printHeight is the height in mm of a table row: the one it was resized to,
+// no lower than the text needs.
+func printHeight(px *int, fallback float64) float64 {
+	if px == nil {
+		return fallback
+	}
+	return max(float64(*px)*pxToMM, 4.5)
 }
 
 // modelPattern turns the format a semantic model gives a field into a number

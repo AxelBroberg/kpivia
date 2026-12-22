@@ -22,6 +22,8 @@ const KEYS = [
   'striped',
   'density',
   'totalsRow',
+  'rowHeight',
+  'headerHeight',
   'crossStyle',
   'conditional',
   'seriesColors',

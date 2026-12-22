@@ -5745,7 +5745,7 @@ type DocumentDefinition struct {
 		Blocks []struct {
 			Assignment *map[string]any `json:"assignment,omitempty"`
 
-			// Format The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours.
+			// Format The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle (the width of a column is in pixels), striped, density, totalsRow, rowHeight and headerHeight (table rows, pixels), crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours.
 			Format  *map[string]any `json:"format,omitempty"`
 			Formula *string         `json:"formula,omitempty"`
 			H       float32         `json:"h"`

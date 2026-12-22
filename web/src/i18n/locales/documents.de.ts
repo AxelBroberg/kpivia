@@ -472,6 +472,9 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     needCross: 'Fügen Sie Zeilen oder Spalten und eine Kennzahl hinzu.',
     total: 'Summe',
     noRecord: 'Kein Datensatz.',
+    resizeColumn: 'Breite der Spalte {{name}}',
+    resizeRows: 'Höhe der Zeilen',
+    resizeHeader: 'Höhe der Kopfzeile',
   },
   objects: {
     title: 'Datenobjekte',
