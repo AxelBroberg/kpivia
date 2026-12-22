@@ -41,6 +41,7 @@ import {
   filterToValue,
   rankGroups,
   shapeResult,
+  splitFields,
   sortOf,
   type SortDir,
   type SortSpec,
@@ -159,12 +160,12 @@ export function BlockData({
       result:
         block.type === 'cell'
           ? calc.result
-          : shapeResult(calc.result, block, rankedBy(block, calc.result)),
+          : shapeRanked(block, calc.result, t('documents.sort.others')),
       errors: calc.errors,
       aggregates: calc.aggregates,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.data, sectionValue, block, keys, joined, variables])
+  }, [results.data, sectionValue, block, keys, joined, variables, t])
   if (waiting) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
@@ -193,6 +194,12 @@ export function BlockData({
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
   const locale = i18n.language
   const format = formatOf(block)
+  const pick =
+    onDrillPick && block.ranking?.others
+      ? (value: DrillValue, label: string) => {
+          if (value !== t('documents.sort.others')) onDrillPick(value, label)
+        }
+      : onDrillPick
   const content = (): React.ReactNode => {
     if (block.type === 'cell') {
       return (
@@ -216,7 +223,7 @@ export function BlockData({
             locale={locale}
             format={format}
             drillField={drillField}
-            onDrillPick={onDrillPick}
+            onDrillPick={pick}
             drillPending={drillPending}
           />
         )
@@ -237,7 +244,7 @@ export function BlockData({
           onSort={onSort}
           aggregates={aggregates}
           drillField={drillField}
-          onDrillPick={onDrillPick}
+          onDrillPick={pick}
           drillPending={drillPending}
         />
       )
@@ -268,10 +275,10 @@ export function BlockData({
         tableToggle={false}
         className="h-full overflow-auto p-1"
         onMarkClick={
-          onDrillPick && drillField && known(slots.category).includes(drillField)
+          pick && drillField && known(slots.category).includes(drillField)
             ? (mark) => {
                 const v = markValue(data, drillField, mark, locale)
-                if (v !== undefined) onDrillPick(v.value, v.label)
+                if (v !== undefined) pick(v.value, v.label)
               }
             : undefined
         }
@@ -341,14 +348,12 @@ export function BlockData({
   )
 }
 
-/** The columns whose values make one group of the block's ranking. */
-function rankedBy(block: DocumentBlock, result: QueryResult) {
+/** The block's rows, ranked and sorted, with Others when the ranking gathers it. */
+function shapeRanked(block: DocumentBlock, result: QueryResult, label: string) {
   const classify = classifyIn(result)
-  return rankGroups(
-    block,
-    readSlots(block, classify),
-    (f) => classify(block.queryId ?? '', f) === 'measure',
-  )
+  const slots = readSlots(block, classify)
+  const groups = rankGroups(block, slots, (f) => classify(block.queryId ?? '', f) === 'measure')
+  return shapeResult(result, block, groups, { label, split: splitFields(block, slots, groups) })
 }
 
 /**

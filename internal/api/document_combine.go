@@ -141,7 +141,7 @@ func (s *Server) storedOperandRunner(ctx context.Context, item content.Item, giv
 // combinedResult writes a combined query's result as a QueryResult.
 type combinedResult struct {
 	part *storedPart
-	meta map[string][2]string
+	meta map[string]fieldMeta
 }
 
 func (c combinedResult) VisitRunDocumentQueryResponse(w http.ResponseWriter) error {
@@ -151,11 +151,9 @@ func (c combinedResult) VisitRunDocumentQueryResponse(w http.ResponseWriter) err
 	for i, col := range p.columns {
 		cols[i] = resultColumn{Name: col.Name, Type: col.Type, Timezone: col.Timezone}
 		if m, ok := c.meta[col.Name]; ok {
-			cols[i].Label = m[0]
-			if m[1] != "" {
-				cols[i].Semantic = &struct {
-					Format string `json:"format"`
-				}{Format: m[1]}
+			cols[i].Label = m.label
+			if m.format != "" || m.combine != "" {
+				cols[i].Semantic = &columnSemantic{Format: m.format, Combine: m.combine}
 			}
 		}
 	}

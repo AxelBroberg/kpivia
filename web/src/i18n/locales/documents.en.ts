@@ -657,6 +657,12 @@ export const documentsEn = {
     rankByRows: 'Individual rows',
     rankNGroups: 'Values to keep',
     rankRowsHint: 'Totals count only the rows kept.',
+    others: 'Others',
+    rankAtLeast: 'At least a value',
+    rankMin: 'Smallest to keep',
+    rankOthers: 'Group the rest as Others',
+    rankOthersHint:
+      'Averages, distinct counts and calculated values from a model are left empty in Others. Values from an SQL query are added up.',
     rankMeasure: 'By measure',
     rankNeedMeasure: 'Add a measure to rank by.',
     needBlock: 'Select a table or chart to sort it.',

@@ -107,7 +107,7 @@ func (s *Server) RunDashboardCard(ctx context.Context, req gen.RunDashboardCardR
 		body = &gen.RunDashboardCardRequest{}
 	}
 	var r query.Request
-	var meta map[string][2]string
+	var meta map[string]fieldMeta
 	switch def.Kind {
 	case gen.QuestionDefinitionKind(content.QuestionSQL):
 		if s.deps.Queries == nil {
