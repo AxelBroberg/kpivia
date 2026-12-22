@@ -139,6 +139,41 @@ export function shapeResult(
   return applySorts(applyRanking(result, shape.ranking, groups), shape.sorts)
 }
 
+/**
+ * The order of a cross table's rows, as indexes into its row keys. With two or
+ * more row dimensions the rows are grouped by them: the block's sorts on row
+ * dimensions come first, then the other row dimensions ascending, left to
+ * right. A ranking or a sort on anything else (a measure, say) already sets the
+ * order, so the rows are then kept as they came.
+ */
+export function crossRowOrder(
+  rowKeys: readonly Cell[][],
+  rows: readonly string[],
+  columns: readonly string[],
+  shape: { sorts?: readonly SortSpec[] | undefined; ranking?: Ranking | undefined },
+): number[] {
+  const order = rowKeys.map((_, i) => i)
+  const sorts = shape.sorts ?? []
+  const other = sorts.some((s) => !rows.includes(s.field) && !columns.includes(s.field))
+  if (rows.length < 2 || shape.ranking || other) return order
+  const keys = [
+    ...sorts.filter((s) => rows.includes(s.field)),
+    ...rows
+      .filter((r) => !sorts.some((s) => s.field === r))
+      .map((field) => ({ field, dir: 'asc' as const })),
+  ].map((s) => ({ i: rows.indexOf(s.field), desc: s.dir === 'desc' }))
+  return order.sort((a, b) => {
+    for (const { i, desc } of keys) {
+      const x = rowKeys[a]?.[i] ?? null
+      const y = rowKeys[b]?.[i] ?? null
+      const cmp = compareCells(x, y, false)
+      // Missing values stay last in both directions.
+      if (cmp !== 0) return desc && x !== null && y !== null ? -cmp : cmp
+    }
+    return a - b
+  })
+}
+
 /** Sets or changes the direction of a field's sort, keeping its place; a new sort goes last. */
 export function setSortDir(sorts: readonly SortSpec[] | undefined, field: string, dir: SortDir) {
   const list = sorts ?? []

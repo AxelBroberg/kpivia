@@ -77,55 +77,60 @@ export function SortRankPanel({
                   className="flex flex-wrap items-center gap-1 rounded-md border bg-card pl-2"
                 >
                   <span className="w-4 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                  <span className="min-w-16 flex-1 truncate text-sm">{label}</span>
-                  <NativeSelect
-                    className="h-11 w-36 shrink-0"
-                    aria-label={t('documents.sort.direction', { name: label })}
-                    value={s.dir}
-                    disabled={readOnly}
-                    onChange={(e) => {
-                      setDir(s.field, e.target.value === 'desc' ? 'desc' : 'asc')
-                    }}
-                  >
-                    <option value="asc">{t('documents.sort.asc')}</option>
-                    <option value="desc">{t('documents.sort.desc')}</option>
-                  </NativeSelect>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly || i === 0}
-                    aria-label={t('documents.sort.up', { name: label })}
-                    onClick={() => {
-                      onSorts(moveSort(sorts, i, i - 1))
-                    }}
-                  >
-                    <ArrowUp aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly || i === sorts.length - 1}
-                    aria-label={t('documents.sort.down', { name: label })}
-                    onClick={() => {
-                      onSorts(moveSort(sorts, i, i + 1))
-                    }}
-                  >
-                    <ArrowDown aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly}
-                    aria-label={t('documents.sort.remove', { name: label })}
-                    onClick={() => {
-                      onSorts(sorts.filter((x) => x.field !== s.field))
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
+                  <span className="min-w-0 flex-1 basis-16 truncate text-sm" title={label}>
+                    {label}
+                  </span>
+                  {/* The controls wrap together when the panel is narrow. */}
+                  <div className="ml-auto flex items-center">
+                    <NativeSelect
+                      className="h-11 w-32 shrink-0 pr-0 pl-2"
+                      aria-label={t('documents.sort.direction', { name: label })}
+                      value={s.dir}
+                      disabled={readOnly}
+                      onChange={(e) => {
+                        setDir(s.field, e.target.value === 'desc' ? 'desc' : 'asc')
+                      }}
+                    >
+                      <option value="asc">{t('documents.sort.asc')}</option>
+                      <option value="desc">{t('documents.sort.desc')}</option>
+                    </NativeSelect>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly || i === 0}
+                      aria-label={t('documents.sort.up', { name: label })}
+                      onClick={() => {
+                        onSorts(moveSort(sorts, i, i - 1))
+                      }}
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly || i === sorts.length - 1}
+                      aria-label={t('documents.sort.down', { name: label })}
+                      onClick={() => {
+                        onSorts(moveSort(sorts, i, i + 1))
+                      }}
+                    >
+                      <ArrowDown aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly}
+                      aria-label={t('documents.sort.remove', { name: label })}
+                      onClick={() => {
+                        onSorts(sorts.filter((x) => x.field !== s.field))
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
                 </li>
               )
             })}

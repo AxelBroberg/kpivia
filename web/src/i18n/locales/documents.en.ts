@@ -53,6 +53,7 @@ export const documentsEn = {
     editQueries: 'Edit queries…',
     refresh: 'Refresh document',
     openObjects: 'Data objects',
+    resizePanel: 'Resize {{name}}',
     hideProperties: 'Hide properties',
     showProperties: 'Show properties',
     hideObjects: 'Hide data objects',

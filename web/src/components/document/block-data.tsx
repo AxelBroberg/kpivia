@@ -45,6 +45,7 @@ import {
 } from './merge'
 import { classifyIn } from './objects'
 import {
+  crossRowOrder,
   filterToValue,
   rankGroups,
   shapeResult,
@@ -229,6 +230,7 @@ export function BlockData({
             drillField={drillField}
             onDrillPick={onDrillPick}
             drillPending={drillPending}
+            shape={block}
           />
         )
       }
@@ -324,10 +326,12 @@ export function BlockData({
       <Download aria-hidden="true" />
     </Button>
   )
+  // A table keeps clear of the button, which would otherwise cover its last column.
+  const beside = cn(exportButton && block.type === 'table' && 'pr-12')
   if (errors.size === 0) {
     return (
       <>
-        {content()}
+        <div className={cn('h-full', beside)}>{content()}</div>
         {exportButton}
       </>
     )
@@ -347,7 +351,7 @@ export function BlockData({
           </li>
         ))}
       </ul>
-      <div className="min-h-0 flex-1">{content()}</div>
+      <div className={cn('min-h-0 flex-1', beside)}>{content()}</div>
       {exportButton}
     </div>
   )
@@ -464,8 +468,10 @@ function CrossTable({
   onDrillPick,
   drillPending,
   onResize,
+  shape,
 }: {
   onResize?: ((sizes: TableSizes) => void) | undefined
+  shape: Parameters<typeof crossRowOrder>[3]
   result: QueryResult
   rows: string[]
   columns: string[]
@@ -531,11 +537,17 @@ function CrossTable({
   const total = zoneStyle(cs, 'total', 'right')
   const sep = layout.separators ? 'border-b' : ''
   const lines = (last: boolean) => borderClasses(layout, last)
-  const shown = table.rowKeys.slice(0, MAX_ROWS)
+  const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
+  // One label column per row dimension; a table without row dimensions keeps one empty column.
+  const rowDims = rows.length > 0 ? rows : ['']
   const colNames = table.colKeys.map((k) =>
     columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure)),
   )
-  const keys = [LABEL_KEY, ...colNames.map(crossKey), ...(layout.rowTotals ? [TOTAL_KEY] : [])]
+  const keys = [
+    ...rowDims.map(rowColumnKey),
+    ...colNames.map(crossKey),
+    ...(layout.rowTotals ? [TOTAL_KEY] : []),
+  ]
   const sized = tableLayout(sizing.sizes, keys)
   const { rowHeight, headerHeight } = sizing.sizes
   const headSize = headerHeight ? { height: headerHeight, paddingBlock: 0 } : undefined
@@ -554,7 +566,6 @@ function CrossTable({
       label={t('documents.blockData.resizeHeader')}
     />
   )
-  const rowsName = rows.map((r) => columnLabel(getColumn(result, r))).join(' / ')
   return (
     <div className="h-full overflow-auto p-1">
       <table
@@ -565,17 +576,23 @@ function CrossTable({
         {sized.colgroup}
         <thead>
           <tr>
-            <th
-              scope="col"
-              data-col={LABEL_KEY}
-              aria-label={rowsName}
-              className={cn(sep, 'relative px-2 py-1 font-semibold', headLeft.className)}
-              style={{ ...headLeft.css, ...headSize }}
-            >
-              {rowsName}
-              {headerGrip}
-              {widthGrip(LABEL_KEY, rowsName)}
-            </th>
+            {rowDims.map((d, i) => {
+              const name = d ? columnLabel(getColumn(result, d)) : ''
+              return (
+                <th
+                  key={d}
+                  scope="col"
+                  data-col={rowColumnKey(d)}
+                  aria-label={name}
+                  className={cn(sep, 'relative px-2 py-1 font-semibold', headLeft.className)}
+                  style={{ ...headLeft.css, ...headSize }}
+                >
+                  {name}
+                  {i === 0 && headerGrip}
+                  {widthGrip(rowColumnKey(d), name)}
+                </th>
+              )
+            })}
             {colNames.map((name, c) => (
               <th
                 key={c}
@@ -604,72 +621,89 @@ function CrossTable({
           </tr>
         </thead>
         <tbody>
-          {shown.map((k, r) => (
-            <tr key={r} className="odd:bg-muted/30">
-              <th
-                scope="row"
-                className={cn(lines(false), 'relative px-2 py-1 font-medium', rowLabel.className)}
-                style={{ ...rowLabel.css, ...rowSize }}
-              >
-                <ResizeGrip
-                  sizing={sizing}
-                  target={{ row: 'data' }}
-                  label={t('documents.blockData.resizeRows')}
-                  focusable={r === 0}
-                />
-                {rows.length > 0 ? (
-                  drillField !== undefined &&
-                  onDrillPick &&
-                  rows.length === 1 &&
-                  rows[0] === drillField &&
-                  isDrillValue(k[0]) ? (
-                    <DrillCell
-                      text={label(k, rowFmt)}
-                      selected={drillPending === k[0]}
-                      onPick={() => {
-                        if (isDrillValue(k[0])) onDrillPick(k[0], label(k, rowFmt))
-                      }}
-                    />
-                  ) : (
-                    label(k, rowFmt)
+          {shown.map((r) => {
+            const k = table.rowKeys[r] ?? []
+            return (
+              <tr key={r} className="odd:bg-muted/30">
+                {rowDims.map((d, i) => {
+                  const text = d ? label(k.slice(i, i + 1), rowFmt.slice(i, i + 1)) : ''
+                  const value = k[0]
+                  return (
+                    <th
+                      key={d}
+                      scope="row"
+                      className={cn(
+                        lines(false),
+                        'relative px-2 py-1 font-medium',
+                        rowLabel.className,
+                      )}
+                      style={{ ...rowLabel.css, ...rowSize }}
+                    >
+                      {i === 0 && (
+                        <ResizeGrip
+                          sizing={sizing}
+                          target={{ row: 'data' }}
+                          label={t('documents.blockData.resizeRows')}
+                          focusable={r === shown[0]}
+                        />
+                      )}
+                      {drillField !== undefined &&
+                      onDrillPick &&
+                      rows.length === 1 &&
+                      rows[0] === drillField &&
+                      isDrillValue(value) ? (
+                        <DrillCell
+                          text={text}
+                          selected={drillPending === value}
+                          onPick={() => {
+                            onDrillPick(value, text)
+                          }}
+                        />
+                      ) : (
+                        text
+                      )}
+                    </th>
                   )
-                ) : (
-                  ''
-                )}
-              </th>
-              {table.colKeys.map((_, c) => {
-                const st = styleAt?.(r, c)
-                return (
+                })}
+                {table.colKeys.map((_, c) => {
+                  const st = styleAt?.(r, c)
+                  return (
+                    <td
+                      key={c}
+                      className={cn(
+                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        'px-2 py-1 tabular-nums',
+                        body.className,
+                      )}
+                      style={{ ...body.css, ...cellCss(st), ...rowSize }}
+                    >
+                      {st?.status && <StatusMark status={st.status} />}
+                      {fmt(table.cell(r, c))}
+                    </td>
+                  )
+                })}
+                {layout.rowTotals && (
                   <td
-                    key={c}
                     className={cn(
-                      lines(c === table.colKeys.length - 1 && !layout.rowTotals),
-                      'px-2 py-1 tabular-nums',
-                      body.className,
+                      lines(true),
+                      'px-2 py-1 font-medium tabular-nums',
+                      total.className,
                     )}
-                    style={{ ...body.css, ...cellCss(st), ...rowSize }}
+                    style={total.css}
                   >
-                    {st?.status && <StatusMark status={st.status} />}
-                    {fmt(table.cell(r, c))}
+                    {fmt(table.rowTotal(r))}
                   </td>
-                )
-              })}
-              {layout.rowTotals && (
-                <td
-                  className={cn(lines(true), 'px-2 py-1 font-medium tabular-nums', total.className)}
-                  style={total.css}
-                >
-                  {fmt(table.rowTotal(r))}
-                </td>
-              )}
-            </tr>
-          ))}
+                )}
+              </tr>
+            )
+          })}
         </tbody>
         {layout.columnTotals && (
           <tfoot>
             <tr className={layout.separators ? 'border-t-2' : undefined}>
               <th
                 scope="row"
+                colSpan={rowDims.length}
                 className={cn(lines(false), 'px-2 py-1 font-semibold', rowLabel.className)}
                 style={rowLabel.css}
               >
@@ -1103,6 +1137,8 @@ const savedSizes = (format: BlockFormat): TableSizes => ({
  * of a cross table have no result column of their own.
  */
 const LABEL_KEY = '$label'
+/** A cross table has one label column per row dimension. */
+const rowColumnKey = (dimension: string) => (dimension ? `$row:${dimension}` : LABEL_KEY)
 const VALUE_KEY = '$value'
 const recordKey = (r: number) => `$record:${r}`
 const crossKey = (label: string) => `$col:${label}`.slice(0, 200)

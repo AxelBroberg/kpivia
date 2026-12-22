@@ -5,6 +5,7 @@ package content
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -50,15 +51,21 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	}
 	type axis struct {
 		labels []string
+		values [][]any
 		index  map[string]int
 	}
 	rowAxis, colAxis := axis{index: map[string]int{}}, axis{index: map[string]int{}}
-	add := func(a *axis, k, label string) int {
+	add := func(a *axis, k, label string, r map[string]any, fields []string) int {
 		i, ok := a.index[k]
 		if !ok {
 			i = len(a.labels)
 			a.index[k] = i
 			a.labels = append(a.labels, label)
+			values := make([]any, len(fields))
+			for j, f := range fields {
+				values[j] = r[f]
+			}
+			a.values = append(a.values, values)
 		}
 		return i
 	}
@@ -66,7 +73,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	for _, r := range rows {
 		rk, rl := key(r, rowFields)
 		ck, cl := key(r, colFields)
-		ri, ci := add(&rowAxis, rk, rl), add(&colAxis, ck, cl)
+		ri, ci := add(&rowAxis, rk, rl, r, rowFields), add(&colAxis, ck, cl, r, colFields)
 		if n, ok := cellFloat(r[measure.Name]); ok {
 			cells[[2]int{ri, ci}] += n
 		}
@@ -81,9 +88,19 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	nc := len(colAxis.labels)
 	colTotal := make([]float64, nc)
 	var grand float64
+	// One label column per row dimension; without row dimensions, one empty column.
+	nl := max(len(rowFields), 1)
+	labelField := func(i int) string { return fmt.Sprintf("_k%d", i) }
 	out := make([]map[string]any, 0, len(rowAxis.labels)+1)
-	for ri, label := range rowAxis.labels {
-		row := map[string]any{"_k": label, "_total": 0.0}
+	for _, ri := range crossRowOrder(b, rowFields, colFields, rowAxis.values) {
+		row := map[string]any{"_total": 0.0}
+		for i := range nl {
+			text := ""
+			if i < len(rowFields) {
+				text = printCellText(rowAxis.values[ri][i])
+			}
+			row[labelField(i)] = text
+		}
 		var sum float64
 		for ci := 0; ci < nc; ci++ {
 			v := cells[[2]int{ri, ci}]
@@ -96,15 +113,19 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		out = append(out, row)
 	}
 	if layout.columnTotals {
-		row := map[string]any{"_k": "Total", "_total": 1.0, "_t": grand}
+		row := map[string]any{"_total": 1.0, "_t": grand}
+		for i := range nl {
+			row[labelField(i)] = ""
+		}
+		row[labelField(0)] = "Total"
 		for ci := 0; ci < nc; ci++ {
 			row[fmt.Sprintf("_%d", ci)] = colTotal[ci]
 		}
 		out = append(out, row)
 	}
 
-	// Columns: the row label, one per column key, and the row totals.
-	n := nc + 1
+	// Columns: the row labels, one per column key, and the row totals.
+	n := nl + nc
 	if layout.rowTotals {
 		n++
 	}
@@ -133,7 +154,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		}
 		return s
 	}
-	rowLabelHead := make([]string, len(rowFields))
+	rowLabelHead := make([]string, nl)
 	for i, f := range rowFields {
 		c, _ := res.column(f)
 		rowLabelHead[i] = printColumnLabel(c)
@@ -142,16 +163,16 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	for i := 0; i < n; i++ {
 		x := left + float64(i)*cw
 		last := i == n-1
-		isLabel := i == 0
+		isLabel := i < nl
 		isTotalCol := layout.rowTotals && last
 		var text, field, align string
 		switch {
 		case isLabel:
-			text, field, align = strings.Join(rowLabelHead, " / "), "_k", "left"
+			text, field, align = rowLabelHead[i], labelField(i), "left"
 		case isTotalCol:
 			text, field, align = "Total", "_t", "right"
 		default:
-			text, field, align = colAxis.labels[i-1], fmt.Sprintf("_%d", i-1), "right"
+			text, field, align = colAxis.labels[i-nl], fmt.Sprintf("_%d", i-nl), "right"
 			if !hasCols {
 				text = printColumnLabel(measure)
 			}
@@ -204,6 +225,60 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head},
 		{"id": "rows", "type": "detail", "height": printRowH, "elements": detail},
 	}}, true
+}
+
+// crossRowOrder mirrors the on-screen order of a cross table's rows. With two
+// or more row dimensions the rows are grouped by them: the block's sorts on row
+// dimensions come first, then the other row dimensions ascending, left to
+// right. A ranking or a sort on anything else already sets the order.
+func crossRowOrder(b printBlock, rows, columns []string, values [][]any) []int {
+	order := make([]int, len(values))
+	for i := range order {
+		order[i] = i
+	}
+	if len(rows) < 2 || b.Ranking != nil && b.Ranking.Measure != "" {
+		return order
+	}
+	type sortKey struct {
+		i    int
+		desc bool
+	}
+	var keys []sortKey
+	for _, s := range b.Sorts {
+		if i := slices.Index(rows, s.Field); i >= 0 {
+			keys = append(keys, sortKey{i, s.Dir == "desc"})
+		} else if !slices.Contains(columns, s.Field) {
+			return order
+		}
+	}
+	for i := range rows {
+		if !slices.ContainsFunc(keys, func(k sortKey) bool { return k.i == i }) {
+			keys = append(keys, sortKey{i: i})
+		}
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		for _, k := range keys {
+			x, y := values[a][k.i], values[b][k.i]
+			// Missing values stay last in both directions.
+			if x == nil || y == nil {
+				if x == nil && y == nil {
+					continue
+				}
+				if x == nil {
+					return 1
+				}
+				return -1
+			}
+			if c := compareCells(x, y); c != 0 {
+				if k.desc {
+					return -c
+				}
+				return c
+			}
+		}
+		return 0
+	})
+	return order
 }
 
 type crossPrintLayoutT struct{ rowTotals, columnTotals, separators, horizontal, vertical bool }
