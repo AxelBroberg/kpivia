@@ -139,13 +139,16 @@ type styleRule struct {
 }
 
 type band struct {
-	ID        string            `json:"id"`
-	Type      string            `json:"type"`
-	Group     string            `json:"group"`
-	Height    float64           `json:"height"`
-	VisibleIf string            `json:"visibleIf"`
-	Raw       []json.RawMessage `json:"elements"`
-	elements  []element
+	ID        string  `json:"id"`
+	Type      string  `json:"type"`
+	Group     string  `json:"group"`
+	Height    float64 `json:"height"`
+	VisibleIf string  `json:"visibleIf"`
+	// RepeatOnPage draws a subreport's band again at the top of every page its
+	// later bands continue on, for column titles.
+	RepeatOnPage bool              `json:"repeatOnPage"`
+	Raw          []json.RawMessage `json:"elements"`
+	elements     []element
 }
 
 type group struct {
@@ -210,8 +213,9 @@ type engine struct {
 // block is one laid-out band of a subreport: its height and items, with Y
 // relative to the top of the band.
 type block struct {
-	h     float64
-	items []Item
+	h      float64
+	items  []Item
+	repeat bool
 }
 
 // SubReport is a subreport ready to lay out: its definition, the rows of its
@@ -419,7 +423,7 @@ func (e *engine) place(b band, s scope, size [2]float64, need float64) {
 		e.draw(b, s, 0)
 		items := append([]Item(nil), e.cur.Items[before:]...)
 		e.cur.Items = e.cur.Items[:before]
-		e.blocks = append(e.blocks, block{h: b.Height, items: items})
+		e.blocks = append(e.blocks, block{h: b.Height, items: items, repeat: b.RepeatOnPage})
 		return
 	}
 	if b.Height+need > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
@@ -443,19 +447,47 @@ func (e *engine) subreports(b band, s scope, size [2]float64) {
 		if el.VisibleIf != "" && !e.visible(el.VisibleIf, s) {
 			continue
 		}
-		for _, blk := range e.childBlocks(el, s) {
-			if blk.h > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
-				e.breakPage(size)
-				if e.err != nil {
-					return
+		e.placeBlocks(e.childBlocks(el, s), size)
+	}
+}
+
+// placeBlocks puts the bands of a subreport on the page, breaking pages
+// between them and repeating the title bands on each new page.
+func (e *engine) placeBlocks(blocks []block, size [2]float64) {
+	var titles []block
+	draw := func(b block) {
+		for _, it := range b.items {
+			it.Y += e.y
+			e.cur.Items = append(e.cur.Items, it)
+		}
+		e.y += b.h
+	}
+	for i, blk := range blocks {
+		need := blk.h
+		// Titles stay with the first band below them.
+		if blk.repeat && len(titles) == 0 {
+			for _, next := range blocks[i+1:] {
+				need += next.h
+				if !next.repeat {
+					break
 				}
 			}
-			for _, it := range blk.items {
-				it.Y += e.y
-				e.cur.Items = append(e.cur.Items, it)
-			}
-			e.y += blk.h
 		}
+		if need > e.room()+1e-9 && e.y > e.top+e.headers["pageHeader"].Height+1e-9 {
+			e.breakPage(size)
+			if e.err != nil {
+				return
+			}
+			if !blk.repeat {
+				for _, t := range titles {
+					draw(t)
+				}
+			}
+		}
+		if blk.repeat {
+			titles = append(titles, blk)
+		}
+		draw(blk)
 	}
 }
 

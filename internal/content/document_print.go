@@ -531,6 +531,14 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	}
 	rows = shapeRows(res, rows, b)
 	bands, notes := pd.blockBands(b, res, rows)
+	if b.Type == "table" && (b.Kind == "horizontal" || b.Kind == "form") && unfinishedNote(b) == "" {
+		records := maxPrintHorizontalRecords
+		if b.Kind == "form" {
+			records = maxPrintFormRecords
+		}
+		width, left := pd.blockBox(b)
+		bands, rows, notes = transposedBands(res, rows, b.slot("fields"), records, left, width, pd.width, b.blockFormat())
+	}
 	if b.Type == "table" && b.Kind == "cross" {
 		width, left := pd.blockBox(b)
 		if cp, ok := crossPrintOf(b, res, rows, left, width); ok {
@@ -827,9 +835,9 @@ func (pd *PrintDocument) cellBands(b printBlock, res PrintResult, left, width fl
 	}
 }
 
-// tableBands is a list of the columns named by items: titles, then a row per
-// result row.
-func tableBands(res PrintResult, rows []map[string]any, items []string, left, width float64, bf blockFormat) ([]map[string]any, []string) {
+// printColumns is the columns named by items that print, and a note on any
+// that cannot.
+func printColumns(res PrintResult, items []string, bf blockFormat) ([]PrintColumn, []string) {
 	plain, skipped := plainItems(items)
 	var cols []PrintColumn
 	for _, name := range plain {
@@ -846,6 +854,29 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 	if skipped > 0 {
 		notes = append(notes, fmt.Sprintf("%d column(s) are not printed: merged dimensions, other queries and variables are only shown on screen.", skipped))
 	}
+	return cols, notes
+}
+
+// columnPattern is the number pattern of a numeric column: the block's own,
+// else the model's, else one for its type.
+func columnPattern(c PrintColumn, bf blockFormat) string {
+	if p := bf.Format[c.Name].printPattern(); p != "" {
+		return p
+	}
+	if p := modelPattern(c.Format); p != "" {
+		return p
+	}
+	pattern := "#,##0.##"
+	if c.Type == "integer" {
+		pattern = "#,##0"
+	}
+	return bf.Format[c.Name].defaultPattern(pattern)
+}
+
+// tableBands is a list of the columns named by items: titles, then a row per
+// result row.
+func tableBands(res PrintResult, rows []map[string]any, items []string, left, width float64, bf blockFormat) ([]map[string]any, []string) {
+	cols, notes := printColumns(res, items, bf)
 	if len(cols) == 0 {
 		return nil, notes
 	}
@@ -861,18 +892,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		el := map[string]any{"type": "field", "field": c.Name, "x": x, "y": 0, "w": cw, "h": printRowH, "size": size, "border": "b", "borderColour": "#e2e8f0"}
 		if numericType(c.Type) {
 			align = "right"
-			pattern := modelPattern(c.Format)
-			if pattern == "" {
-				pattern = "#,##0.##"
-				if c.Type == "integer" {
-					pattern = "#,##0"
-				}
-				pattern = bf.Format[c.Name].defaultPattern(pattern)
-			}
-			if p := bf.Format[c.Name].printPattern(); p != "" {
-				pattern = p
-			}
-			el["format"] = pattern
+			el["format"] = columnPattern(c, bf)
 		}
 		if a := bf.ColumnStyle[c.Name].Align; a != "" {
 			align = a
@@ -890,7 +910,7 @@ func tableBands(res PrintResult, rows []map[string]any, items []string, left, wi
 		h["border"], h["borderColour"] = "b", "#94a3b8"
 		head = append(head, h)
 	}
-	bands := []map[string]any{{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head}}
+	bands := []map[string]any{{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head, "repeatOnPage": true}}
 	if len(rows) > 0 {
 		bands = append(bands, map[string]any{"id": "rows", "type": "detail", "height": printRowH, "elements": detail})
 	}

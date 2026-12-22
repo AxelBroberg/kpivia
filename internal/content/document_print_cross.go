@@ -5,9 +5,12 @@ package content
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/AxelBroberg/kpivia/internal/platform/numfmt"
 )
 
 // maxPrintCrossColumns is the most column keys a printed cross table has; a
@@ -86,6 +89,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	layout := crossPrintLayout(style, hasCols)
 
 	nc := len(colAxis.labels)
+	custom := b.blockFormat().Format[measure.Name].printPattern() != ""
 	colTotal := make([]float64, nc)
 	var grand float64
 	// One label column per row dimension; without row dimensions, one empty column.
@@ -93,7 +97,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	labelField := func(i int) string { return fmt.Sprintf("_k%d", i) }
 	out := make([]map[string]any, 0, len(rowAxis.labels)+1)
 	for _, ri := range crossRowOrder(b, rowFields, colFields, rowAxis.values) {
-		row := map[string]any{"_total": 0.0}
+		row := map[string]any{"_total": 0.0, "_odd": float64((len(out) + 1) % 2)}
 		for i := range nl {
 			text := ""
 			if i < len(rowFields) {
@@ -103,23 +107,23 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		}
 		var sum float64
 		for ci := 0; ci < nc; ci++ {
-			v := cells[[2]int{ri, ci}]
-			row[fmt.Sprintf("_%d", ci)] = v
+			v, ok := cells[[2]int{ri, ci}]
+			row[fmt.Sprintf("_%d", ci)] = shownNumber(v, ok, measure.Format == "" && !custom)
 			sum += v
 			colTotal[ci] += v
 		}
-		row["_t"] = sum
+		row["_t"] = shownNumber(sum, true, measure.Format == "" && !custom)
 		grand += sum
 		out = append(out, row)
 	}
 	if layout.columnTotals {
-		row := map[string]any{"_total": 1.0, "_t": grand}
+		row := map[string]any{"_total": 1.0, "_odd": 0.0, "_t": shownNumber(grand, true, measure.Format == "" && !custom)}
 		for i := range nl {
 			row[labelField(i)] = ""
 		}
 		row[labelField(0)] = "Total"
 		for ci := 0; ci < nc; ci++ {
-			row[fmt.Sprintf("_%d", ci)] = colTotal[ci]
+			row[fmt.Sprintf("_%d", ci)] = shownNumber(colTotal[ci], true, measure.Format == "" && !custom)
 		}
 		out = append(out, row)
 	}
@@ -133,7 +137,6 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	if n > 8 {
 		size = 7
 	}
-	cw := width / float64(n)
 	pattern := measure.Format
 	if pattern == "" {
 		pattern = "#,##0.##"
@@ -159,9 +162,27 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		c, _ := res.column(f)
 		rowLabelHead[i] = printColumnLabel(c)
 	}
+	// Columns are as wide as their content needs, sharing the block's width,
+	// as the table on screen lays them out.
+	keys := make([]string, n)
+	titles := make([]string, n)
+	for i := 0; i < n; i++ {
+		switch {
+		case i < nl:
+			keys[i], titles[i] = labelField(i), rowLabelHead[i]
+		case layout.rowTotals && i == n-1:
+			keys[i], titles[i] = "_t", "Total"
+		case hasCols:
+			keys[i], titles[i] = fmt.Sprintf("_%d", i-nl), colAxis.labels[i-nl]
+		default:
+			keys[i], titles[i] = fmt.Sprintf("_%d", i-nl), printColumnLabel(measure)
+		}
+	}
+	lefts, widths := contentWidths(out, keys, titles, pattern, left, width, size)
+
 	var head, detail []any
 	for i := 0; i < n; i++ {
-		x := left + float64(i)*cw
+		x, cw := lefts[i], widths[i]
 		last := i == n-1
 		isLabel := i < nl
 		isTotalCol := layout.rowTotals && last
@@ -199,6 +220,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 			el["border"], el["borderColour"] = bs, "#e2e8f0"
 		}
 		applyCrossZone(el, style, zone, align, isLabel || isTotalCol)
+		var rules []any
 		if layout.columnTotals {
 			// The totals row is the last row; it takes the totals zone.
 			rule := map[string]any{"if": "[_total] = 1", "bold": true}
@@ -217,12 +239,19 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 					rule["colour"] = z.Colour
 				}
 			}
-			el["rules"] = []any{rule}
+			rules = append(rules, rule)
+		}
+		// Every other row is shaded, unless the zone has its own fill.
+		if el["fill"] == nil {
+			rules = append(rules, map[string]any{"if": "[_odd] = 1", "fill": "#f8fafc"})
+		}
+		if rules != nil {
+			el["rules"] = rules
 		}
 		detail = append(detail, el)
 	}
 	return crossPrint{rows: out, bands: []map[string]any{
-		{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head},
+		{"id": "titles", "type": "reportHeader", "height": printHeadH, "elements": head, "repeatOnPage": true},
 		{"id": "rows", "type": "detail", "height": printRowH, "elements": detail},
 	}}, true
 }
@@ -362,4 +391,51 @@ func printCellText(v any) string {
 		return ""
 	}
 	return fmt.Sprint(v)
+}
+
+// shownNumber is a cross table value as the screen shows it: a dash where
+// there is no data and, without a number format, no decimals from 100 up.
+func shownNumber(v float64, ok, plain bool) any {
+	if !ok {
+		return "–"
+	}
+	if plain && math.Abs(v) >= 100 {
+		return math.Round(v)
+	}
+	return v
+}
+
+// contentWidths places columns in the width of the block in proportion to the
+// longest text of each, title included.
+func contentWidths(rows []map[string]any, keys, titles []string, pattern string, left, width, size float64) (lefts, widths []float64) {
+	compiled, hasPattern := numfmt.Compile(pattern)
+	widths = make([]float64, len(keys))
+	var total float64
+	for i, k := range keys {
+		longest := textMM(titles[i], size)
+		for _, r := range rows {
+			var text string
+			switch v := r[k].(type) {
+			case string:
+				text = v
+			case float64:
+				if hasPattern {
+					text = compiled.Format(v, "").Text
+				} else {
+					text = strconv.FormatFloat(v, 'f', -1, 64)
+				}
+			}
+			longest = max(longest, textMM(text, size))
+		}
+		widths[i] = longest + cellPadMM
+		total += widths[i]
+	}
+	lefts = make([]float64, len(keys))
+	x := left
+	for i := range widths {
+		widths[i] *= width / total
+		lefts[i] = x
+		x += widths[i]
+	}
+	return lefts, widths
 }
