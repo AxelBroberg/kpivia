@@ -637,6 +637,17 @@ export const en = {
     },
   },
   models: {
+    chooseSource: 'Choose a data source',
+    chooseTable: 'Choose a table',
+    typeTable: 'Type the table name instead',
+    pickTable: 'Pick from the list instead',
+    rowsLabel: 'Rows',
+    readingColumns: 'Reading the columns of the table…',
+    filledColumns:
+      'Dimensions and measures were filled in from the table. Change what you need, then save.',
+    missingColumns_one: '{{count}} column of the table is not in the model.',
+    missingColumns_other: '{{count}} columns of the table are not in the model.',
+    addMissing: 'Add them',
     title: 'Models',
     description:
       'The semantic layer: business-friendly dimensions, measures and metrics on top of your tables.',
@@ -1337,6 +1348,8 @@ export const en = {
       },
     },
     files: {
+      createModel: 'Create model',
+      createModelFrom: 'Create model from {{table}}',
       uploadTitle: 'Upload a file',
       uploadHint: 'CSV, TSV, Excel (first sheet) or Parquet. Each file becomes a table.',
       file: 'File',

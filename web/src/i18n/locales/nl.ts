@@ -657,6 +657,17 @@ export const nl: PartialResources = {
     },
   },
   models: {
+    chooseSource: 'Kies een gegevensbron',
+    chooseTable: 'Kies een tabel',
+    typeTable: 'Tabelnaam zelf typen',
+    pickTable: 'Uit de lijst kiezen',
+    rowsLabel: 'Rijen',
+    readingColumns: 'De kolommen van de tabel worden gelezen…',
+    filledColumns:
+      'Dimensies en meetwaarden zijn uit de tabel ingevuld. Pas aan wat nodig is en sla daarna op.',
+    missingColumns_one: '{{count}} kolom van de tabel staat niet in het model.',
+    missingColumns_other: '{{count}} kolommen van de tabel staan niet in het model.',
+    addMissing: 'Toevoegen',
     title: 'Modellen',
     description:
       'De semantische laag: bedrijfsvriendelijke dimensies, maten en metrieken boven op uw tabellen.',
@@ -1378,6 +1389,8 @@ export const nl: PartialResources = {
       },
     },
     files: {
+      createModel: 'Model maken',
+      createModelFrom: 'Model maken van {{table}}',
       uploadTitle: 'Een bestand uploaden',
       uploadHint: 'CSV, TSV, Excel (eerste werkblad) of Parquet. Elk bestand wordt een tabel.',
       file: 'Bestand',

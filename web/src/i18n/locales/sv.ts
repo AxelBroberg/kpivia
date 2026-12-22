@@ -643,6 +643,17 @@ export const sv: Resources = {
     },
   },
   models: {
+    chooseSource: 'Välj en datakälla',
+    chooseTable: 'Välj en tabell',
+    typeTable: 'Skriv tabellnamnet i stället',
+    pickTable: 'Välj ur listan i stället',
+    rowsLabel: 'Rader',
+    readingColumns: 'Läser tabellens kolumner…',
+    filledColumns:
+      'Dimensioner och mått har fyllts i från tabellen. Ändra det du behöver och spara sedan.',
+    missingColumns_one: '{{count}} kolumn i tabellen finns inte i modellen.',
+    missingColumns_other: '{{count}} kolumner i tabellen finns inte i modellen.',
+    addMissing: 'Lägg till dem',
     title: 'Modeller',
     description:
       'Det semantiska lagret: verksamhetsnära dimensioner, mått och nyckeltal ovanpå dina tabeller.',
@@ -1349,6 +1360,8 @@ export const sv: Resources = {
       },
     },
     files: {
+      createModel: 'Skapa modell',
+      createModelFrom: 'Skapa modell från {{table}}',
       uploadTitle: 'Ladda upp en fil',
       uploadHint: 'CSV, TSV, Excel (första bladet) eller Parquet. Varje fil blir en tabell.',
       file: 'Fil',
