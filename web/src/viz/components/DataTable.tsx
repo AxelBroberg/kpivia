@@ -4,6 +4,13 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef, useState } from 'react'
 
+import {
+  ResizeGrip,
+  tableLayout,
+  useTableSizes,
+  type TableSizes,
+} from '@/components/ui/table-sizes'
+
 import { cellCss, createCellStyler, STATUS_ICON } from '../conditional'
 import { columnLabel, isNumericType, toNumber } from '../result'
 import { sortedRowOrder, type SortState } from '../table-sort'
@@ -40,6 +47,20 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
     [result, ctx.settings.conditional, palette],
   )
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Widths dragged here last as long as the table is open; saved ones come from the settings.
+  const [resized, setResized] = useState<TableSizes>()
+  const sizing = useTableSizes(
+    resized ?? {
+      widths: Object.fromEntries(
+        Object.entries(styles).flatMap(([key, s]) => (s.width ? [[key, s.width]] : [])),
+      ),
+    },
+    setResized,
+  )
+  const sized = tableLayout(
+    sizing.sizes,
+    visible.map(({ col }) => col.name),
+  )
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns functions that must not be memoised
   const virtualizer = useVirtualizer({
     count: order.length,
@@ -73,7 +94,12 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
       role="region"
       aria-label={ctx.settings.title ?? t('viz.type.table')}
     >
-      <table className="w-full border-collapse text-sm" aria-rowcount={order.length + 1}>
+      <table
+        className={`w-full border-collapse text-sm ${sized.className}`}
+        style={sized.style}
+        aria-rowcount={order.length + 1}
+      >
+        {sized.colgroup}
         <thead className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <tr>
             {visible.map(({ col: c, index: i }) => {
@@ -86,8 +112,9 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
                   aria-sort={
                     active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none'
                   }
-                  style={styles[c.name]?.width ? { width: styles[c.name]?.width } : undefined}
-                  className={`px-3 py-2 font-medium whitespace-nowrap text-muted-foreground ${alignOf(c.name, numeric)}`}
+                  data-col={c.name}
+                  aria-label={columnLabel(c)}
+                  className={`relative px-3 py-2 pr-4 font-medium whitespace-nowrap text-muted-foreground ${alignOf(c.name, numeric)}`}
                 >
                   <button
                     type="button"
@@ -101,6 +128,11 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
                       {active === 'asc' ? '▲' : active === 'desc' ? '▼' : ''}
                     </span>
                   </button>
+                  <ResizeGrip
+                    sizing={sizing}
+                    target={{ column: c.name }}
+                    label={t('viz.resizeColumn', { name: columnLabel(c) })}
+                  />
                 </th>
               )
             })}
@@ -130,6 +162,7 @@ export function DataTable({ ctx, height }: { ctx: VizContext; height: number }) 
                   return (
                     <td
                       key={c.name}
+                      data-col={c.name}
                       className={`px-3 py-1 ${styles[c.name]?.wrap ? 'break-words whitespace-normal' : 'whitespace-nowrap'} ${alignOf(c.name, isNumericType(c.type))} ${isNumericType(c.type) ? 'tabular-nums' : ''} ${styles[c.name]?.bold ? 'font-semibold' : ''}`}
                       style={cellCss(style)}
                     >

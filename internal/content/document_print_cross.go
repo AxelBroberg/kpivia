@@ -82,7 +82,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	layout := crossPrintLayout(style, hasCols)
 
 	nc := len(colAxis.values)
-	colOrder := crossColumnOrder(b, colFields, colAxis.values)
+	colOrder := crossColumnOrder(b, rowFields, colFields, colAxis.values)
 	colTotal := make([]float64, nc)
 	var grand float64
 	// One label column per row dimension; without row dimensions, one empty column.
@@ -301,9 +301,13 @@ func crossRowOrder(b printBlock, rows, columns []string, values [][]any) []int {
 }
 
 // crossColumnOrder groups the columns by two or more column dimensions, so
-// each header spans its group.
-func crossColumnOrder(b printBlock, columns []string, values [][]any) []int {
+// each header spans its group. Without row dimensions a ranking ranks the
+// columns, and their order stands.
+func crossColumnOrder(b printBlock, rows, columns []string, values [][]any) []int {
 	own := printBlock{}
+	if len(rows) == 0 {
+		own.Ranking = b.Ranking
+	}
 	for _, s := range b.Sorts {
 		if slices.Contains(columns, s.Field) {
 			own.Sorts = append(own.Sorts, s)

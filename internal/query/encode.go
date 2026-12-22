@@ -28,6 +28,9 @@ type Column struct {
 	// only filled in for exports.
 	Label  string
 	Format string
+	// Combine says how values of several rows make one (empty, "min", "max"
+	// or "none"); filled in with Label and Format.
+	Combine string
 }
 
 // Columns maps an Arrow schema onto API columns.

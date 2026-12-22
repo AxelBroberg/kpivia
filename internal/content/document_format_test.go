@@ -63,6 +63,8 @@ func TestValidateBlockFormat(t *testing.T) {
 		"align":            `{"columnStyle":{"a":{"align":"justify"}}}`,
 		"width":            `{"columnStyle":{"a":{"width":0}}}`,
 		"width large":      `{"columnStyle":{"a":{"width":5000}}}`,
+		"row height":       `{"rowHeight":0}`,
+		"header height":    `{"headerHeight":5000}`,
 		"density":          `{"density":"tight"}`,
 		"rule kind":        `{"conditional":[{"kind":"icon","column":"a"}]}`,
 		"rule column":      `{"conditional":[{"kind":"bar","column":""}]}`,

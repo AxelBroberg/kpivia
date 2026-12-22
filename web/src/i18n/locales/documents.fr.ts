@@ -463,6 +463,9 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     needCross: 'Ajoutez des lignes ou des colonnes et une mesure.',
     total: 'Total',
     noRecord: 'Aucun enregistrement.',
+    resizeColumn: 'Largeur de la colonne {{name}}',
+    resizeRows: 'Hauteur des lignes',
+    resizeHeader: 'Hauteur de la ligne d’en-tête',
   },
   objects: {
     title: 'Objets de données',
@@ -674,6 +677,12 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     rankByRows: 'Lignes individuelles',
     rankNGroups: 'Valeurs à garder',
     rankRowsHint: 'Les totaux ne comptent que les lignes gardées.',
+    others: 'Autres',
+    rankAtLeast: 'Au moins une valeur',
+    rankMin: 'Plus petite gardée',
+    rankOthers: 'Regrouper le reste dans Autres',
+    rankOthersHint:
+      "Les moyennes, les comptes distincts et les valeurs calculées d'un modèle restent vides dans Autres. Les valeurs d'une requête SQL sont additionnées.",
     rankMeasure: 'Par mesure',
     rankNeedMeasure: 'Ajoutez une mesure pour classer.',
     needBlock: 'Sélectionnez un tableau ou un graphique pour le trier.',
@@ -731,6 +740,10 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     exportHint: 'Imprime cet onglet de rapport en PDF, avec votre propre accès aux données',
     unsaved:
       'Le PDF est généré à partir du document enregistré ; enregistrez d’abord pour inclure vos modifications',
+    saveFirstTitle: 'Enregistrer avant d’exporter ?',
+    saveFirst:
+      'Le PDF est créé à partir du document enregistré, et vous avez des modifications non enregistrées.',
+    saveAndExport: 'Enregistrer et exporter',
     done: 'Le PDF a été téléchargé.',
     error: 'Impossible de créer le PDF.',
   },

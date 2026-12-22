@@ -459,6 +459,9 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     needCross: 'Voeg rijen of kolommen en een maat toe.',
     total: 'Totaal',
     noRecord: 'Geen record.',
+    resizeColumn: 'Breedte van kolom {{name}}',
+    resizeRows: 'Hoogte van de rijen',
+    resizeHeader: 'Hoogte van de koprij',
   },
   objects: {
     title: 'Gegevensobjecten',
@@ -668,6 +671,12 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     rankByRows: 'Afzonderlijke rijen',
     rankNGroups: 'Aantal waarden',
     rankRowsHint: 'Totalen tellen alleen de behouden rijen.',
+    others: 'Overig',
+    rankAtLeast: 'Minstens een waarde',
+    rankMin: 'Kleinste om te behouden',
+    rankOthers: 'De rest groeperen als Overig',
+    rankOthersHint:
+      'Gemiddelden, unieke aantallen en berekende waarden uit een model blijven leeg in Overig. Waarden uit een SQL-query worden opgeteld.',
     rankMeasure: 'Op maat',
     rankNeedMeasure: 'Voeg een maat toe om op te rangschikken.',
     needBlock: 'Selecteer een tabel of grafiek om te sorteren.',
@@ -725,6 +734,10 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     exportHint: 'Drukt dit rapporttabblad af als pdf, met uw eigen gegevenstoegang',
     unsaved:
       'De pdf wordt gemaakt van het opgeslagen document; sla eerst op om uw wijzigingen op te nemen',
+    saveFirstTitle: 'Opslaan voor het exporteren?',
+    saveFirst:
+      'De pdf wordt gemaakt van het opgeslagen document, en u hebt wijzigingen die niet zijn opgeslagen.',
+    saveAndExport: 'Opslaan en exporteren',
     done: 'De pdf is gedownload.',
     error: 'De pdf kon niet worden gemaakt.',
   },

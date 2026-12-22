@@ -9,7 +9,9 @@
 
 import type { SemanticQuery } from '@/lib/query-builder'
 
-import { cleanFormat, type BlockFormat } from './block-format'
+import type { TableSizes } from '@/components/ui/table-sizes'
+
+import { cleanFormat, formatOf, type BlockFormat } from './block-format'
 import { moveItem, type Point } from './dnd'
 import { withoutFiltersOn } from './filter-query'
 import {
@@ -470,6 +472,26 @@ export function setBlockFormat(
   })
 }
 
+/** Keeps the column widths and row heights of a table block, beside its other formatting. */
+export function setTableSizes(
+  d: DocumentDefinition,
+  reportId: string,
+  blockId: string,
+  sizes: TableSizes,
+): DocumentDefinition {
+  const format = formatOf(findBlock(d, reportId, blockId))
+  const columnStyle = { ...format.columnStyle }
+  for (const [key, width] of Object.entries(sizes.widths)) {
+    columnStyle[key] = { ...columnStyle[key], width }
+  }
+  return setBlockFormat(d, reportId, blockId, {
+    ...format,
+    columnStyle,
+    rowHeight: sizes.rowHeight,
+    headerHeight: sizes.headerHeight,
+  })
+}
+
 /** Sets the formula of a cell block (at most 2000 characters). */
 export function setFormula(
   d: DocumentDefinition,
@@ -790,8 +812,12 @@ export function setBlockRanking(
     const rest = omit(b, ['ranking'])
     if (!ranking?.measure) return rest
     const n = Math.min(MAX_RANK, Math.max(1, Math.floor(ranking.n) || 1))
-    const by = ranking.by === 'rows' ? { by: ranking.by } : {}
-    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order, ...by } }
+    const extra = {
+      ...(ranking.by === 'rows' ? { by: ranking.by } : {}),
+      ...(ranking.order === 'atLeast' ? { min: ranking.min ?? 0 } : {}),
+      ...(ranking.others ? { others: true } : {}),
+    }
+    return { ...rest, ranking: { measure: ranking.measure, n, order: ranking.order, ...extra } }
   })
 }
 

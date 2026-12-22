@@ -100,10 +100,12 @@ type documentDefinition struct {
 				Dir   string `json:"dir"`
 			} `json:"sorts"`
 			Ranking *struct {
-				Measure string `json:"measure"`
-				N       int    `json:"n"`
-				Order   string `json:"order"`
-				By      string `json:"by"`
+				Measure string   `json:"measure"`
+				N       int      `json:"n"`
+				Order   string   `json:"order"`
+				By      string   `json:"by"`
+				Min     *float64 `json:"min"`
+				Others  bool     `json:"others"`
 			} `json:"ranking"`
 		} `json:"blocks"`
 		Print json.RawMessage `json:"print"`
@@ -329,9 +331,9 @@ func ValidateDocument(definition json.RawMessage) error {
 				sorted[so.Field] = true
 			}
 			if rk := b.Ranking; rk != nil {
-				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom") ||
-					(rk.By != "" && rk.By != "rows") {
-					return bad("block %s: ranking needs a measure, n between 1 and %d, an order of top or bottom, and by may only be rows", b.ID, MaxBlockRank)
+				if rk.Measure == "" || len(rk.Measure) > 200 || rk.N < 1 || rk.N > MaxBlockRank || (rk.Order != "top" && rk.Order != "bottom" && rk.Order != "atLeast") ||
+					(rk.Order == "atLeast" && rk.Min == nil) || (rk.By != "" && rk.By != "rows") {
+					return bad("block %s: ranking needs a measure, n between 1 and %d, an order of top, bottom or atLeast (with min), and by may only be rows", b.ID, MaxBlockRank)
 				}
 			}
 			if err := checkAssignmentRefs(b.Assignment, queries, mergeNames, vars); err != nil {

@@ -243,6 +243,23 @@ describe('sorting in the document editor', () => {
     expect(cells(block, 0)).toEqual(['north', 'south', 'north', 'south'])
   })
 
+  it('gathers what is under a threshold into Others', async () => {
+    const user = userEvent.setup()
+    setup(definition([table]))
+    const { container } = await renderApp(`/documents/${id}`)
+    const block = await screen.findByTestId('block-b1')
+    await within(block).findByRole('columnheader', { name: /revenue/i })
+    await user.click(block)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ranking' }), 'atLeast')
+    await user.clear(screen.getByRole('spinbutton', { name: 'Smallest to keep' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Smallest to keep' }), '200')
+    expect(screen.getByRole('checkbox', { name: 'Group the rest as Others' })).toBeChecked()
+    expect(cells(block, 0)).toEqual(['south', 'south', 'Others'])
+    expect(cells(block, 1)).toEqual(['40', '300', '128'])
+    expect(await axeViolations(container)).toEqual([])
+  })
+
   it('has no accessibility violations with a sorted table and its panel', async () => {
     setup(definition([{ ...table, sorts: [{ field: 'revenue', dir: 'desc' }] }]))
     const { container } = await renderApp(`/documents/${id}`)

@@ -548,6 +548,24 @@ func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
 	}
 }
 
+func TestColumnBoxes(t *testing.T) {
+	cols := []PrintColumn{{Name: "a"}, {Name: "b"}}
+	px := func(v int) *int { return &v }
+	_, even := columnBoxes(cols, 0, 100, blockFormat{})
+	if even[0] != 50 || even[1] != 50 {
+		t.Errorf("even widths = %v", even)
+	}
+	resized := blockFormat{ColumnStyle: map[string]blockColumnStyle{"a": {Width: px(60)}}}
+	lefts, widths := columnBoxes(cols, 10, 100, resized)
+	if widths[0] != 60*pxToMM || widths[1] != defaultColumnPx*pxToMM || lefts[1] != 10+widths[0] {
+		t.Errorf("resized = %v %v", lefts, widths)
+	}
+	_, scaled := columnBoxes(cols, 0, 20, resized)
+	if sum := scaled[0] + scaled[1]; sum > 20.001 || sum < 19.999 {
+		t.Errorf("too wide a table = %v", scaled)
+	}
+}
+
 func TestCrossRowOrder(t *testing.T) {
 	values := [][]any{{4.0, "ANTWERP"}, {1.0, "BALTIMORE"}, {10.0, "ANTWERP"}, {1.0, "ANTWERP"}}
 	var sorted printBlock
@@ -592,5 +610,31 @@ func TestShapeRowsRanking(t *testing.T) {
 				t.Errorf("got %q, want %q", s, tc.want)
 			}
 		})
+	}
+}
+
+func TestShapeRowsOthers(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{
+		{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"},
+		{Name: "rate", Type: "decimal", Combine: "none"}, {Name: "peak", Type: "integer", Combine: "max"},
+	}}
+	for _, r := range [][]any{
+		{"A", "2025", 90.0, 1.0, 5.0}, {"B", "2025", 6.0, 2.0, 7.0}, {"C", "2025", 3.0, 3.0, 9.0}, {"C", "2026", 1.0, 3.0, 2.0},
+	} {
+		res.Rows = append(res.Rows, map[string]any{"port": r[0], "year": r[1], "teu": r[2], "rate": r[3], "peak": r[4]})
+	}
+	var b printBlock
+	def := `{"type":"table","kind":"cross","assignment":{"rows":["port"],"columns":["year"],"values":["teu"]},` +
+		`"sorts":[{"field":"port","dir":"desc"}],"ranking":{"measure":"teu","n":10,"order":"atLeast","min":10,"others":true}}`
+	if err := json.Unmarshal([]byte(def), &b); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range shapeRows(res, res.Rows, b) {
+		got = append(got, fmt.Sprint(r["port"], " ", r["year"], " ", r["teu"], " ", r["rate"], " ", r["peak"]))
+	}
+	want := "A 2025 90 1 5|Others 2025 9 <nil> 9|Others 2026 1 <nil> 2"
+	if s := strings.Join(got, "|"); s != want {
+		t.Errorf("got %q, want %q", s, want)
 	}
 }

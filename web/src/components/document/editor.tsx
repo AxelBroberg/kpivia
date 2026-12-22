@@ -81,6 +81,7 @@ import {
   renameReport,
   sendToBack,
   setBlockFormat,
+  setTableSizes,
   setFormula,
   setText,
   snap,
@@ -1138,6 +1139,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       pageFilters={exportPageFilters(pageFilters, pageAnswers)}
                       ready={prompts.length === 0 || confirmed}
                       dirty={dirty}
+                      onSave={canEdit ? () => save.mutateAsync() : undefined}
                     />
                   )}
                   {readOnly && screen.supported && (
@@ -1386,6 +1388,9 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         onDropObject={dropObject}
                         onSortField={(id, field, dir) => {
                           apply(setBlockSort(definition, activeReportId, id, field, dir))
+                        }}
+                        onResizeTable={(id, sizes) => {
+                          apply(setTableSizes(definition, activeReportId, id, sizes))
                         }}
                         onSetSectionDimension={setDimension}
                         selectedSectionId={sectionId}

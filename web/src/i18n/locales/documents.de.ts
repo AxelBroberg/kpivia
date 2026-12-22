@@ -468,6 +468,9 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     needCross: 'Fügen Sie Zeilen oder Spalten und eine Kennzahl hinzu.',
     total: 'Summe',
     noRecord: 'Kein Datensatz.',
+    resizeColumn: 'Breite der Spalte {{name}}',
+    resizeRows: 'Höhe der Zeilen',
+    resizeHeader: 'Höhe der Kopfzeile',
   },
   objects: {
     title: 'Datenobjekte',
@@ -678,6 +681,12 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     rankByRows: 'Einzelne Zeilen',
     rankNGroups: 'Anzahl Werte',
     rankRowsHint: 'Summen zählen nur die behaltenen Zeilen.',
+    others: 'Sonstige',
+    rankAtLeast: 'Mindestens ein Wert',
+    rankMin: 'Kleinster Wert',
+    rankOthers: 'Rest als Sonstige zusammenfassen',
+    rankOthersHint:
+      'Mittelwerte, eindeutige Anzahlen und berechnete Werte aus einem Modell bleiben bei Sonstige leer. Werte aus einer SQL-Abfrage werden summiert.',
     rankMeasure: 'Nach Kennzahl',
     rankNeedMeasure: 'Fügen Sie eine Kennzahl hinzu, nach der die Rangfolge gebildet wird.',
     needBlock: 'Wählen Sie eine Tabelle oder ein Diagramm aus, um es zu sortieren.',
@@ -735,6 +744,10 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     exportHint: 'Druckt diese Berichtsregisterkarte als PDF, mit Ihrem eigenen Datenzugriff',
     unsaved:
       'Das PDF wird aus dem gespeicherten Dokument erstellt; speichern Sie zuerst, um Ihre Änderungen einzubeziehen',
+    saveFirstTitle: 'Vor dem Export speichern?',
+    saveFirst:
+      'Das PDF wird aus dem gespeicherten Dokument erstellt, und Sie haben nicht gespeicherte Änderungen.',
+    saveAndExport: 'Speichern und exportieren',
     done: 'Das PDF wurde heruntergeladen.',
     error: 'Das PDF konnte nicht erstellt werden.',
   },

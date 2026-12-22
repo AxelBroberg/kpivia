@@ -575,6 +575,27 @@ func (e CheckStatus) Valid() bool {
 	}
 }
 
+// Defines values for ColumnSemanticCombine.
+const (
+	ColumnSemanticCombineMax  ColumnSemanticCombine = "max"
+	ColumnSemanticCombineMin  ColumnSemanticCombine = "min"
+	ColumnSemanticCombineNone ColumnSemanticCombine = "none"
+)
+
+// Valid indicates whether the value is a known member of the ColumnSemanticCombine enum.
+func (e ColumnSemanticCombine) Valid() bool {
+	switch e {
+	case ColumnSemanticCombineMax:
+		return true
+	case ColumnSemanticCombineMin:
+		return true
+	case ColumnSemanticCombineNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ColumnSemanticRole.
 const (
 	ColumnSemanticRoleDimension ColumnSemanticRole = "dimension"
@@ -1159,13 +1180,16 @@ func (e DocumentDefinitionReportsBlocksRankingBy) Valid() bool {
 
 // Defines values for DocumentDefinitionReportsBlocksRankingOrder.
 const (
-	Bottom DocumentDefinitionReportsBlocksRankingOrder = "bottom"
-	Top    DocumentDefinitionReportsBlocksRankingOrder = "top"
+	AtLeast DocumentDefinitionReportsBlocksRankingOrder = "atLeast"
+	Bottom  DocumentDefinitionReportsBlocksRankingOrder = "bottom"
+	Top     DocumentDefinitionReportsBlocksRankingOrder = "top"
 )
 
 // Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksRankingOrder enum.
 func (e DocumentDefinitionReportsBlocksRankingOrder) Valid() bool {
 	switch e {
+	case AtLeast:
+		return true
 	case Bottom:
 		return true
 	case Top:
@@ -4822,6 +4846,9 @@ type CollectionInput struct {
 
 // ColumnSemantic Hints from the semantic layer about what a column means.
 type ColumnSemantic struct {
+	// Combine How values of several rows make one; absent means they add up.
+	Combine *ColumnSemanticCombine `json:"combine,omitempty"`
+
 	// Currency ISO 4217 code when `unit` is `currency`.
 	//
 	// Example: EUR
@@ -4832,6 +4859,9 @@ type ColumnSemantic struct {
 	Role   *ColumnSemanticRole `json:"role,omitempty"`
 	Unit   *ColumnSemanticUnit `json:"unit,omitempty"`
 }
+
+// ColumnSemanticCombine How values of several rows make one; absent means they add up.
+type ColumnSemanticCombine string
 
 // ColumnSemanticRole defines model for ColumnSemantic.Role.
 type ColumnSemanticRole string
@@ -5760,7 +5790,7 @@ type DocumentDefinition struct {
 		Blocks []struct {
 			Assignment *map[string]any `json:"assignment,omitempty"`
 
-			// Format The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours.
+			// Format The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle (the width of a column is in pixels), striped, density, totalsRow, rowHeight and headerHeight (table rows, pixels), crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours.
 			Format  *map[string]any `json:"format,omitempty"`
 			Formula *string         `json:"formula,omitempty"`
 			H       float32         `json:"h"`
@@ -5771,10 +5801,16 @@ type DocumentDefinition struct {
 			QueryId *string `json:"queryId,omitempty"`
 			Ranking *struct {
 				// By Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
-				By      *DocumentDefinitionReportsBlocksRankingBy   `json:"by,omitempty"`
-				Measure string                                      `json:"measure"`
-				N       int                                         `json:"n"`
-				Order   DocumentDefinitionReportsBlocksRankingOrder `json:"order"`
+				By      *DocumentDefinitionReportsBlocksRankingBy `json:"by,omitempty"`
+				Measure string                                    `json:"measure"`
+
+				// Min The smallest value kept when order is atLeast.
+				Min   *float32                                    `json:"min,omitempty"`
+				N     int                                         `json:"n"`
+				Order DocumentDefinitionReportsBlocksRankingOrder `json:"order"`
+
+				// Others Gathers what the ranking leaves out into one Others item.
+				Others *bool `json:"others,omitempty"`
 			} `json:"ranking,omitempty"`
 
 			// SectionId The section the block repeats in; x and y are then relative to the section band.
