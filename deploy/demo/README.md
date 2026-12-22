@@ -17,7 +17,7 @@ visitor -> Cloudflare (HTTPS, DDoS, rate limiting) -> Tunnel -> cloudflared -> k
 | Outgoing email | Disabled (no SMTP configured); report recipients are restricted to `demo.invalid` even if SMTP were added. |
 | Other outbound calls | Update check off, Have I Been Pwned off. The internal network has no internet access. |
 | Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, memory caps on every container (app 768 MB, database 640 MB) and a 2 GB swapfile. |
-| Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. |
+| Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. Uploaded files (Excel, CSV; at most 90 MB each) live on their own volume that the reset always empties, and snapshots never contain them. |
 | Secrets | Generated on the server by `bootstrap.sh` into `.env` and `secrets/` (both mode 600/700, never committed). |
 
 ## Setup (about 20 minutes, once)

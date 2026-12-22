@@ -27,6 +27,22 @@ services:
       postgres: { condition: service_healthy }
     networks: [backend]
 
+  # Makes the upload directory writable for the unprivileged app user (a new named
+  # volume is owned by root). Also used by snapshot.sh and reset.sh to save and
+  # restore the uploaded files together with the databases.
+  data-init:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    user: "0:0"
+    command: ["chown", "65532:65532", "/var/lib/kpivia"]
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - demo-data:/var/lib/kpivia
+    networks: [backend]
+
   kpivia:
     <<: *kpivia
     command: ["serve"]
@@ -34,6 +50,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      data-init: { condition: service_completed_successfully }
     environment:
       <<: *kpivia-env
       KPIVIA_HTTP_ADDR: ":8080"
@@ -54,7 +71,14 @@ services:
       GOMEMLIMIT: 600MiB
       GOMAXPROCS: "1"
       KPIVIA_DEFAULT_LANGUAGE: en
+      # Uploaded files (Excel, CSV) for "uploads" data sources live on the demo-data
+      # volume. Kept below Cloudflare's 100 MB request limit so people see Kpivia's
+      # own message instead of an anonymous 413 from Cloudflare.
+      KPIVIA_DATA_DIR: /var/lib/kpivia
+      KPIVIA_UPLOAD_MAX_MB: "90"
     secrets: [encryption_keys]
+    volumes:
+      - demo-data:/var/lib/kpivia
     networks:
       frontend: { ipv4_address: 172.29.10.10 }
       backend: {}
@@ -125,6 +149,7 @@ networks:
 
 volumes:
   postgres-data:
+  demo-data:
 
 secrets:
   encryption_keys:
