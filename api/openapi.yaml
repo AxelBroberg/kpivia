@@ -2747,7 +2747,7 @@ paths:
         table exists, `replace` swaps its contents and columns, `append` adds
         rows matching columns by name. Needs an edit grant on the source.
       tags: [datasources]
-      x-kpivia-permission: datasources.manage
+      x-kpivia-permission: uploads.write
       requestBody:
         required: true
         content:
@@ -2781,7 +2781,7 @@ paths:
       summary: Preview a file
       description: Infers the columns of a file and returns its first rows without loading it.
       tags: [datasources]
-      x-kpivia-permission: datasources.manage
+      x-kpivia-permission: uploads.write
       requestBody:
         required: true
         content:
@@ -2827,7 +2827,7 @@ paths:
         `uploadId` and `fileName` instead of `file`. Unfinished uploads expire
         after six hours. Needs an edit grant on the source.
       tags: [datasources]
-      x-kpivia-permission: datasources.manage
+      x-kpivia-permission: uploads.write
       requestBody:
         required: true
         content:
@@ -2884,7 +2884,7 @@ paths:
         before it. A piece may be sent again; gaps are refused. Needs an edit
         grant on the source.
       tags: [datasources]
-      x-kpivia-permission: datasources.manage
+      x-kpivia-permission: uploads.write
       parameters:
         - name: offset
           in: query
@@ -2937,7 +2937,7 @@ paths:
       operationId: dropUpload
       summary: Delete an uploaded table
       tags: [datasources]
-      x-kpivia-permission: datasources.manage
+      x-kpivia-permission: uploads.write
       responses:
         "204":
           description: Deleted.

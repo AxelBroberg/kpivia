@@ -12,6 +12,7 @@ Kpivia denies everything by default. Access comes from **roles** (instance-wide 
 | `query.builder` query with the visual builder | | ✓ | ✓ | ✓ | |
 | `export.download` download results and exports | | ✓ | ✓ | ✓ | |
 | `datasources.read` see data sources and schemas | | ✓ | ✓ | ✓ | |
+| `uploads.write` upload, replace and delete files in uploads data sources you have edit access to | | ✓ | ✓ | ✓ | |
 | `query.sql` run native SQL | | | ✓ | ✓ | |
 | `models.manage` edit semantic models and metrics | | | ✓ | ✓ | |
 | `datasources.manage`, `users.manage`, `groups.manage`, `roles.manage`, `tokens.manage`, `settings.manage` | | | | ✓ | |

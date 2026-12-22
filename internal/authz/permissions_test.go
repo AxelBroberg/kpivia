@@ -42,6 +42,9 @@ func TestBuiltInRoles(t *testing.T) {
 			}
 		}
 	}
+	if !slices.Contains(builtIn[RoleAnalyst], UploadsWrite) || slices.Contains(builtIn[RoleViewer], UploadsWrite) {
+		t.Error("uploads.write belongs to analyst and above, not viewer")
+	}
 	if slices.Contains(builtIn[RoleAnalyst], QuerySQL) {
 		t.Error("analyst must not run native SQL")
 	}
