@@ -85,3 +85,39 @@ func TestPrintHorizontalTableAndForm(t *testing.T) {
 		}
 	}
 }
+
+func TestPrintCrossTableKeepsDraggedWidths(t *testing.T) {
+	def := json.RawMessage(`{"reports":[{"id":"r1","name":"R","blocks":[{"id":"b1","type":"table","kind":"cross","queryId":"q1","w":600,
+"format":{"columnStyle":{"$row:pol":{"width":300},"$col:2025":{"width":60}}},
+"assignment":{"rows":["pol"],"columns":["year"],"values":["teu"]}}]}]}`)
+	pd, err := content.BuildPrint(def, "r1", map[string]content.PrintResult{"q1": {
+		Columns: []content.PrintColumn{{Name: "pol", Type: "string"}, {Name: "year", Type: "integer"}, {Name: "teu", Type: "integer"}},
+		Rows:    []map[string]any{{"pol": "A", "year": 2025.0, "teu": 1.0}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sub map[string]any
+	pages, err := layout.WithRegion(pd.Definition, []layout.Row{{}}, nil, func(id, _ string, link any) (layout.SubReport, error) {
+		d, r, err := pd.Subreport(id, link)
+		rows := make([]layout.Row, len(r))
+		for i := range r {
+			rows[i] = r[i]
+		}
+		_ = json.Unmarshal(d, &sub)
+		return layout.SubReport{Def: d, Rows: rows}, err
+	}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	widths := map[string]float64{}
+	for _, it := range pages[0].Items {
+		widths[it.Text] = it.W
+	}
+	// Pixels at 96 per inch; the total column has no saved width and takes 120.
+	for text, px := range map[string]float64{"A": 300, "2025": 60, "Total": 120} {
+		if want := px * 25.4 / 96; widths[text] < want-0.01 || widths[text] > want+0.01 {
+			t.Errorf("width of %q = %.2f mm, want %.2f", text, widths[text], want)
+		}
+	}
+}

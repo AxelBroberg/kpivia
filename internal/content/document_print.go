@@ -639,7 +639,7 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 	}
 	if b.Type == "table" && b.Kind == "cross" {
 		width, left := pd.blockBox(b)
-		if cp, ok := crossPrintOf(b, res, rows, left, width); ok {
+		if cp, ok := crossPrintOf(b, res, rows, left, width, pd.width); ok {
 			rows, bands, notes = cp.rows, cp.bands, nil
 		}
 	}
