@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Database, Plus } from 'lucide-react'
+import { Database, FileUp, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,7 +16,10 @@ import {
   dataSourceKeys,
   dataSourceKindsQueryOptions,
   dataSourcesQueryOptions,
+  UPLOADS_KIND,
 } from '@/api/datasources'
+import { myPermissionsQueryOptions } from '@/api/access'
+import { useErrorMessage } from '@/components/auth/hooks'
 import { FormError } from '@/components/auth/fields'
 import { SelectField, SourceForm } from '@/components/datasources/source-form'
 import { EmptyState, PageHeader } from '@/components/shell/page'
@@ -69,7 +72,16 @@ function DataSourcesPage() {
       <PageHeader
         title={t('dataSources.title')}
         description={t('dataSources.description')}
-        actions={forbidden ? undefined : add}
+        actions={
+          forbidden ? undefined : (
+            <>
+              {sources.data && kinds.data?.some((k) => k.kind === UPLOADS_KIND) && (
+                <UploadButton sources={sources.data} />
+              )}
+              {add}
+            </>
+          )
+        }
       />
       {sources.isPending ? (
         <Skeleton className="h-64 w-full" />
@@ -92,6 +104,45 @@ function DataSourcesPage() {
         <CreateDialog open={createOpen} onOpenChange={setCreateOpen} kinds={kinds.data} />
       )}
     </>
+  )
+}
+
+/** Goes to where files are uploaded, creating that data source the first time. */
+function UploadButton({ sources }: { sources: DataSource[] }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const errorMessage = useErrorMessage()
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const existing = sources.find((s) => s.kind === UPLOADS_KIND)
+  const open = (dataSourceId: string) =>
+    navigate({ to: '/data-sources/$dataSourceId', params: { dataSourceId } })
+  const create = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/datasources', {
+          body: { name: t('dataSources.uploadedFiles'), kind: UPLOADS_KIND },
+        }),
+      ),
+    onSuccess: async (src) => {
+      await queryClient.invalidateQueries({ queryKey: dataSourceKeys.all })
+      await open(src.id)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+  if (!existing && !permissions.data?.includes('datasources.manage')) return null
+  return (
+    <Button
+      variant="outline"
+      disabled={create.isPending}
+      onClick={() => {
+        if (existing) void open(existing.id)
+        else create.mutate()
+      }}
+    >
+      <FileUp aria-hidden="true" />
+      {t('dataSources.uploadFile')}
+    </Button>
   )
 }
 

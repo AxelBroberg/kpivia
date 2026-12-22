@@ -637,6 +637,7 @@ export const en = {
     },
   },
   models: {
+    createReport: 'Create report',
     chooseSource: 'Choose a data source',
     chooseTable: 'Choose a table',
     typeTable: 'Type the table name instead',
@@ -1257,6 +1258,8 @@ export const en = {
     },
   },
   dataSources: {
+    uploadFile: 'Upload a file',
+    uploadedFiles: 'Uploaded files',
     title: 'Data sources',
     description: 'Databases and files that Kpivia can query.',
     add: 'Add data source',
@@ -1348,6 +1351,8 @@ export const en = {
       },
     },
     files: {
+      createReport: 'Create report',
+      createReportFrom: 'Create report from {{table}}',
       createModel: 'Create model',
       createModelFrom: 'Create model from {{table}}',
       uploadTitle: 'Upload a file',

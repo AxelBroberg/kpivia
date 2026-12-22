@@ -685,6 +685,12 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     openAs: 'Openen als document',
     name: '{{name}} (document)',
   },
+  fromData: {
+    creating: 'Uw rapport wordt gemaakt…',
+    error:
+      'Het rapport kon niet worden gemaakt. Maak eerst een model van de tabel of probeer het opnieuw.',
+    rows: 'Rijen',
+  },
   print: {
     ribbon: 'Afdrukken',
     setup: 'Pagina-instelling',

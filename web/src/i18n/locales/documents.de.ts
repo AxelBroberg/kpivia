@@ -696,6 +696,12 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     openAs: 'Als Dokument öffnen',
     name: '{{name}} (Dokument)',
   },
+  fromData: {
+    creating: 'Ihr Bericht wird erstellt…',
+    error:
+      'Der Bericht konnte nicht erstellt werden. Erstellen Sie zuerst ein Modell aus der Tabelle oder versuchen Sie es erneut.',
+    rows: 'Zeilen',
+  },
   print: {
     ribbon: 'Drucken',
     setup: 'Seite einrichten',

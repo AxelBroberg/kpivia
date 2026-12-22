@@ -643,6 +643,7 @@ export const sv: Resources = {
     },
   },
   models: {
+    createReport: 'Skapa rapport',
     chooseSource: 'Välj en datakälla',
     chooseTable: 'Välj en tabell',
     typeTable: 'Skriv tabellnamnet i stället',
@@ -1269,6 +1270,8 @@ export const sv: Resources = {
     },
   },
   dataSources: {
+    uploadFile: 'Ladda upp en fil',
+    uploadedFiles: 'Uppladdade filer',
     title: 'Datakällor',
     description: 'Databaser och filer som Kpivia kan fråga.',
     add: 'Lägg till datakälla',
@@ -1360,6 +1363,8 @@ export const sv: Resources = {
       },
     },
     files: {
+      createReport: 'Skapa rapport',
+      createReportFrom: 'Skapa rapport från {{table}}',
       createModel: 'Skapa modell',
       createModelFrom: 'Skapa modell från {{table}}',
       uploadTitle: 'Ladda upp en fil',

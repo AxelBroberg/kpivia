@@ -671,6 +671,11 @@ export const documentsEn = {
     openAs: 'Open as document',
     name: '{{name}} (document)',
   },
+  fromData: {
+    creating: 'Creating your report…',
+    error: 'The report could not be created. Make a model from the table first, or try again.',
+    rows: 'Rows',
+  },
   print: {
     ribbon: 'Print',
     setup: 'Page setup',
