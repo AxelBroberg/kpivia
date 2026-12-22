@@ -11,6 +11,7 @@ import type { Question, QuestionDefinition } from '@/api/content'
 import {
   addBlock,
   addQuery,
+  assignField,
   autoAssign,
   emptyDocument,
   type BlockSpec,
@@ -82,7 +83,19 @@ export function documentFromQuery(
   const block = addBlock(withQuery.definition, 'r1', spec)
   if (!block.id) return withQuery.definition
   // SQL result columns are unknown until it runs: the block takes its data from the data panel.
-  return autoAssign(block.definition, 'r1', block.id, withQuery.id, queryObjects(query))
+  const objects = queryObjects(query)
+  // A table made for you shows everything the query returns; take out what you
+  // do not want. Charts start on one dimension and one measure.
+  if (spec.type === 'table' && spec.kind === 'vertical') {
+    const classify = () => undefined
+    const { id: blockId } = block
+    const { id: queryId } = withQuery
+    return objects.reduce<DocumentDefinition>(
+      (d, o) => assignField(d, 'r1', blockId, queryId, o.name, { classify }),
+      block.definition,
+    )
+  }
+  return autoAssign(block.definition, 'r1', block.id, withQuery.id, objects)
 }
 
 /** A one-query document for a question: its query, and one block of the matching kind with data. */

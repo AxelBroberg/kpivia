@@ -238,7 +238,7 @@ func (s *Server) ListDocumentAccess(ctx context.Context, req gen.ListDocumentAcc
 	if err != nil {
 		return nil, contentError(err)
 	}
-	return gen.ListDocumentAccess200JSONResponse(toAPIGrants(grants)), nil
+	return gen.ListDocumentAccess200JSONResponse(s.namedGrants(ctx, grants)), nil
 }
 
 // SetDocumentAccess implements gen.StrictServerInterface.

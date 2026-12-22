@@ -9540,6 +9540,8 @@ export interface components {
       principal: components['schemas']['Principal']
       /** @enum {string} */
       level: 'none' | 'view' | 'edit' | 'manage'
+      /** @description Display name of the user or group, when listing the grants of a document or dashboard. */
+      readonly name?: string
     }
     ResourceGrantList: {
       grants: components['schemas']['ResourceGrant'][]

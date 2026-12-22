@@ -153,8 +153,8 @@ function ShareDialog({
 
   const granted = new Set((grants.data ?? []).map((g) => `${g.principal.type}:${g.principal.id}`))
   const results = (search.data ?? []).filter((e) => !granted.has(`${e.type}:${e.id}`))
-  const nameOf = (type: string, id: string) =>
-    names[`${type}:${id}`] ?? t('dashboards.shareUnknown', { kind: kindLabel(type) })
+  const nameOf = ({ principal: { type, id }, name }: Grant) =>
+    name ?? names[`${type}:${id}`] ?? t('dashboards.shareUnknown', { kind: kindLabel(type) })
   const kindLabel = (type: string) =>
     type === 'group' ? t('dashboards.shareGroup') : t('dashboards.shareUser')
 
@@ -271,7 +271,7 @@ function ShareDialog({
           )}
           <ul className="grid gap-2">
             {(grants.data ?? []).map((g) => {
-              const name = nameOf(g.principal.type, g.principal.id)
+              const name = nameOf(g)
               return (
                 <li
                   key={`${g.principal.type}:${g.principal.id}`}
