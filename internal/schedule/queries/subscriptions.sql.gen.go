@@ -29,7 +29,7 @@ func (q *Queries) AdvanceSubscription(ctx context.Context, arg AdvanceSubscripti
 }
 
 const claimDueSubscriptions = `-- name: ClaimDueSubscriptions :many
-SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at FROM report_subscriptions
+SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule FROM report_subscriptions
 WHERE enabled AND next_run_at IS NOT NULL AND next_run_at <= $1::timestamptz
 ORDER BY next_run_at
 LIMIT $2::int
@@ -66,6 +66,7 @@ func (q *Queries) ClaimDueSubscriptions(ctx context.Context, arg ClaimDueSubscri
 			&i.LastRunAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Rule,
 		); err != nil {
 			return nil, err
 		}
@@ -164,7 +165,7 @@ func (q *Queries) GetRun(ctx context.Context, id uuid.UUID) (ReportRun, error) {
 }
 
 const getSubscription = `-- name: GetSubscription :one
-SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at FROM report_subscriptions WHERE id = $1
+SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule FROM report_subscriptions WHERE id = $1
 `
 
 func (q *Queries) GetSubscription(ctx context.Context, id uuid.UUID) (ReportSubscription, error) {
@@ -186,12 +187,13 @@ func (q *Queries) GetSubscription(ctx context.Context, id uuid.UUID) (ReportSubs
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
 
 const getSubscriptionForUpdate = `-- name: GetSubscriptionForUpdate :one
-SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at FROM report_subscriptions WHERE id = $1 FOR UPDATE
+SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule FROM report_subscriptions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetSubscriptionForUpdate(ctx context.Context, id uuid.UUID) (ReportSubscription, error) {
@@ -213,6 +215,7 @@ func (q *Queries) GetSubscriptionForUpdate(ctx context.Context, id uuid.UUID) (R
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
@@ -367,9 +370,9 @@ func (q *Queries) InsertRun(ctx context.Context, arg InsertRunParams) (ReportRun
 }
 
 const insertSubscription = `-- name: InsertSubscription :one
-INSERT INTO report_subscriptions (id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at
+INSERT INTO report_subscriptions (id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, rule)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+RETURNING id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule
 `
 
 type InsertSubscriptionParams struct {
@@ -385,6 +388,7 @@ type InsertSubscriptionParams struct {
 	SendAsOwner bool
 	Enabled     bool
 	NextRunAt   pgtype.Timestamptz
+	Rule        []byte
 }
 
 func (q *Queries) InsertSubscription(ctx context.Context, arg InsertSubscriptionParams) (ReportSubscription, error) {
@@ -401,6 +405,7 @@ func (q *Queries) InsertSubscription(ctx context.Context, arg InsertSubscription
 		arg.SendAsOwner,
 		arg.Enabled,
 		arg.NextRunAt,
+		arg.Rule,
 	)
 	var i ReportSubscription
 	err := row.Scan(
@@ -419,6 +424,7 @@ func (q *Queries) InsertSubscription(ctx context.Context, arg InsertSubscription
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
@@ -583,7 +589,7 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]ReportRun
 }
 
 const listSubscriptions = `-- name: ListSubscriptions :many
-SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at FROM report_subscriptions
+SELECT id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule FROM report_subscriptions
 WHERE ($1::uuid IS NULL OR owner_id = $1::uuid)
 ORDER BY lower(name), id
 `
@@ -613,6 +619,7 @@ func (q *Queries) ListSubscriptions(ctx context.Context, ownerID *uuid.UUID) ([]
 			&i.LastRunAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Rule,
 		); err != nil {
 			return nil, err
 		}
@@ -663,10 +670,10 @@ func (q *Queries) UpdateChannel(ctx context.Context, arg UpdateChannelParams) (D
 
 const updateSubscription = `-- name: UpdateSubscription :one
 UPDATE report_subscriptions
-SET name = $2, cron = $3, timezone = $4, format = $5, message = $6, send_as_owner = $7,
-    enabled = $8, next_run_at = $9::timestamptz, updated_at = now()
+SET name = $2, cron = $3, timezone = $4, format = $5, message = $6, send_as_owner = $7, rule = $9,
+    enabled = $8, next_run_at = $10::timestamptz, updated_at = now()
 WHERE id = $1
-RETURNING id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at
+RETURNING id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, last_run_at, created_at, updated_at, rule
 `
 
 type UpdateSubscriptionParams struct {
@@ -678,6 +685,7 @@ type UpdateSubscriptionParams struct {
 	Message     string
 	SendAsOwner bool
 	Enabled     bool
+	Rule        []byte
 	NextRunAt   pgtype.Timestamptz
 }
 
@@ -691,6 +699,7 @@ func (q *Queries) UpdateSubscription(ctx context.Context, arg UpdateSubscription
 		arg.Message,
 		arg.SendAsOwner,
 		arg.Enabled,
+		arg.Rule,
 		arg.NextRunAt,
 	)
 	var i ReportSubscription
@@ -710,6 +719,7 @@ func (q *Queries) UpdateSubscription(ctx context.Context, arg UpdateSubscription
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }

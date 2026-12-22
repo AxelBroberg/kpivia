@@ -100,17 +100,14 @@ func (s *Service) Tick(ctx context.Context) (int, error) {
 			enq = riverEnqueuer{rc}
 		}
 		for _, d := range due {
-			next, nerr := Next(d.Cron, d.Timezone, now)
-			var np *time.Time
-			if nerr == nil {
-				np = &next
-			} else {
+			np, due, nerr := advance(d.Cron, d.Rule, d.Timezone, now)
+			if nerr != nil {
 				logging.FromContext(ctx).WarnContext(ctx, "subscription schedule is invalid; it will not run again", "subscription", d.ID.String())
 			}
 			if err := q.AdvanceSubscription(ctx, queries.AdvanceSubscriptionParams{ID: d.ID, NextRunAt: tsOf(np), LastRunAt: now}); err != nil {
 				return err
 			}
-			if nerr != nil {
+			if !due {
 				continue
 			}
 			runID, err := uuid.NewV7()

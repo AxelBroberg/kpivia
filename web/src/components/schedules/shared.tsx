@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from '@tanstack/react-query'
-import { Plus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,16 +11,18 @@ import { questionQueryOptions } from '@/api/content'
 import {
   channelsQueryOptions,
   questionChoicesQueryOptions,
+  type ScheduleRule,
   type SubscriptionRecipient,
 } from '@/api/schedules'
 import { Field } from '@/components/auth/fields'
 import { SelectField } from '@/components/datasources/source-form'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { CRON_PRESETS, presetFor, timeZones } from '@/lib/cron-presets'
+import { NEW_RULE } from '@/lib/schedule-rule'
 import { cn } from '@/lib/utils'
 
 import { useScheduleAccess } from './access'
+import { RuleEditor } from './rule-editor'
 
 /** Problem details of a failed request; 422 details say what to fix. */
 export function ProblemError({ error }: { error: unknown }) {
@@ -159,58 +161,109 @@ export function QuestionPicker({
   )
 }
 
-/** Cron presets plus custom text, and an IANA time zone. */
-export function ScheduleFields({
-  cron,
-  timezone,
-  onChange,
-}: {
-  cron: string
+/** What a form holds of its schedule: a cron expression or a rule. */
+export interface When {
+  cron?: string
+  rule?: ScheduleRule
   timezone: string
-  onChange: (next: { cron: string; timezone: string }) => void
+}
+
+/**
+ * Simple presets, with everything else behind "Custom": days, weeks or months
+ * with their days and times, or a cron expression.
+ */
+export function ScheduleFields({
+  cron = '',
+  rule,
+  timezone,
+  allowRule = false,
+  onChange,
+}: When & {
+  /** Offer rules; without it, custom is a cron expression only. */
+  allowRule?: boolean
+  onChange: (next: When) => void
 }) {
   const { t } = useTranslation()
-  const [custom, setCustom] = useState(() => presetFor(cron) === 'custom')
+  const [custom, setCustom] = useState(() => !!rule || presetFor(cron) === 'custom')
   const selected = custom ? 'custom' : presetFor(cron)
   const zones = timeZones(timezone)
+  const pickRule = (next: ScheduleRule) => {
+    onChange({ cron: undefined, rule: next, timezone })
+  }
+  const pickCron = (next: string) => {
+    onChange({ cron: next, rule: undefined, timezone })
+  }
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <SelectField
-        label={t('schedules.form.schedule')}
-        value={selected}
-        onChange={(e) => {
-          const id = e.target.value
-          if (id === 'custom') {
-            setCustom(true)
-            return
-          }
-          setCustom(false)
-          const preset = CRON_PRESETS.find((p) => p.id === id)
-          if (preset) onChange({ cron: preset.cron, timezone })
-        }}
-      >
-        {CRON_PRESETS.map((p) => (
-          <option key={p.id} value={p.id}>
-            {t(`schedules.presets.${p.id}`)}
-          </option>
-        ))}
-        <option value="custom">{t('schedules.presets.custom')}</option>
-      </SelectField>
-      <SelectField
-        label={t('schedules.form.timezone')}
-        value={timezone}
-        onChange={(e) => {
-          onChange({ cron, timezone: e.target.value })
-        }}
-      >
-        {zones.map((z) => (
-          <option key={z} value={z}>
-            {z}
-          </option>
-        ))}
-      </SelectField>
-      {custom && (
-        <div className="sm:col-span-2">
+    <div className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label={t('schedules.form.schedule')}
+          value={selected}
+          onChange={(e) => {
+            const id = e.target.value
+            if (id === 'custom') {
+              setCustom(true)
+              if (allowRule) pickRule(NEW_RULE)
+              return
+            }
+            setCustom(false)
+            const preset = CRON_PRESETS.find((p) => p.id === id)
+            if (preset) pickCron(preset.cron)
+          }}
+        >
+          {CRON_PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {t(`schedules.presets.${p.id}`)}
+            </option>
+          ))}
+          <option value="custom">{t('schedules.presets.custom')}</option>
+        </SelectField>
+        <SelectField
+          label={t('schedules.form.timezone')}
+          value={timezone}
+          onChange={(e) => {
+            onChange({ cron: rule ? undefined : cron, rule, timezone: e.target.value })
+          }}
+        >
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      {custom && allowRule && (
+        <SelectField
+          label={t('schedules.rule.repeat')}
+          value={rule?.repeat ?? 'cron'}
+          onChange={(e) => {
+            const repeat = e.target.value as ScheduleRule['repeat'] | 'cron'
+            if (repeat === 'cron') {
+              pickCron('0 8 * * 1')
+              return
+            }
+            pickRule({
+              ...NEW_RULE,
+              times: rule?.times ?? NEW_RULE.times,
+              start: rule?.start,
+              end: rule?.end,
+              repeat,
+              weekdays: repeat === 'weekly' ? [1] : undefined,
+              monthDays: repeat === 'monthly' ? [1] : undefined,
+            })
+          }}
+        >
+          {(['daily', 'weekly', 'monthly', 'cron'] as const).map((r) => (
+            <option key={r} value={r}>
+              {t(`schedules.rule.repeats.${r}`)}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {custom &&
+        (rule ? (
+          <RuleEditor rule={rule} onChange={pickRule} />
+        ) : (
           <Field
             label={t('schedules.form.cron')}
             hint={t('schedules.form.cronHint')}
@@ -220,16 +273,20 @@ export function ScheduleFields({
             spellCheck={false}
             required
             onChange={(e) => {
-              onChange({ cron: e.target.value, timezone })
+              pickCron(e.target.value)
             }}
           />
-        </div>
-      )}
+        ))}
     </div>
   )
 }
 
-/** Recipients of a report or alert: users, e-mail addresses and channels. */
+const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+$/
+
+/**
+ * Who gets a report or alert: email addresses, typed or pasted several at a
+ * time, and chat channels if there are any.
+ */
 export function RecipientsEditor({
   recipients,
   onChange,
@@ -240,37 +297,46 @@ export function RecipientsEditor({
   max: number
 }) {
   const { t } = useTranslation()
-  const { settings, canListUsers, users } = useScheduleAccess()
+  const { settings, users } = useScheduleAccess()
   const channels = useQuery(channelsQueryOptions)
-  const kinds: SubscriptionRecipient['kind'][] = [
-    ...(canListUsers ? (['user'] as const) : []),
-    ...(settings.data?.emailEnabled ? (['email'] as const) : []),
-    ...((channels.data?.length ?? 0) > 0 ? (['channel'] as const) : []),
-  ]
-  const [kind, setKind] = useState<SubscriptionRecipient['kind']>('email')
-  const [value, setValue] = useState('')
-  const active = kinds.includes(kind) ? kind : kinds[0]
+  const emailOn = settings.data?.emailEnabled === true
+  const [text, setText] = useState('')
+  const [rejected, setRejected] = useState(false)
+  const listId = useId()
 
+  const userOf = (id?: string) => users.find((u) => u.id === id)
   const label = (r: SubscriptionRecipient): string => {
-    if (r.label) return r.label
     if (r.kind === 'email') return r.email ?? ''
-    if (r.kind === 'user')
-      return users.find((u) => u.id === r.userId)?.displayName ?? r.userId ?? ''
-    return channels.data?.find((c) => c.id === r.channelId)?.name ?? r.channelId ?? ''
+    if (r.kind === 'user') return userOf(r.userId)?.email ?? r.label ?? r.userId ?? ''
+    return r.label ?? channels.data?.find((c) => c.id === r.channelId)?.name ?? r.channelId ?? ''
   }
 
-  const add = () => {
-    const v = value.trim()
-    if (!v || !active) return
-    const next: SubscriptionRecipient =
-      active === 'user'
-        ? { kind: 'user', userId: v }
-        : active === 'email'
-          ? { kind: 'email', email: v }
-          : { kind: 'channel', channelId: v }
-    onChange([...recipients, next])
-    setValue('')
+  // Adds every address in value; what is not one stays in the field.
+  const add = (value: string) => {
+    const next = [...recipients]
+    const left: string[] = []
+    const have = new Set(next.map((r) => label(r).toLowerCase()))
+    // "Ada <ada@example.com>" is what mail programs copy.
+    const tokens = value
+      .replace(/[^,;<\n]*<([^<>]*)>/g, ' $1 ')
+      .split(/[\s,;]+/)
+      .filter(Boolean)
+    for (const token of tokens) {
+      const user = users.find((u) => u.email.toLowerCase() === token.toLowerCase())
+      // Without outgoing email only people with an account can be chosen.
+      if (next.length >= max || !EMAIL.test(token) || (!emailOn && !user)) {
+        left.push(token)
+      } else if (!have.has(token.toLowerCase())) {
+        have.add(token.toLowerCase())
+        next.push(emailOn ? { kind: 'email', email: token } : { kind: 'user', userId: user?.id })
+      }
+    }
+    setText(left.join(' '))
+    setRejected(left.length > 0)
+    if (next.length !== recipients.length) onChange(next)
   }
+
+  const unused = (channels.data ?? []).filter((c) => !recipients.some((r) => r.channelId === c.id))
 
   return (
     <fieldset className="grid gap-3">
@@ -282,9 +348,11 @@ export function RecipientsEditor({
               key={`${r.kind}-${label(r)}-${String(i)}`}
               className="flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs"
             >
-              <span className="text-muted-foreground">
-                {t(`schedules.recipientKind.${r.kind}`)}:
-              </span>
+              {r.kind === 'channel' && (
+                <span className="text-muted-foreground">
+                  {t('schedules.recipientKind.channel')}:
+                </span>
+              )}
               <span>{label(r)}</span>
               <button
                 type="button"
@@ -300,80 +368,67 @@ export function RecipientsEditor({
           ))}
         </ul>
       )}
-      {active ? (
-        <div className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
-          <SelectField
-            label={t('schedules.form.recipientKind')}
-            value={active}
-            onChange={(e) => {
-              setKind(e.target.value as SubscriptionRecipient['kind'])
-              setValue('')
-            }}
-          >
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {t(`schedules.recipientKind.${k}`)}
-              </option>
-            ))}
-          </SelectField>
-          {active === 'email' ? (
-            <Field
-              label={t('schedules.form.recipientEmail')}
-              type="email"
-              value={value}
-              autoComplete="off"
-              onChange={(e) => {
-                setValue(e.target.value)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  add()
-                }
-              }}
-            />
-          ) : (
-            <SelectField
-              label={t(
-                active === 'user'
-                  ? 'schedules.form.recipientUser'
-                  : 'schedules.form.recipientChannel',
-              )}
-              value={value}
-              onChange={(e) => {
-                setValue(e.target.value)
-              }}
-            >
-              <option value="">{t('schedules.form.choose')}</option>
-              {active === 'user'
-                ? users
-                    .filter((u) => u.status === 'active')
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.displayName} ({u.email})
-                      </option>
-                    ))
-                : (channels.data ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-            </SelectField>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!value.trim() || recipients.length >= max}
-            onClick={add}
-          >
-            <Plus aria-hidden="true" />
-            {t('schedules.form.addRecipient')}
-          </Button>
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('schedules.form.noRecipientKinds')}</p>
+      <Field
+        label={t('schedules.form.recipientEmail')}
+        hint={t(emailOn ? 'schedules.form.emailsHint' : 'schedules.form.accountsHint')}
+        type="text"
+        inputMode="email"
+        list={listId}
+        value={text}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(e) => {
+          const v = e.target.value
+          setRejected(false)
+          if (/[,;]$/.test(v)) add(v)
+          else setText(v)
+        }}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.getData('text')
+          if (!/[\s,;]/.test(pasted.trim())) return
+          e.preventDefault()
+          add(`${text} ${pasted}`)
+        }}
+        onBlur={() => {
+          if (text) add(text)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            add(text)
+          }
+        }}
+      />
+      <datalist id={listId}>
+        {users.map((u) => (
+          <option key={u.id} value={u.email}>
+            {u.displayName}
+          </option>
+        ))}
+      </datalist>
+      {rejected && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(emailOn ? 'schedules.form.badEmail' : 'schedules.form.noSuchAccount')}
+        </p>
       )}
-      <p className="text-xs text-muted-foreground">{t('schedules.form.recipientsHint', { max })}</p>
+      {unused.length > 0 && (
+        <SelectField
+          label={t('schedules.form.recipientChannel')}
+          value=""
+          onChange={(e) => {
+            if (e.target.value) {
+              onChange([...recipients, { kind: 'channel', channelId: e.target.value }])
+            }
+          }}
+        >
+          <option value="">{t('schedules.form.choose')}</option>
+          {unused.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
     </fieldset>
   )
 }

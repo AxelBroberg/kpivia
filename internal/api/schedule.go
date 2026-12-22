@@ -50,7 +50,7 @@ func toAPISubscription(s schedule.Subscription) gen.Subscription {
 	}
 	return gen.Subscription{
 		Id: s.ID, OwnerId: s.OwnerID, Name: s.Name, TargetKind: gen.SubscriptionTargetKind(s.TargetKind), TargetId: s.TargetID,
-		Cron: s.Cron, Timezone: s.Timezone, Format: gen.SubscriptionFormat(s.Format), Message: s.Message,
+		Cron: s.Cron, Rule: toAPIRule(s.Rule), Timezone: s.Timezone, Format: gen.SubscriptionFormat(s.Format), Message: s.Message,
 		SendAsOwner: s.SendAsOwner, Enabled: s.Enabled, NextRunAt: s.NextRunAt, LastRunAt: s.LastRunAt,
 		Recipients: rs, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
@@ -69,9 +69,33 @@ func fromAPISubscription(in gen.SubscriptionInput) schedule.Input {
 		enabled = *in.Enabled
 	}
 	return schedule.Input{
-		Name: in.Name, TargetKind: string(deref(in.TargetKind)), TargetID: in.TargetId, Cron: in.Cron, Timezone: in.Timezone, Format: string(in.Format),
+		Name: in.Name, TargetKind: string(deref(in.TargetKind)), TargetID: in.TargetId, Cron: deref(in.Cron), Rule: fromAPIRule(in.Rule), Timezone: in.Timezone, Format: string(in.Format),
 		Message: deref(in.Message), SendAsOwner: deref(in.SendAsOwner), Enabled: enabled, Recipients: rs,
 	}
+}
+
+// The API and stored rules have the same JSON form.
+func toAPIRule(r *schedule.Rule) *gen.ScheduleRule {
+	return convertRule[gen.ScheduleRule](r)
+}
+
+func fromAPIRule(r *gen.ScheduleRule) *schedule.Rule {
+	return convertRule[schedule.Rule](r)
+}
+
+func convertRule[T, S any](in *S) *T {
+	if in == nil {
+		return nil
+	}
+	b, err := json.Marshal(in)
+	if err != nil {
+		return nil
+	}
+	out := new(T)
+	if json.Unmarshal(b, out) != nil {
+		return nil
+	}
+	return out
 }
 
 func toAPIChannel(c schedule.Channel) gen.DeliveryChannel {
@@ -266,7 +290,7 @@ func toAPIAlert(a schedule.Alert) (gen.Alert, error) {
 	}
 	return gen.Alert{
 		Id: a.ID, OwnerId: a.OwnerID, Name: a.Name, TargetKind: gen.AlertTargetKind(a.TargetKind), TargetId: a.TargetID,
-		Condition: cond, Cron: a.Cron, Timezone: a.Timezone, RepeatMinutes: a.RepeatMinutes,
+		Condition: cond, Cron: a.Cron, Rule: toAPIRule(a.Rule), Timezone: a.Timezone, RepeatMinutes: a.RepeatMinutes,
 		NotifyOnRecovery: a.NotifyOnRecovery, SendAsOwner: a.SendAsOwner, Enabled: a.Enabled,
 		SnoozedUntil: a.SnoozedUntil, NextRunAt: a.NextRunAt, LastRunAt: a.LastRunAt, State: gen.AlertState(a.State),
 		Recipients: rs, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
@@ -288,7 +312,7 @@ func fromAPIAlert(in gen.AlertInput) (schedule.AlertInput, error) {
 		recovery = *in.NotifyOnRecovery
 	}
 	return schedule.AlertInput{
-		Name: in.Name, TargetID: in.TargetId, Condition: cond, Cron: in.Cron, Timezone: in.Timezone,
+		Name: in.Name, TargetID: in.TargetId, Condition: cond, Cron: deref(in.Cron), Rule: fromAPIRule(in.Rule), Timezone: in.Timezone,
 		RepeatMinutes: deref(in.RepeatMinutes), NotifyOnRecovery: recovery, SendAsOwner: deref(in.SendAsOwner),
 		Enabled: enabled, Recipients: sub.Recipients,
 	}, nil

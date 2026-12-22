@@ -9699,6 +9699,36 @@ export interface components {
       channelId?: string
       readonly label?: string
     }
+    /** @description A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart. */
+    ScheduleRule: {
+      /** @enum {string} */
+      repeat: 'daily' | 'weekly' | 'monthly'
+      /**
+       * @description Every N days, weeks or months, counted from `start` (today when not given).
+       * @default 1
+       */
+      every: number
+      /**
+       * @example [
+       *       "08:00",
+       *       "16:30"
+       *     ]
+       */
+      times: string[]
+      /** @description Weekly only; 0 is Sunday. */
+      weekdays?: number[]
+      /** @description Monthly only; 1 to 31, or -1 for the last day. A month without the day is skipped. */
+      monthDays?: number[]
+      /** @description Monthly only, instead of `monthDays`, for example the last Friday. */
+      monthWeekday?: {
+        /** @description 1 to 4, or -1 for the last. */
+        week: number
+        weekday: number
+      }
+      start?: string
+      /** @description The last day the schedule runs. */
+      end?: string
+    }
     SubscriptionInput: {
       name: string
       /**
@@ -9712,8 +9742,9 @@ export interface components {
        * @description The saved question or report, by `targetKind`. Ignored on update.
        */
       targetId: string
-      /** @description Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart. */
-      cron: string
+      /** @description Give `cron` or `rule`. Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart. */
+      cron?: string
+      rule?: components['schemas']['ScheduleRule']
       /**
        * @description IANA time zone the cron expression is evaluated in.
        * @example Europe/Stockholm
@@ -9742,6 +9773,7 @@ export interface components {
       /** Format: uuid */
       targetId: string
       cron: string
+      rule?: components['schemas']['ScheduleRule']
       timezone: string
       /** @enum {string} */
       format: 'none' | 'csv' | 'xlsx' | 'pdf'
@@ -9935,8 +9967,9 @@ export interface components {
        */
       targetId: string
       condition: components['schemas']['AlertCondition']
-      /** @description Five-field cron expression; evaluations must be at least 5 minutes apart. */
-      cron: string
+      /** @description Give `cron` or `rule`. Five-field cron expression; evaluations must be at least 5 minutes apart. */
+      cron?: string
+      rule?: components['schemas']['ScheduleRule']
       /** @example Europe/Stockholm */
       timezone: string
       /**
@@ -9967,6 +10000,7 @@ export interface components {
       targetId: string
       condition: components['schemas']['AlertCondition']
       cron: string
+      rule?: components['schemas']['ScheduleRule']
       timezone: string
       repeatMinutes: number
       notifyOnRecovery: boolean

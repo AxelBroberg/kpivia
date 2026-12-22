@@ -642,3 +642,36 @@ func TestIntegrationScheduledReportPDF(t *testing.T) {
 		t.Error("pdf format accepted for a question")
 	}
 }
+
+// A schedule with a rule is stored, ticks, and makes its last run when it ends.
+func TestIntegrationRuleSchedule(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, options{})
+	aliceID, _, alice := e.user(t, authz.RoleAnalyst)
+	q := e.question(alice, t)
+	in := input(q, userR(aliceID))
+	in.Cron = ""
+	in.Rule = &schedule.Rule{Repeat: schedule.RepeatDaily, Times: []string{"09:00"}, End: "2026-12-16"}
+	sub, err := e.svc.Create(alice, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The clock is 07:00 UTC on 16 December, which is 08:00 in Stockholm, so
+	// the only run is the one at 09:00.
+	if sub.Rule == nil || sub.Cron != "" || sub.NextRunAt == nil || !sub.NextRunAt.Equal(e.now.Add(time.Hour)) {
+		t.Fatalf("created: %+v", sub)
+	}
+	e.now = *sub.NextRunAt
+	if n, err := e.svc.Tick(t.Context()); err != nil || n != 1 {
+		t.Fatalf("tick: %d %v", n, err)
+	}
+	got, err := e.svc.Get(alice, sub.ID)
+	if err != nil || got.NextRunAt != nil {
+		t.Fatalf("after the end: %+v %v", got, err)
+	}
+	both := input(q, userR(aliceID))
+	both.Rule = in.Rule
+	if _, err := e.svc.Create(alice, both); !errors.Is(err, schedule.ErrInvalid) {
+		t.Errorf("cron and rule: %v", err)
+	}
+}

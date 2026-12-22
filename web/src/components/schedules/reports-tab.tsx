@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/table'
 import { browserTimeZone } from '@/lib/cron-presets'
 import { formatDateTime } from '@/lib/format-time'
+import { describeRule } from '@/lib/schedule-rule'
 
 import {
   ProblemError,
@@ -155,7 +156,11 @@ export function ReportsTab() {
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.name}</TableCell>
                   <TableCell className="font-mono text-xs">
-                    {s.cron}
+                    {s.rule ? (
+                      <span className="font-sans">{describeRule(s.rule, t, i18n.language)}</span>
+                    ) : (
+                      s.cron
+                    )}
                     <span className="block font-sans text-muted-foreground">{s.timezone}</span>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
@@ -384,6 +389,8 @@ function SubscriptionDialog({
             />
           )}
           <ScheduleFields
+            allowRule
+            rule={form.rule}
             cron={form.cron}
             timezone={form.timezone}
             onChange={(next) => {

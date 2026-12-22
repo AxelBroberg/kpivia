@@ -29,6 +29,7 @@ type Alert struct {
 	LastRunAt        pgtype.Timestamptz
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	Rule             []byte
 }
 
 type AlertEvent struct {
@@ -155,4 +156,5 @@ type ReportSubscription struct {
 	LastRunAt   pgtype.Timestamptz
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Rule        []byte
 }

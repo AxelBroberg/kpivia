@@ -17136,6 +17136,65 @@ components:
           type: string
           readOnly: true
       required: [kind]
+    ScheduleRule:
+      type: object
+      description: A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+      properties:
+        repeat:
+          type: string
+          enum: [daily, weekly, monthly]
+        every:
+          type: integer
+          minimum: 1
+          maximum: 366
+          default: 1
+          description: Every N days, weeks or months, counted from `start` (today when not given).
+        times:
+          type: array
+          minItems: 1
+          maxItems: 24
+          items:
+            type: string
+            pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          example: ["08:00", "16:30"]
+        weekdays:
+          type: array
+          description: Weekly only; 0 is Sunday.
+          maxItems: 7
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+        monthDays:
+          type: array
+          description: Monthly only; 1 to 31, or -1 for the last day. A month without the day is skipped.
+          maxItems: 32
+          items:
+            type: integer
+            minimum: -1
+            maximum: 31
+        monthWeekday:
+          type: object
+          description: Monthly only, instead of `monthDays`, for example the last Friday.
+          properties:
+            week:
+              type: integer
+              minimum: -1
+              maximum: 4
+              description: 1 to 4, or -1 for the last.
+            weekday:
+              type: integer
+              minimum: 0
+              maximum: 6
+          required: [week, weekday]
+        start:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        end:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: The last day the schedule runs.
+      required: [repeat, times]
     SubscriptionInput:
       type: object
       properties:
@@ -17154,7 +17213,9 @@ components:
           description: The saved question or report, by `targetKind`. Ignored on update.
         cron:
           type: string
-          description: Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+          description: Give `cron` or `rule`. Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+        rule:
+          $ref: "#/components/schemas/ScheduleRule"
         timezone:
           type: string
           description: IANA time zone the cron expression is evaluated in.
@@ -17178,7 +17239,7 @@ components:
           maxItems: 50
           items:
             $ref: "#/components/schemas/SubscriptionRecipient"
-      required: [name, targetId, cron, timezone, format, recipients]
+      required: [name, targetId, timezone, format, recipients]
     Subscription:
       type: object
       properties:
@@ -17198,6 +17259,8 @@ components:
           format: uuid
         cron:
           type: string
+        rule:
+          $ref: "#/components/schemas/ScheduleRule"
         timezone:
           type: string
         format:
@@ -17558,7 +17621,9 @@ components:
           $ref: "#/components/schemas/AlertCondition"
         cron:
           type: string
-          description: Five-field cron expression; evaluations must be at least 5 minutes apart.
+          description: Give `cron` or `rule`. Five-field cron expression; evaluations must be at least 5 minutes apart.
+        rule:
+          $ref: "#/components/schemas/ScheduleRule"
         timezone:
           type: string
           example: Europe/Stockholm
@@ -17584,7 +17649,7 @@ components:
           maxItems: 50
           items:
             $ref: "#/components/schemas/SubscriptionRecipient"
-      required: [name, targetId, condition, cron, timezone, recipients]
+      required: [name, targetId, condition, timezone, recipients]
     Alert:
       type: object
       properties:
@@ -17606,6 +17671,8 @@ components:
           $ref: "#/components/schemas/AlertCondition"
         cron:
           type: string
+        rule:
+          $ref: "#/components/schemas/ScheduleRule"
         timezone:
           type: string
         repeatMinutes:
