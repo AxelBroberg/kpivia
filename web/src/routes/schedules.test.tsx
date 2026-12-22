@@ -235,7 +235,8 @@ describe('schedules page', () => {
       targetId: questionId,
       cron: '* * * * *',
       format: 'none',
-      recipients: [{ kind: 'email', email: 'a@example.com' }],
+      // Yourself is filled in already; others are added to it.
+      recipients: [{ kind: 'user' }, { kind: 'email', email: 'a@example.com' }],
     })
     expect(typeof sent.timezone).toBe('string')
   })
@@ -256,13 +257,10 @@ describe('schedules page', () => {
     await renderApp('/schedules')
     await user.click(await screen.findByRole('button', { name: 'New report' }))
     const dialog = await screen.findByRole('dialog')
-    await user.type(within(dialog).getByLabelText('Name'), 'Invoices')
     await user.selectOptions(within(dialog).getByLabelText('Target'), 'report')
     await within(dialog).findByRole('option', { name: 'Invoice list' })
     await user.selectOptions(within(dialog).getByLabelText('Paginated report'), reportId)
     await user.selectOptions(within(dialog).getByLabelText('Attachment format'), 'pdf')
-    await user.type(within(dialog).getByLabelText('Email address'), 'a@example.com')
-    await user.click(within(dialog).getByRole('button', { name: 'Add recipient' }))
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       expect(bodies(fetchMock, 'POST', '/api/v1/subscriptions')).toHaveLength(1)
@@ -271,7 +269,14 @@ describe('schedules page', () => {
       string,
       unknown
     >
-    expect(sent).toMatchObject({ targetKind: 'report', targetId: reportId, format: 'pdf' })
+    // Only the report and format were chosen: the rest is filled in.
+    expect(sent).toMatchObject({
+      name: 'Invoice list',
+      targetKind: 'report',
+      targetId: reportId,
+      format: 'pdf',
+      recipients: [{ kind: 'user' }],
+    })
   })
 
   it('hides send-as-owner for non-admins and email when it is disabled', async () => {

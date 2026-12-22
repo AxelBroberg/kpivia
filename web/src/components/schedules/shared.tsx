@@ -110,7 +110,7 @@ export function QuestionPicker({
   fixed,
 }: {
   value: string
-  onChange: (id: string) => void
+  onChange: (id: string, name: string) => void
   /** Editing: the target cannot be changed. */
   fixed?: boolean
 }) {
@@ -144,7 +144,8 @@ export function QuestionPicker({
         value={value}
         required
         onChange={(e) => {
-          onChange(e.target.value)
+          const id = e.target.value
+          onChange(id, items.find((q) => q.id === id)?.name ?? '')
         }}
       >
         <option value="">{t('schedules.form.questionPlaceholder')}</option>

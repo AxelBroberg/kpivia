@@ -18,6 +18,7 @@ import {
   alertsQueryOptions,
   alertToInput,
   scheduleKeys,
+  type SubscriptionRecipient,
 } from '@/api/schedules'
 import { Field } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
@@ -54,7 +55,7 @@ import {
   ScheduleFields,
   SendAsOwnerField,
 } from './shared'
-import { useScheduleAccess } from './access'
+import { useMyself, useScheduleAccess } from './access'
 
 const AGGREGATES = ['first', 'sum', 'min', 'max', 'avg', 'count'] as const
 const OPS = ['gt', 'gte', 'lt', 'lte', 'eq', 'neq'] as const
@@ -533,6 +534,12 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
   const set = (patch: Partial<AlertInput>) => {
     setForm((f) => ({ ...f, ...patch }))
   }
+  // A new one goes to yourself until you choose otherwise, and takes the name
+  // of what it watches until you type one.
+  const myself = useMyself()
+  const [chosen, setChosen] = useState<SubscriptionRecipient[]>()
+  const recipients = chosen ?? (alert ? form.recipients : myself)
+  const [targetName, setTargetName] = useState('')
   const save = useMutation({
     mutationFn: async (body: AlertInput) =>
       alert
@@ -571,14 +578,15 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            save.mutate(form)
+            save.mutate({ ...form, recipients, name: form.name.trim() || targetName })
           }}
         >
           <Field
             label={t('schedules.form.name')}
             value={form.name}
             maxLength={200}
-            required
+            placeholder={targetName}
+            required={!!alert}
             onChange={(e) => {
               set({ name: e.target.value })
             }}
@@ -586,7 +594,8 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
           <QuestionPicker
             value={form.targetId}
             fixed={!!alert}
-            onChange={(targetId) => {
+            onChange={(targetId, name) => {
+              setTargetName(name)
               set({ targetId })
             }}
           />
@@ -626,11 +635,9 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
             </div>
           </div>
           <RecipientsEditor
-            recipients={form.recipients}
+            recipients={recipients}
             max={settings.data?.maxRecipients ?? 50}
-            onChange={(recipients) => {
-              set({ recipients })
-            }}
+            onChange={setChosen}
           />
           {showSendAsOwner && (
             <SendAsOwnerField
@@ -646,7 +653,7 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
           <Button
             type="submit"
             form={formId}
-            disabled={save.isPending || form.recipients.length === 0 || !form.targetId}
+            disabled={save.isPending || recipients.length === 0 || !form.targetId}
           >
             {save.isPending ? t('auth.working') : t('schedules.save')}
           </Button>

@@ -52,7 +52,7 @@ import {
   SendAsOwnerField,
   TextareaField,
 } from './shared'
-import { useScheduleAccess } from './access'
+import { useMyself, useScheduleAccess } from './access'
 import { QueryError } from '@/components/admin/common'
 
 const FORMATS = ['none', 'csv', 'xlsx'] as const
@@ -282,6 +282,12 @@ function SubscriptionDialog({
   const set = (patch: Partial<SubscriptionInput>) => {
     setForm((f) => ({ ...f, ...patch }))
   }
+  // A new one goes to yourself until you choose otherwise, and takes the name
+  // of what it watches until you type one.
+  const myself = useMyself()
+  const [chosen, setChosen] = useState<SubscriptionRecipient[]>()
+  const recipients = chosen ?? (subscription ? form.recipients : myself)
+  const [targetName, setTargetName] = useState('')
   const save = useMutation({
     mutationFn: async (body: SubscriptionInput) =>
       subscription
@@ -320,14 +326,15 @@ function SubscriptionDialog({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            save.mutate(form)
+            save.mutate({ ...form, recipients, name: form.name.trim() || targetName })
           }}
         >
           <Field
             label={t('schedules.form.name')}
             value={form.name}
             maxLength={200}
-            required
+            placeholder={targetName}
+            required={!!subscription}
             onChange={(e) => {
               set({ name: e.target.value })
             }}
@@ -349,6 +356,7 @@ function SubscriptionDialog({
               value={form.targetKind}
               onChange={(e) => {
                 const targetKind = e.target.value as SubscriptionInput['targetKind']
+                setTargetName('')
                 set({ targetKind, targetId: '', format: 'none' })
               }}
             >
@@ -360,7 +368,8 @@ function SubscriptionDialog({
             <ReportPicker
               value={form.targetId}
               fixed={!!subscription}
-              onChange={(targetId) => {
+              onChange={(targetId, name) => {
+                setTargetName(name)
                 set({ targetId })
               }}
             />
@@ -368,7 +377,8 @@ function SubscriptionDialog({
             <QuestionPicker
               value={form.targetId}
               fixed={!!subscription}
-              onChange={(targetId) => {
+              onChange={(targetId, name) => {
+                setTargetName(name)
                 set({ targetId })
               }}
             />
@@ -394,11 +404,9 @@ function SubscriptionDialog({
             ))}
           </SelectField>
           <RecipientsEditor
-            recipients={form.recipients}
+            recipients={recipients}
             max={settings.data?.maxRecipients ?? 50}
-            onChange={(recipients: SubscriptionRecipient[]) => {
-              set({ recipients })
-            }}
+            onChange={setChosen}
           />
           <TextareaField
             label={t('schedules.form.message')}
@@ -422,7 +430,7 @@ function SubscriptionDialog({
           <Button
             type="submit"
             form={formId}
-            disabled={save.isPending || form.recipients.length === 0 || !form.targetId}
+            disabled={save.isPending || recipients.length === 0 || !form.targetId}
           >
             {save.isPending ? t('auth.working') : t('schedules.save')}
           </Button>
@@ -438,7 +446,7 @@ function ReportPicker({
   fixed,
 }: {
   value: string
-  onChange: (id: string) => void
+  onChange: (id: string, name: string) => void
   fixed: boolean
 }) {
   const { t } = useTranslation()
@@ -453,7 +461,8 @@ function ReportPicker({
       value={value}
       required
       onChange={(e) => {
-        onChange(e.target.value)
+        const id = e.target.value
+        onChange(id, items.find((r) => r.id === id)?.name ?? '')
       }}
     >
       <option value="">{t('schedules.form.reportPlaceholder')}</option>
