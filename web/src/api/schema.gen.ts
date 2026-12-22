@@ -1737,6 +1737,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/datasources/{dataSourceId}/uploads/pending': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start sending a large file in pieces
+     * @description For files too large for one request through a proxy. Returns an id;
+     *     send the pieces to it in order, then preview or load it by giving
+     *     `uploadId` and `fileName` instead of `file`. Unfinished uploads expire
+     *     after six hours. Needs an edit grant on the source.
+     */
+    post: operations['beginUpload']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/datasources/{dataSourceId}/uploads/pending/{uploadId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+        uploadId: string
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Send one piece of a large file
+     * @description Writes a piece (at most 64 MiB) at `offset`, the number of bytes
+     *     before it. A piece may be sent again; gaps are refused. Needs an edit
+     *     grant on the source.
+     */
+    put: operations['writeUploadPiece']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/datasources/{dataSourceId}/uploads/{table}': {
     parameters: {
       query?: never
@@ -8208,8 +8260,15 @@ export interface components {
       mode: 'create' | 'replace' | 'append'
       /** @description Drop the table this many days after the load; 0 or absent keeps it. */
       retentionDays?: number
+      /**
+       * Format: uuid
+       * @description A file sent in pieces, instead of `file`.
+       */
+      uploadId?: string
+      /** @description Name of the file named by `uploadId`. */
+      fileName?: string
       /** Format: binary */
-      file: string
+      file?: string
     }
     UploadTable: {
       name: string
@@ -12880,8 +12939,11 @@ export interface operations {
     requestBody: {
       content: {
         'multipart/form-data': {
+          /** Format: uuid */
+          uploadId?: string
+          fileName?: string
           /** Format: binary */
-          file: string
+          file?: string
         }
       }
     }
@@ -12897,6 +12959,85 @@ export interface operations {
       }
       400: components['responses']['Problem']
       404: components['responses']['Problem']
+      413: components['responses']['Problem']
+      422: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  beginUpload: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          fileName: string
+          /** Format: int64 */
+          size: number
+        }
+      }
+    }
+    responses: {
+      /** @description The pending upload. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            uploadId: string
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      413: components['responses']['Problem']
+      422: components['responses']['Problem']
+      429: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  writeUploadPiece: {
+    parameters: {
+      query?: {
+        offset?: number
+      }
+      header?: never
+      path: {
+        /** @description Data source ID. */
+        dataSourceId: components['parameters']['DataSourceId']
+        uploadId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/octet-stream': string
+      }
+    }
+    responses: {
+      /** @description Bytes received so far. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** Format: int64 */
+            received: number
+          }
+        }
+      }
+      400: components['responses']['Problem']
+      404: components['responses']['Problem']
+      409: components['responses']['Problem']
       413: components['responses']['Problem']
       422: components['responses']['Problem']
       default: components['responses']['Problem']

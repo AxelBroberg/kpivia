@@ -206,7 +206,7 @@ func (s *Service) Stage(ctx context.Context, id uuid.UUID, fileName string, r io
 		err = cerr
 	}
 	if err == nil && n > s.deps.MaxBytes {
-		err = fmt.Errorf("%w: the limit is %d MB", ErrTooLarge, s.deps.MaxBytes>>20)
+		err = s.tooLarge()
 	}
 	if err == nil && n == 0 {
 		err = fmt.Errorf("%w: the file is empty", ErrInvalid)
@@ -372,6 +372,7 @@ func (s *Service) Expire(ctx context.Context) (int, error) {
 			errs = append(errs, err)
 		}
 	}
+	errs = append(errs, s.expirePending(ctx))
 	return n, errors.Join(errs...)
 }
 

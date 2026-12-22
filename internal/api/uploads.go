@@ -42,6 +42,12 @@ func uploadError(err error) error {
 		return clientError(http.StatusNotFound, err.Error())
 	case errors.Is(err, uploads.ErrTooLarge):
 		return clientError(http.StatusRequestEntityTooLarge, err.Error())
+	case errors.Is(err, uploads.ErrNoPending):
+		return clientError(http.StatusNotFound, err.Error())
+	case errors.Is(err, uploads.ErrOffset):
+		return clientError(http.StatusConflict, err.Error())
+	case errors.Is(err, uploads.ErrBusy):
+		return clientError(http.StatusTooManyRequests, err.Error())
 	case errors.Is(err, datasource.ErrInvalidConfig):
 		// Such as a server without a data directory: say what is wrong.
 		return clientError(http.StatusUnprocessableEntity,
@@ -53,7 +59,8 @@ func uploadError(err error) error {
 }
 
 // uploadForm reads a multipart upload. Text fields must come before the
-// file, which is staged as soon as it arrives; the caller removes it.
+// file, which is staged as soon as it arrives. A form without a file names a
+// pending upload (uploadId, fileName). The caller removes the staged file.
 func (s *Server) uploadForm(ctx context.Context, id uuid.UUID, r *multipart.Reader) (map[string]string, *uploads.Staged, error) {
 	if r == nil {
 		return nil, nil, clientError(http.StatusBadRequest, "Send the file as multipart/form-data.")
@@ -94,6 +101,16 @@ func (s *Server) uploadForm(ctx context.Context, id uuid.UUID, r *multipart.Read
 		}
 		fields[name] = strings.TrimSpace(string(b))
 	}
+	if st == nil && fields["uploadId"] != "" {
+		upload, err := uuid.Parse(fields["uploadId"])
+		if err != nil {
+			return nil, nil, clientError(http.StatusBadRequest, "uploadId is not valid.")
+		}
+		st, err = s.deps.Uploads.StagePending(ctx, id, upload, fields["fileName"])
+		if err != nil {
+			return nil, nil, uploadError(err)
+		}
+	}
 	if st == nil {
 		return nil, nil, clientError(http.StatusBadRequest, "The form has no file.")
 	}
@@ -132,6 +149,10 @@ func (s *Server) UploadFile(ctx context.Context, req gen.UploadFileRequestObject
 	if err != nil {
 		return nil, uploadError(err)
 	}
+	if upload, err := uuid.Parse(fields["uploadId"]); err == nil {
+		// Loaded: a failure to clean up leaves it to expire.
+		_ = s.deps.Uploads.DiscardPending(ctx, req.DataSourceId, upload)
+	}
 	return gen.UploadFile201JSONResponse(toAPIUpload(t)), nil
 }
 
@@ -160,6 +181,37 @@ func (s *Server) PreviewUpload(ctx context.Context, req gen.PreviewUploadRequest
 		}{Name: c.Name, Type: c.Type})
 	}
 	return out, nil
+}
+
+// BeginUpload implements gen.StrictServerInterface.
+func (s *Server) BeginUpload(ctx context.Context, req gen.BeginUploadRequestObject) (gen.BeginUploadResponseObject, error) {
+	if err := s.requireUploads(ctx, authz.LevelEdit, req.DataSourceId); err != nil {
+		return nil, err
+	}
+	if req.Body == nil || req.Body.Size < 1 {
+		return nil, clientError(http.StatusUnprocessableEntity, "Give the file's name and size.")
+	}
+	upload, err := s.deps.Uploads.BeginPending(ctx, req.DataSourceId, req.Body.FileName, req.Body.Size)
+	if err != nil {
+		return nil, uploadError(err)
+	}
+	return gen.BeginUpload201JSONResponse{UploadId: upload}, nil
+}
+
+// WriteUploadPiece implements gen.StrictServerInterface.
+func (s *Server) WriteUploadPiece(ctx context.Context, req gen.WriteUploadPieceRequestObject) (gen.WriteUploadPieceResponseObject, error) {
+	if err := s.requireUploads(ctx, authz.LevelEdit, req.DataSourceId); err != nil {
+		return nil, err
+	}
+	var offset int64
+	if req.Params.Offset != nil {
+		offset = *req.Params.Offset
+	}
+	n, err := s.deps.Uploads.WritePending(ctx, req.DataSourceId, req.UploadId, offset, req.Body)
+	if err != nil {
+		return nil, uploadError(err)
+	}
+	return gen.WriteUploadPiece200JSONResponse{Received: n}, nil
 }
 
 // ListUploads implements gen.StrictServerInterface.
@@ -201,7 +253,7 @@ func toAPIUpload(t uploads.Table) gen.UploadTable {
 func uploadDeadline(timeout time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodPost && timeout > 0 &&
+			if (r.Method == http.MethodPost || r.Method == http.MethodPut) && timeout > 0 &&
 				strings.HasPrefix(r.URL.Path, "/api/v1/datasources/") && strings.Contains(r.URL.Path, "/uploads") {
 				rc := http.NewResponseController(w)
 				_ = rc.SetReadDeadline(time.Now().Add(timeout))

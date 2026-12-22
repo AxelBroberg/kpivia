@@ -1390,6 +1390,7 @@ export const nl: PartialResources = {
       retention: 'Bewaren (dagen)',
       retentionHint: 'Leeg of 0 bewaart de tabel.',
       upload: 'Uploaden',
+      sending: 'Bestand verzenden: {{percent}} %',
       uploading: 'Uploaden…',
       preview: 'Voorbeeld',
       previewCaption: 'De eerste rijen van het bestand',
