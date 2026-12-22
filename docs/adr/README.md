@@ -39,3 +39,4 @@ We record significant decisions using a lightweight MADR format. Status is one o
 | [0037](0037-public-links.md) | Public dashboard links: off by default, expiring, password, acting as the creator | Accepted |
 | [0036](0036-pwa-and-offline-snapshots.md) | Installable PWA and opt-in encrypted offline dashboard snapshots | Accepted |
 | [0039](0039-open-core-model.md) | Open-core model: Community, Business and Enterprise editions | Accepted |
+| [0040](0040-desktop-density.md) | Desktop density follows the pointer type | Accepted |

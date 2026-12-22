@@ -39,7 +39,7 @@ export function SeatNotice() {
   return (
     <section
       aria-label={t('license.seats.region')}
-      className={`mb-6 rounded-xl border p-4 ${seats.blocking ? 'border-destructive/50 bg-destructive/5' : 'bg-card'}`}
+      className={`mb-3 rounded-lg border px-3 py-2 ${seats.blocking ? 'border-destructive/50 bg-destructive/5' : 'bg-card'}`}
     >
       <div className="flex items-start gap-3">
         <Users aria-hidden="true" className="mt-0.5 size-5 shrink-0" />

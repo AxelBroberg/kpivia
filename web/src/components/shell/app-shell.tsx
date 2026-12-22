@@ -104,9 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onPrefetchCommand={() => void loadCommandMenu()}
         />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-          <div
-            className={fullWidth ? 'w-full px-2 py-3 md:px-3' : 'w-full px-4 py-6 md:px-6 md:py-8'}
-          >
+          <div className={fullWidth ? 'w-full px-2 py-3 md:px-3' : 'w-full px-4 py-4 md:px-5'}>
             <AdminAlertNotice />
             <UpdateNotice />
             <SeatNotice />
