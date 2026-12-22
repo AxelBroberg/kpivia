@@ -21,6 +21,8 @@ export interface Ranking {
   measure: string
   n: number
   order: 'top' | 'bottom'
+  /** What is ranked. Absent means the sum per group; `rows` ranks each result row on its own. */
+  by?: 'rows'
 }
 
 export const MAX_SORTS = 10
@@ -72,18 +74,59 @@ export function applySorts(
   return reorder(result, rows)
 }
 
-/** Keeps the top or bottom N rows by a measure, ordered by it (best first). */
-export function applyRanking(result: QueryResult, ranking: Ranking | undefined): QueryResult {
+/**
+ * The objects whose values make one ranked group: a chart's categories, a cross
+ * table's rows, and the dimensions a table shows. Without any, rows are ranked.
+ */
+export function rankGroups(
+  block: { type: string; kind: string },
+  slots: Partial<Record<'fields' | 'rows' | 'columns' | 'category' | 'series', string[]>>,
+  isMeasureField: (field: string) => boolean,
+): string[] {
+  if (block.type === 'chart') return slots.category ?? slots.series ?? []
+  if (block.type !== 'table') return []
+  if (block.kind === 'cross') return slots.rows ?? slots.columns ?? []
+  return (slots.fields ?? []).filter((f) => !isMeasureField(f))
+}
+
+/**
+ * Keeps the top or bottom N groups by the sum of a measure, or the top or
+ * bottom N rows when the ranking says so or there is nothing to group by. The
+ * best comes first; a group keeps all its rows, in their own order.
+ */
+export function applyRanking(
+  result: QueryResult,
+  ranking: Ranking | undefined,
+  groups: readonly string[] = [],
+): QueryResult {
   if (!ranking) return result
   const i = result.columns.findIndex((c) => c.name === ranking.measure)
   if (i < 0 || !Number.isFinite(ranking.n) || ranking.n < 1) return result
   const col = result.data[i] ?? []
-  const value = (r: number) => toNumber(col[r] ?? null)
+  const keys =
+    ranking.by === 'rows'
+      ? []
+      : groups
+          .filter((g) => g !== ranking.measure)
+          .map((g) => result.columns.findIndex((c) => c.name === g))
+          .filter((k) => k >= 0)
+  const ranked = new Map<string, { sum: number | null; rows: number[] }>()
+  for (const r of rowIndexes(result)) {
+    const key =
+      keys.length === 0 ? String(r) : JSON.stringify(keys.map((k) => result.data[k]?.[r] ?? null))
+    const group = ranked.get(key) ?? { sum: null, rows: [] }
+    ranked.set(key, group)
+    group.rows.push(r)
+    const value = toNumber(col[r] ?? null)
+    if (value !== null) group.sum = (group.sum ?? 0) + value
+  }
   const sign = ranking.order === 'top' ? -1 : 1
-  const rows = rowIndexes(result)
-    .filter((r) => value(r) !== null)
-    .sort((a, b) => sign * ((value(a) ?? 0) - (value(b) ?? 0)) || a - b)
+  const rows = [...ranked.values()]
+    .filter((g) => g.sum !== null)
+    // The sort is stable: equal sums keep the order they were first seen in.
+    .sort((a, b) => sign * ((a.sum ?? 0) - (b.sum ?? 0)))
     .slice(0, Math.floor(ranking.n))
+    .flatMap((g) => g.rows)
   return reorder(result, rows)
 }
 
@@ -91,8 +134,9 @@ export function applyRanking(result: QueryResult, ranking: Ranking | undefined):
 export function shapeResult(
   result: QueryResult,
   shape: { sorts?: readonly SortSpec[]; ranking?: Ranking },
+  groups?: readonly string[],
 ): QueryResult {
-  return applySorts(applyRanking(result, shape.ranking), shape.sorts)
+  return applySorts(applyRanking(result, shape.ranking, groups), shape.sorts)
 }
 
 /** Sets or changes the direction of a field's sort, keeping its place; a new sort goes last. */
