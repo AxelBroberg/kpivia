@@ -315,7 +315,7 @@ func PrintEmpty(definition json.RawMessage, reportID string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return len(p.head)+len(p.body) == 0, nil
+	return len(p.head)+len(p.sections) == 0, nil
 }
 
 // PrintQueryRefs returns the runs of stored queries that printing the report
