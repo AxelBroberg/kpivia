@@ -589,3 +589,29 @@ func TestShapeRowsRanking(t *testing.T) {
 		})
 	}
 }
+
+func TestShapeRowsOthers(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{
+		{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"},
+		{Name: "rate", Type: "decimal", Combine: "none"}, {Name: "peak", Type: "integer", Combine: "max"},
+	}}
+	for _, r := range [][]any{
+		{"A", "2025", 90.0, 1.0, 5.0}, {"B", "2025", 6.0, 2.0, 7.0}, {"C", "2025", 3.0, 3.0, 9.0}, {"C", "2026", 1.0, 3.0, 2.0},
+	} {
+		res.Rows = append(res.Rows, map[string]any{"port": r[0], "year": r[1], "teu": r[2], "rate": r[3], "peak": r[4]})
+	}
+	var b printBlock
+	def := `{"type":"table","kind":"cross","assignment":{"rows":["port"],"columns":["year"],"values":["teu"]},` +
+		`"sorts":[{"field":"port","dir":"desc"}],"ranking":{"measure":"teu","n":10,"order":"atLeast","min":10,"others":true}}`
+	if err := json.Unmarshal([]byte(def), &b); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range shapeRows(res, res.Rows, b) {
+		got = append(got, fmt.Sprint(r["port"], " ", r["year"], " ", r["teu"], " ", r["rate"], " ", r["peak"]))
+	}
+	want := "A 2025 90 1 5|Others 2025 9 <nil> 9|Others 2026 1 <nil> 2"
+	if s := strings.Join(got, "|"); s != want {
+		t.Errorf("got %q, want %q", s, want)
+	}
+}

@@ -678,6 +678,12 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     rankByRows: 'Einzelne Zeilen',
     rankNGroups: 'Anzahl Werte',
     rankRowsHint: 'Summen zählen nur die behaltenen Zeilen.',
+    others: 'Sonstige',
+    rankAtLeast: 'Mindestens ein Wert',
+    rankMin: 'Kleinster Wert',
+    rankOthers: 'Rest als Sonstige zusammenfassen',
+    rankOthersHint:
+      'Mittelwerte, eindeutige Anzahlen und berechnete Werte aus einem Modell bleiben bei Sonstige leer. Werte aus einer SQL-Abfrage werden summiert.',
     rankMeasure: 'Nach Kennzahl',
     rankNeedMeasure: 'Fügen Sie eine Kennzahl hinzu, nach der die Rangfolge gebildet wird.',
     needBlock: 'Wählen Sie eine Tabelle oder ein Diagramm aus, um es zu sortieren.',

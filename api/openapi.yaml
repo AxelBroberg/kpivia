@@ -12698,7 +12698,13 @@ components:
                           maximum: 1000
                         order:
                           type: string
-                          enum: [top, bottom]
+                          enum: [top, bottom, atLeast]
+                        min:
+                          type: number
+                          description: The smallest value kept when order is atLeast.
+                        others:
+                          type: boolean
+                          description: Gathers what the ranking leaves out into one Others item.
                         by:
                           type: string
                           enum: [rows]
@@ -13599,6 +13605,10 @@ components:
       type: object
       description: Hints from the semantic layer about what a column means.
       properties:
+        combine:
+          type: string
+          enum: [min, max, none]
+          description: How values of several rows make one; absent means they add up.
         role:
           type: string
           enum: [dimension, measure]

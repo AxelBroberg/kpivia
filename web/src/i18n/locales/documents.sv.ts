@@ -658,6 +658,12 @@ export const documentsSv: SectionResources<'documents'> = {
     rankByRows: 'Enskilda rader',
     rankNGroups: 'Antal värden',
     rankRowsHint: 'Totalerna räknar bara de rader som behålls.',
+    others: 'Övriga',
+    rankAtLeast: 'Minst ett värde',
+    rankMin: 'Minsta som behålls',
+    rankOthers: 'Samla resten som Övriga',
+    rankOthersHint:
+      'Medelvärden, unika antal och beräknade värden från en modell lämnas tomma i Övriga. Värden från en SQL-fråga summeras.',
     rankMeasure: 'Efter mått',
     rankNeedMeasure: 'Lägg till ett mått att rangordna efter.',
     needBlock: 'Välj en tabell eller ett diagram för att sortera det.',

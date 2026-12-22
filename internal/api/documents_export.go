@@ -275,7 +275,7 @@ func printSubreports(pd *content.PrintDocument) layout.SubreportFunc {
 func printResult(t *schedule.Table) content.PrintResult {
 	res := content.PrintResult{}
 	for _, c := range t.Columns {
-		res.Columns = append(res.Columns, content.PrintColumn{Name: c.Name, Label: c.Label, Type: c.Type, Format: c.Format})
+		res.Columns = append(res.Columns, content.PrintColumn{Name: c.Name, Label: c.Label, Type: c.Type, Format: c.Format, Combine: c.Combine})
 	}
 	n := 0
 	if len(t.Data) > 0 {

@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/AxelBroberg/kpivia/internal/schedule"
+	"github.com/AxelBroberg/kpivia/internal/semantic"
 )
 
 // annotateColumns gives the columns of a semantic result the display label
@@ -17,15 +18,36 @@ func (s *Server) annotateColumns(ctx context.Context, t *schedule.Table) {
 	byName := s.columnMeta(ctx)
 	for i := range t.Columns {
 		if m, ok := byName[t.Columns[i].Name]; ok {
-			t.Columns[i].Label, t.Columns[i].Format = m[0], m[1]
+			t.Columns[i].Label, t.Columns[i].Format, t.Columns[i].Combine = m.label, m.format, m.combine
 		}
+	}
+}
+
+// fieldMeta is what a result column takes from its semantic field.
+type fieldMeta struct {
+	label, format string
+	// combine is how values of several rows make one: empty to add them up,
+	// "min", "max", or "none" for an average, a distinct count or a metric.
+	combine string
+}
+
+func combineOf(agg semantic.AggFunc) string {
+	switch agg {
+	case semantic.AggSum, semantic.AggCount:
+		return ""
+	case semantic.AggMin:
+		return "min"
+	case semantic.AggMax:
+		return "max"
+	default:
+		return "none"
 	}
 }
 
 // columnMeta maps the names of semantic fields ("revenue" and
 // "sales.revenue") to their display label and number format. Best effort:
 // without the semantic layer the map is empty.
-func (s *Server) columnMeta(ctx context.Context) map[string][2]string {
+func (s *Server) columnMeta(ctx context.Context) map[string]fieldMeta {
 	st, err := s.semanticStore()
 	if err != nil {
 		return nil
@@ -34,21 +56,20 @@ func (s *Server) columnMeta(ctx context.Context) map[string][2]string {
 	if err != nil || p == nil {
 		return nil
 	}
-	byName := map[string][2]string{}
-	add := func(model, name, label, format string) {
-		m := [2]string{label, format}
+	byName := map[string]fieldMeta{}
+	add := func(model, name string, m fieldMeta) {
 		byName[name] = m
 		byName[model+"."+name] = m
 	}
 	for _, m := range p.Models {
 		for _, d := range m.Dimensions {
-			add(m.Name, d.Name, d.Label, d.Format)
+			add(m.Name, d.Name, fieldMeta{label: d.Label, format: d.Format})
 		}
 		for _, x := range m.Measures {
-			add(m.Name, x.Name, x.Label, x.Format)
+			add(m.Name, x.Name, fieldMeta{label: x.Label, format: x.Format, combine: combineOf(x.Agg)})
 		}
 		for _, x := range m.Metrics {
-			add(m.Name, x.Name, x.Label, x.Format)
+			add(m.Name, x.Name, fieldMeta{label: x.Label, format: x.Format, combine: "none"})
 		}
 	}
 	return byName

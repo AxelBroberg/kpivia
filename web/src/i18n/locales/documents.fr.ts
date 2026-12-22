@@ -674,6 +674,12 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     rankByRows: 'Lignes individuelles',
     rankNGroups: 'Valeurs à garder',
     rankRowsHint: 'Les totaux ne comptent que les lignes gardées.',
+    others: 'Autres',
+    rankAtLeast: 'Au moins une valeur',
+    rankMin: 'Plus petite gardée',
+    rankOthers: 'Regrouper le reste dans Autres',
+    rankOthersHint:
+      "Les moyennes, les comptes distincts et les valeurs calculées d'un modèle restent vides dans Autres. Les valeurs d'une requête SQL sont additionnées.",
     rankMeasure: 'Par mesure',
     rankNeedMeasure: 'Ajoutez une mesure pour classer.',
     needBlock: 'Sélectionnez un tableau ou un graphique pour le trier.',
