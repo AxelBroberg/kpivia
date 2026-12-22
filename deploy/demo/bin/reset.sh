@@ -16,7 +16,7 @@ done
 # Grants inside meridian are in the dump; the connect right is database-level.
 psql -c "REVOKE ALL ON DATABASE meridian FROM PUBLIC" -c "GRANT CONNECT ON DATABASE meridian TO meridian_ro"
 # Uploaded files never outlive a reset (visitors and the owner may upload real data to this public server).
-docker compose run --rm -T --no-deps --entrypoint sh data-init -c 'find /data -mindepth 1 -delete; chown 65532:65532 /data'
+docker compose run --rm -T --no-deps --entrypoint sh data-init -c 'find /var/lib/kpivia -mindepth 1 -delete; chown 65532:65532 /var/lib/kpivia'
 docker compose run --rm migrate     # a no-op unless the image was upgraded since the snapshot
 docker compose start kpivia
 echo "Demo reset at $(date -u +%FT%TZ)"
