@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { exportPrompts, pdfFileName } from './export-pdf'
+import { exportPrompts, exportFileName } from './export-pdf'
 import type { DocumentPrompt } from './prompts'
 
 const prompt = (id: string, type: DocumentPrompt['type'], optional = false): DocumentPrompt => ({
@@ -21,9 +21,9 @@ describe('export helpers', () => {
   })
 
   it('names the file after the document and the tab without unsafe characters', () => {
-    expect(pdfFileName('Sales: Q1/Q2', 'Overview')).toBe('Sales- Q1-Q2 - Overview.pdf')
-    expect(pdfFileName('Same', 'Same')).toBe('Same.pdf')
-    expect(pdfFileName('', '')).toBe('document.pdf')
-    expect(pdfFileName('Försäljning', 'Rapport')).toBe('Försäljning - Rapport.pdf')
+    expect(exportFileName('Sales: Q1/Q2', 'Overview', 'pdf')).toBe('Sales- Q1-Q2 - Overview.pdf')
+    expect(exportFileName('Same', 'Same', 'pdf')).toBe('Same.pdf')
+    expect(exportFileName('', '', 'pdf')).toBe('document.pdf')
+    expect(exportFileName('Försäljning', 'Rapport', 'pdf')).toBe('Försäljning - Rapport.pdf')
   })
 })

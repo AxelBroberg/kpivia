@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/xuri/excelize/v2"
@@ -53,6 +54,11 @@ func cellString(v any) string {
 		return ""
 	case string:
 		return csvSafe(x)
+	// Plain digits: large numbers must not come out as 1.234567e+06.
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(x), 'f', -1, 32)
 	default:
 		return fmt.Sprint(x)
 	}
@@ -85,18 +91,77 @@ func (t *Table) CSV() ([]byte, error) {
 // XLSX encodes t as a workbook with one sheet. Text is always stored as a
 // string, never as a formula.
 func (t *Table) XLSX() ([]byte, error) {
+	return Workbook([]Sheet{{Name: "Sheet1", Table: t}})
+}
+
+// Sheet is one named table of a workbook.
+type Sheet struct {
+	Name  string
+	Table *Table
+}
+
+// Workbook encodes the sheets as one workbook. Names are made valid and
+// unique for Excel.
+func Workbook(sheets []Sheet) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	sw, err := f.NewStreamWriter("Sheet1")
-	if err != nil {
+	used := map[string]bool{}
+	for i, s := range sheets {
+		name := sheetName(s.Name, used)
+		if i == 0 {
+			if err := f.SetSheetName("Sheet1", name); err != nil {
+				return nil, err
+			}
+		} else if _, err := f.NewSheet(name); err != nil {
+			return nil, err
+		}
+		if err := writeSheet(f, name, s.Table); err != nil {
+			return nil, err
+		}
+	}
+	var buf bytes.Buffer
+	if err := f.Write(&buf); err != nil {
 		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// sheetName is name as Excel accepts it (at most 31 characters, none of
+// []:*?/\, no apostrophe at an end) and not in used, ignoring case.
+func sheetName(name string, used map[string]bool) string {
+	clean := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`[]:*?/\`, r) {
+			return '-'
+		}
+		return r
+	}, name)
+	cut := func(n int) string {
+		r := []rune(clean)
+		return strings.Trim(string(r[:min(len(r), n)]), "' ")
+	}
+	out := cut(31)
+	if out == "" {
+		out, clean = "Table", "Table"
+	}
+	for i := 2; used[strings.ToLower(out)]; i++ {
+		suffix := fmt.Sprintf(" (%d)", i)
+		out = cut(31-len(suffix)) + suffix
+	}
+	used[strings.ToLower(out)] = true
+	return out
+}
+
+func writeSheet(f *excelize.File, name string, t *Table) error {
+	sw, err := f.NewStreamWriter(name)
+	if err != nil {
+		return err
 	}
 	row := make([]any, len(t.Columns))
 	for i, c := range t.Columns {
 		row[i] = header(c)
 	}
 	if err := sw.SetRow("A1", row); err != nil {
-		return nil, err
+		return err
 	}
 	// Number patterns are Excel's own syntax, so a column's pattern becomes
 	// the cell's number format and the file shows what the screen shows.
@@ -106,7 +171,7 @@ func (t *Table) XLSX() ([]byte, error) {
 			code := c.Format
 			id, err := f.NewStyle(&excelize.Style{CustomNumFmt: &code})
 			if err != nil {
-				return nil, err
+				return err
 			}
 			styles[i] = id
 		}
@@ -121,17 +186,10 @@ func (t *Table) XLSX() ([]byte, error) {
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, r+2)
 		if err := sw.SetRow(cell, row); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	if err := sw.Flush(); err != nil {
-		return nil, err
-	}
-	var buf bytes.Buffer
-	if err := f.Write(&buf); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return sw.Flush()
 }
 
 // rawCSV encodes t as CSV without formula neutralisation, for loading into a

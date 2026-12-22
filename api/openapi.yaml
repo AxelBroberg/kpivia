@@ -6439,7 +6439,7 @@ paths:
       - $ref: "#/components/parameters/DocumentId"
     post:
       operationId: exportDocument
-      summary: Export a report tab of a document as PDF
+      summary: Export a report tab of a document as PDF, Excel or CSV
       description: |
         Prints one report tab of the saved document through the paginated
         report engine (ADR-0028, ADR-0029). The server loads the stored
@@ -6451,7 +6451,12 @@ paths:
         margins, header and footer; sections print once per value, starting
         a new page when `break` is set. A query with more than 10,000 rows
         is refused with 422 instead of printing part of it, and so is a
-        report with no blocks, which would print as a blank page. Needs
+        report with no blocks, which would print as a blank page. The data
+        formats run the same queries and hold every row of each table and
+        chart, ranked and sorted as shown, with cross tables pivoted; a query
+        with more than 100,000 rows (or the data source's own limit) is
+        refused. Columns from merged dimensions, other queries and variables
+        are computed in the browser and are named in a Notes sheet. Needs
         `content.read` and, as the report PDF export, `export.download`.
         Every export is audited (document id, report id and format, never
         data).
@@ -6465,9 +6470,17 @@ paths:
               $ref: "#/components/schemas/ExportDocumentRequest"
       responses:
         "200":
-          description: The PDF document.
+          description: The file.
           content:
             application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            text/csv:
               schema:
                 type: string
                 format: binary
@@ -6484,6 +6497,44 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
         "504":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/documents/{documentId}/export/preview:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    post:
+      operationId: previewDocumentExport
+      summary: Lay out the PDF of a document, as pages
+      description: |
+        The first 20 pages `exportDocument` would print for the same body, as
+        positioned primitives for an on-screen preview. `format` must be
+        `pdf`. `truncated` says pages were left out. Runs the stored queries
+        as the caller, under the same rules, and needs `export.download`.
+      tags: [documents]
+      x-kpivia-permission: content.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportDocumentRequest"
+      responses:
+        "200":
+          description: The pages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportPreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
@@ -12192,7 +12243,7 @@ components:
                   properties:
                     kind:
                       type: string
-                      enum: [text, line, box]
+                      enum: [text, line, box, wedge]
                     x:
                       type: number
                     y:
@@ -12208,6 +12259,22 @@ components:
                     bold:
                       type: boolean
                     size:
+                      type: number
+                    italic:
+                      type: boolean
+                    colour:
+                      type: string
+                    fill:
+                      type: string
+                    border:
+                      type: string
+                    borderColour:
+                      type: string
+                    start:
+                      type: number
+                    end:
+                      type: number
+                    inner:
                       type: number
                   required: [kind, x, y, w, h]
             required: [number, width, height, items]
@@ -16250,6 +16317,39 @@ components:
           items:
             $ref: "#/components/schemas/SemanticValue"
       required: [hierarchyId, values]
+    ExportPageSetup:
+      type: object
+      description: |
+        Page setup for this PDF only, in place of the saved `print` object of
+        every exported tab.
+      properties:
+        page:
+          type: object
+          properties:
+            size:
+              type: string
+              enum: [A3, A4, A5, Letter, Legal]
+            orientation:
+              type: string
+              enum: [portrait, landscape]
+            margins:
+              type: object
+              properties:
+                top: {type: number, minimum: 0, maximum: 100}
+                right: {type: number, minimum: 0, maximum: 100}
+                bottom: {type: number, minimum: 0, maximum: 100}
+                left: {type: number, minimum: 0, maximum: 100}
+          required: [size, orientation]
+        header:
+          type: object
+          properties:
+            text: {type: string, maxLength: 500}
+          required: [text]
+        footer:
+          type: object
+          properties:
+            text: {type: string, maxLength: 500}
+          required: [text]
     ExportDocumentRequest:
       type: object
       description: |
@@ -16265,7 +16365,27 @@ components:
           description: ID of a report (tab) of the stored document.
         format:
           type: string
-          enum: [pdf]
+          enum: [pdf, xlsx, csv]
+          description: |
+            `pdf` prints the tab. `xlsx` writes the data of its tables and
+            charts, one sheet each. `csv` needs a tab with exactly one.
+        reportIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          description: "Tabs to export, in this order; without it, `reportId` only."
+          items:
+            type: string
+            pattern: "^[a-zA-Z0-9_-]{1,64}$"
+        blockIds:
+          type: array
+          maxItems: 100
+          description: For `xlsx` and `csv`, the tables and charts to include. Default all.
+          items:
+            type: string
+            maxLength: 64
+        setup:
+          $ref: "#/components/schemas/ExportPageSetup"
         prompts:
           type: array
           maxItems: 20

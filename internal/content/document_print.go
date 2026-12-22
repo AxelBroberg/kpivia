@@ -308,6 +308,33 @@ func printResult(results map[string]PrintResult, queryID, sectionID string) (Pri
 	return r, ok
 }
 
+// WithPrintSetup returns the definition with setup as the print object of the
+// named tabs, for one export. Nothing is stored.
+func WithPrintSetup(definition json.RawMessage, reportIDs []string, setup json.RawMessage) (json.RawMessage, error) {
+	if err := validatePrint(setup); err != nil {
+		return nil, err
+	}
+	var d map[string]json.RawMessage
+	var reports []map[string]json.RawMessage
+	if err := json.Unmarshal(definition, &d); err != nil {
+		return nil, fmt.Errorf("%w: document definition: fields have the wrong types", ErrInvalid)
+	}
+	if err := json.Unmarshal(d["reports"], &reports); err != nil {
+		return nil, fmt.Errorf("%w: document definition: fields have the wrong types", ErrInvalid)
+	}
+	for _, r := range reports {
+		var id string
+		if json.Unmarshal(r["id"], &id) == nil && slices.Contains(reportIDs, id) {
+			r["print"] = setup
+		}
+	}
+	var err error
+	if d["reports"], err = json.Marshal(reports); err != nil {
+		return nil, err
+	}
+	return json.Marshal(d)
+}
+
 // PrintEmpty reports that the report tab has no block to print, so that it
 // would come out as blank paper.
 func PrintEmpty(definition json.RawMessage, reportID string) (bool, error) {

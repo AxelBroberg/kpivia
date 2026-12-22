@@ -270,7 +270,8 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		if bs := borders(last); bs != "" {
 			el["border"], el["borderColour"] = bs, "#e2e8f0"
 		}
-		applyCrossZone(el, style, zone, align, isLabel || isTotalCol)
+		// Only headers and the totals row are bold, as on screen.
+		applyCrossZone(el, style, zone, align, false)
 		var rules []any
 		if layout.columnTotals {
 			// The totals row is the last row; it takes the totals zone.

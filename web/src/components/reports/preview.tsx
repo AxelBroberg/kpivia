@@ -10,14 +10,20 @@ import { QueryError } from '@/components/admin/common'
 import { Button } from '@/components/ui/button'
 
 /** Pixels per millimetre of the on-screen preview. */
-const SCALE = 3
+const DEFAULT_SCALE = 3
 /** Millimetres per typographic point. */
 const MM_PER_PT = 0.3528
 
 type PreviewPage = ReportPreview['pages'][number]
 
 /** A laid-out page: the engine's positioned primitives drawn to scale. */
-export function PreviewPageView({ page }: { page: PreviewPage }) {
+export function PreviewPageView({
+  page,
+  scale: SCALE = DEFAULT_SCALE,
+}: {
+  page: PreviewPage
+  scale?: number
+}) {
   const { t } = useTranslation()
   return (
     <div
@@ -34,32 +40,88 @@ export function PreviewPageView({ page }: { page: PreviewPage }) {
           width: it.w * SCALE,
           height: it.h * SCALE,
         }
+        const edge = `1px solid ${it.borderColour ?? '#000'}`
+        const sides = it.border ?? ''
         if (it.kind === 'text') {
           return (
             <span
               key={i}
-              className="absolute overflow-hidden whitespace-nowrap"
+              className="absolute box-border overflow-hidden whitespace-nowrap"
               style={{
                 ...box,
-                textAlign: it.align === 'right' || it.align === 'center' ? it.align : 'left',
+                textAlign: it.align === 'right' ? 'right' : centred(it.align),
                 fontWeight: it.bold ? 700 : 400,
+                fontStyle: it.italic ? 'italic' : undefined,
                 fontSize: (it.size ?? 10) * MM_PER_PT * SCALE,
                 lineHeight: `${String(box.height)}px`,
+                paddingInline: SCALE,
+                color: it.colour,
+                backgroundColor: it.fill,
+                borderLeft: sides.includes('l') ? edge : undefined,
+                borderTop: sides.includes('t') ? edge : undefined,
+                borderRight: sides.includes('r') ? edge : undefined,
+                borderBottom: sides.includes('b') ? edge : undefined,
               }}
             >
               {it.text}
             </span>
           )
         }
+        if (it.kind === 'wedge') {
+          return <Wedge key={i} item={it} box={box} />
+        }
         return (
           <span
             key={i}
-            className={it.kind === 'box' ? 'absolute border border-black' : 'absolute bg-black'}
-            style={it.kind === 'line' ? { ...box, height: Math.max(1, box.height) } : box}
+            className="absolute"
+            style={
+              it.kind === 'line'
+                ? {
+                    ...box,
+                    height: Math.max(1, box.height),
+                    backgroundColor: it.borderColour ?? '#000',
+                  }
+                : { ...box, border: edge, backgroundColor: it.fill }
+            }
           />
         )
       })}
     </div>
+  )
+}
+
+// The engine spells it "centre"; reports written by hand may say "center".
+const centred = (align: string | undefined) => (align?.startsWith('cent') ? 'center' : 'left')
+
+/** A pie or donut slice, with angles clockwise from twelve o'clock. */
+function Wedge({
+  item,
+  box,
+}: {
+  item: PreviewPage['items'][number]
+  box: { left: number; top: number; width: number; height: number }
+}) {
+  const r = Math.min(box.width, box.height) / 2
+  const start = item.start ?? 0
+  const sweep = (item.end ?? 0) - start
+  if (r <= 0 || sweep <= 0) return null
+  const at = (deg: number, radius: number) => {
+    const a = (deg * Math.PI) / 180
+    return `${String(box.width / 2 + radius * Math.sin(a))},${String(box.height / 2 - radius * Math.cos(a))}`
+  }
+  const steps = Math.max(Math.ceil(sweep / 3), 1)
+  const angles = Array.from({ length: steps + 1 }, (_, i) => start + (sweep * i) / steps)
+  const points = angles.map((a) => at(a, r))
+  if (item.inner) points.push(...angles.reverse().map((a) => at(a, r * (item.inner ?? 0))))
+  else if (sweep < 360) points.push(at(0, 0))
+  return (
+    <svg className="absolute" style={box} aria-hidden="true">
+      <polygon
+        points={points.join(' ')}
+        fill={item.fill ?? 'none'}
+        stroke={item.borderColour ?? 'none'}
+      />
+    </svg>
   )
 }
 

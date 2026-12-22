@@ -242,19 +242,26 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   left out of a table with a visible note; report filters and input controls
   are not applied (prompts are); drill state; of a block's format only number
   formats, alignment and hidden columns print (see "Block formats"); a cross table with more
-  than 12 column keys prints as a plain list with a note; more than one section per report; a print preview (the PDF is the preview).
-  Fonts are the PDF core fonts of ADR-0028 (Windows-1252), so text outside
+  than 12 column keys prints as a plain list with a note; more than one section per report; Fonts are the PDF core fonts of ADR-0028 (Windows-1252), so text outside
   western European languages is not supported yet.
 - **Tables print as on screen.** Column titles repeat on every page a table
   continues on. A cross table shades every other row, shows a dash where there
   is no data and sizes columns by their content. A horizontal table (its first
   50 records) and a form (its first record) print one line per field; records
   that do not fit the page continue in groups below.
-- **Client.** "Export PDF" (a 44 px button, shown with `export.download`) in
-  the top bar in Design and Reading mode downloads the active tab with the
-  current prompt and page filter answers; it prints the SAVED document, so with
-  unsaved changes it asks to save first. A tab with no blocks is refused. Page setup is a lazy dialog opened from the
-  ribbon.
+- **Client.** One "Export" button (44 px, shown with `export.download`) opens
+  a window for PDF, Excel or CSV. It starts on the open tab with its page
+  setup, so downloading is one press. The preview is the server's own page
+  layout of the same request (`export/preview`, first 20 pages). The server
+  exports the SAVED document, so unsaved changes are saved first. Page settings
+  changed in the window apply to that file only, unless the person saves them
+  as the tabs' page setup, which scheduled PDFs also use. A tab with no blocks
+  is refused.
+- **Data export.** `xlsx` writes one sheet per table or chart of the chosen
+  tabs and `csv` exactly one, with every row (up to 100,000 per query, else
+  refused), ranked and sorted as shown and cross tables pivoted. It runs the
+  stored queries as the caller and is audited like the PDF. Columns computed in
+  the browser are named in a Notes sheet, not silently dropped.
 - **Engine fix.** Landscape pages were written as portrait by the PDF output
   (fpdf swaps the size for a landscape page); the size is now given in portrait
   and the page keeps its shape.
