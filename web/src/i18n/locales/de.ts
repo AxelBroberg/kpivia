@@ -1370,6 +1370,10 @@ export const de: PartialResources = {
         'Zertifikat und Hostnamen prüfen, es sei denn, der Server kann keines bereitstellen.',
       uploadsHint:
         'Laden Sie nach dem Erstellen der Quelle CSV-, Excel- oder Parquet-Dateien auf dem Tab Dateien hoch.',
+      advanced: 'Erweitert',
+      nameHint: 'Leer lassen, um den Namen der Datenbank zu verwenden.',
+      pasteHint:
+        'Sie können hier eine ganze Verbindungszeichenfolge einfügen, um die Felder auszufüllen.',
       sshKept: 'Der SSH-Tunnel über {{host}} bleibt bestehen; ändern Sie ihn über die API.',
     },
     tls: {

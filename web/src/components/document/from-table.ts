@@ -42,11 +42,14 @@ export async function modelForTable(
   sourceName: string,
   tableName: string,
   rowsLabel: string,
-  wait = 1000,
+  { schema, wait = 1000 }: { schema?: string; wait?: number } = {},
 ): Promise<SemanticModel['model']> {
   const models = await queryClient.query({ ...modelsQueryOptions, staleTime: 0 })
   const existing = models.find(
-    (m) => m.model.data_source === sourceName && m.model.table?.name === tableName,
+    (m) =>
+      m.model.data_source === sourceName &&
+      m.model.table?.name === tableName &&
+      (!schema || !m.model.table.schema || m.model.table.schema === schema),
   )
   if (existing) return existing.model
 
@@ -55,7 +58,7 @@ export async function modelForTable(
   if (!source) throw new Error('no such data source')
   for (let i = 0; i < SYNC_TRIES; i++) {
     const catalog = await queryClient.query({ ...catalogQueryOptions(source.id), staleTime: 0 })
-    const table = findTable(catalog.tables, { name: tableName })
+    const table = findTable(catalog.tables, { schema, name: tableName })
     if (table) {
       const definition = addColumns(
         {

@@ -203,6 +203,10 @@ function SourcesTable({ sources, kinds }: { sources: DataSource[]; kinds: DataSo
   )
 }
 
+// The databases most people connect, listed first; the others keep their order.
+const COMMON = ['postgres', 'mysql', 'mssql']
+const rank = (k: DataSourceKind) => COMMON.indexOf(k.kind) + 1 || COMMON.length + 1
+
 function CreateDialog({
   open,
   onOpenChange,
@@ -215,7 +219,9 @@ function CreateDialog({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [kind, setKind] = useState(kinds[0]?.kind ?? '')
+  const sorted = [...kinds].sort((a, b) => rank(a) - rank(b))
+  const [kind, setKind] = useState(sorted[0]?.kind ?? '')
+  const sources = useQuery(dataSourcesQueryOptions)
   const selected = kinds.find((k) => k.kind === kind)
   const create = useMutation({
     mutationFn: async (body: DataSourceInput) =>
@@ -249,7 +255,7 @@ function CreateDialog({
             create.reset()
           }}
         >
-          {kinds.map((k) => (
+          {sorted.map((k) => (
             <option key={k.kind} value={k.kind}>
               {k.displayName}
             </option>
@@ -260,6 +266,7 @@ function CreateDialog({
             key={selected.kind}
             id="create-source-form"
             kind={selected}
+            takenNames={new Set(sources.data?.map((s) => s.name))}
             error={create.error}
             onSubmit={(input) => {
               create.mutate(input)

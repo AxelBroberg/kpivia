@@ -1325,6 +1325,9 @@ export const sv: Resources = {
       tlsHint: 'Verifiera certifikat och värdnamn om inte servern saknar certifikat.',
       uploadsHint:
         'När källan har skapats laddar du upp CSV-, Excel- eller Parquet-filer under fliken Filer.',
+      advanced: 'Avancerat',
+      nameHint: 'Lämna tomt för att namnge efter databasen.',
+      pasteHint: 'Du kan klistra in en hel anslutningssträng här så fylls fälten i.',
       sshKept: 'SSH-tunneln via {{host}} behålls; ändra den via API:t.',
     },
     tls: {

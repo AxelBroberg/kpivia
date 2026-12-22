@@ -1354,6 +1354,9 @@ export const nl: PartialResources = {
       tlsHint: 'Controleer het certificaat en de hostnaam, tenzij de server er geen kan aanbieden.',
       uploadsHint:
         'Upload na het aanmaken van de bron CSV-, Excel- of Parquet-bestanden op het tabblad Bestanden.',
+      advanced: 'Geavanceerd',
+      nameHint: 'Laat leeg om de naam van de database te gebruiken.',
+      pasteHint: 'Plak hier een volledige verbindingsreeks om de velden in te vullen.',
       sshKept: 'De SSH-tunnel via {{host}} blijft behouden; wijzig deze via de API.',
     },
     tls: {
