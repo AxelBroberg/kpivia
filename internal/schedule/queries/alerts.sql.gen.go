@@ -29,7 +29,7 @@ func (q *Queries) AdvanceAlert(ctx context.Context, arg AdvanceAlertParams) erro
 }
 
 const claimDueAlerts = `-- name: ClaimDueAlerts :many
-SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at FROM alerts
+SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule FROM alerts
 WHERE enabled AND next_run_at IS NOT NULL AND next_run_at <= $1::timestamptz
 ORDER BY next_run_at
 LIMIT $2::int
@@ -68,6 +68,7 @@ func (q *Queries) ClaimDueAlerts(ctx context.Context, arg ClaimDueAlertsParams) 
 			&i.LastRunAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Rule,
 		); err != nil {
 			return nil, err
 		}
@@ -101,7 +102,7 @@ func (q *Queries) DeleteAlertRecipients(ctx context.Context, alertID uuid.UUID) 
 }
 
 const getAlert = `-- name: GetAlert :one
-SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at FROM alerts WHERE id = $1
+SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule FROM alerts WHERE id = $1
 `
 
 func (q *Queries) GetAlert(ctx context.Context, id uuid.UUID) (Alert, error) {
@@ -125,6 +126,7 @@ func (q *Queries) GetAlert(ctx context.Context, id uuid.UUID) (Alert, error) {
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
@@ -155,9 +157,9 @@ func (q *Queries) GetAlertState(ctx context.Context, arg GetAlertStateParams) (A
 }
 
 const insertAlert = `-- name: InsertAlert :one
-INSERT INTO alerts (id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, next_run_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::timestamptz)
-RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at
+INSERT INTO alerts (id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, next_run_at, rule)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::timestamptz, $14)
+RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule
 `
 
 type InsertAlertParams struct {
@@ -174,6 +176,7 @@ type InsertAlertParams struct {
 	SendAsOwner      bool
 	Enabled          bool
 	NextRunAt        pgtype.Timestamptz
+	Rule             []byte
 }
 
 func (q *Queries) InsertAlert(ctx context.Context, arg InsertAlertParams) (Alert, error) {
@@ -191,6 +194,7 @@ func (q *Queries) InsertAlert(ctx context.Context, arg InsertAlertParams) (Alert
 		arg.SendAsOwner,
 		arg.Enabled,
 		arg.NextRunAt,
+		arg.Rule,
 	)
 	var i Alert
 	err := row.Scan(
@@ -211,6 +215,7 @@ func (q *Queries) InsertAlert(ctx context.Context, arg InsertAlertParams) (Alert
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
@@ -355,7 +360,7 @@ func (q *Queries) ListAlertRecipients(ctx context.Context, alertID uuid.UUID) ([
 }
 
 const listAlerts = `-- name: ListAlerts :many
-SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at FROM alerts
+SELECT id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule FROM alerts
 WHERE ($1::uuid IS NULL OR owner_id = $1::uuid)
 ORDER BY lower(name), id
 `
@@ -387,6 +392,7 @@ func (q *Queries) ListAlerts(ctx context.Context, ownerID *uuid.UUID) ([]Alert, 
 			&i.LastRunAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Rule,
 		); err != nil {
 			return nil, err
 		}
@@ -399,7 +405,7 @@ func (q *Queries) ListAlerts(ctx context.Context, ownerID *uuid.UUID) ([]Alert, 
 }
 
 const snoozeAlert = `-- name: SnoozeAlert :one
-UPDATE alerts SET snoozed_until = $2::timestamptz, updated_at = now() WHERE id = $1 RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at
+UPDATE alerts SET snoozed_until = $2::timestamptz, updated_at = now() WHERE id = $1 RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule
 `
 
 type SnoozeAlertParams struct {
@@ -428,6 +434,7 @@ func (q *Queries) SnoozeAlert(ctx context.Context, arg SnoozeAlertParams) (Alert
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }
@@ -435,9 +442,9 @@ func (q *Queries) SnoozeAlert(ctx context.Context, arg SnoozeAlertParams) (Alert
 const updateAlert = `-- name: UpdateAlert :one
 UPDATE alerts
 SET name = $2, condition = $3, cron = $4, timezone = $5, repeat_minutes = $6, notify_on_recovery = $7,
-    send_as_owner = $8, enabled = $9, next_run_at = $10::timestamptz, updated_at = now()
+    send_as_owner = $8, enabled = $9, rule = $10, next_run_at = $11::timestamptz, updated_at = now()
 WHERE id = $1
-RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at
+RETURNING id, owner_id, name, target_kind, target_id, condition, cron, timezone, repeat_minutes, notify_on_recovery, send_as_owner, enabled, snoozed_until, next_run_at, last_run_at, created_at, updated_at, rule
 `
 
 type UpdateAlertParams struct {
@@ -450,6 +457,7 @@ type UpdateAlertParams struct {
 	NotifyOnRecovery bool
 	SendAsOwner      bool
 	Enabled          bool
+	Rule             []byte
 	NextRunAt        pgtype.Timestamptz
 }
 
@@ -464,6 +472,7 @@ func (q *Queries) UpdateAlert(ctx context.Context, arg UpdateAlertParams) (Alert
 		arg.NotifyOnRecovery,
 		arg.SendAsOwner,
 		arg.Enabled,
+		arg.Rule,
 		arg.NextRunAt,
 	)
 	var i Alert
@@ -485,6 +494,7 @@ func (q *Queries) UpdateAlert(ctx context.Context, arg UpdateAlertParams) (Alert
 		&i.LastRunAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Rule,
 	)
 	return i, err
 }

@@ -23,6 +23,7 @@ export type DeliveryChannelInput = components['schemas']['DeliveryChannelInput']
 export type RefreshJob = components['schemas']['RefreshJob']
 export type RefreshJobInput = components['schemas']['RefreshJobInput']
 export type ScheduleSettings = components['schemas']['ScheduleSettings']
+export type ScheduleRule = components['schemas']['ScheduleRule']
 
 export const scheduleKeys = {
   all: ['schedules'] as const,
@@ -113,7 +114,7 @@ export function subscriptionToInput(s: Subscription): SubscriptionInput {
     name: s.name,
     targetKind: s.targetKind,
     targetId: s.targetId,
-    cron: s.cron,
+    ...(s.rule ? { rule: s.rule } : { cron: s.cron }),
     timezone: s.timezone,
     format: s.format,
     message: s.message,
@@ -145,7 +146,7 @@ export function alertToInput(a: Alert): AlertInput {
     name: a.name,
     targetId: a.targetId,
     condition: a.condition,
-    cron: a.cron,
+    ...(a.rule ? { rule: a.rule } : { cron: a.cron }),
     timezone: a.timezone,
     repeatMinutes: a.repeatMinutes,
     notifyOnRecovery: a.notifyOnRecovery,

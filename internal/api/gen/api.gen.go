@@ -1033,19 +1033,19 @@ func (e DeliveryChannelInputKind) Valid() bool {
 
 // Defines values for DigestFrequency.
 const (
-	Daily   DigestFrequency = "daily"
-	Monthly DigestFrequency = "monthly"
-	Weekly  DigestFrequency = "weekly"
+	DigestFrequencyDaily   DigestFrequency = "daily"
+	DigestFrequencyMonthly DigestFrequency = "monthly"
+	DigestFrequencyWeekly  DigestFrequency = "weekly"
 )
 
 // Valid indicates whether the value is a known member of the DigestFrequency enum.
 func (e DigestFrequency) Valid() bool {
 	switch e {
-	case Daily:
+	case DigestFrequencyDaily:
 		return true
-	case Monthly:
+	case DigestFrequencyMonthly:
 		return true
-	case Weekly:
+	case DigestFrequencyWeekly:
 		return true
 	default:
 		return false
@@ -3203,6 +3203,27 @@ func (e SamlProviderInputNameIdFormat) Valid() bool {
 	}
 }
 
+// Defines values for ScheduleRuleRepeat.
+const (
+	ScheduleRuleRepeatDaily   ScheduleRuleRepeat = "daily"
+	ScheduleRuleRepeatMonthly ScheduleRuleRepeat = "monthly"
+	ScheduleRuleRepeatWeekly  ScheduleRuleRepeat = "weekly"
+)
+
+// Valid indicates whether the value is a known member of the ScheduleRuleRepeat enum.
+func (e ScheduleRuleRepeat) Valid() bool {
+	switch e {
+	case ScheduleRuleRepeatDaily:
+		return true
+	case ScheduleRuleRepeatMonthly:
+		return true
+	case ScheduleRuleRepeatWeekly:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchResultType.
 const (
 	SearchResultTypeCollection SearchResultType = "collection"
@@ -4223,8 +4244,11 @@ type Alert struct {
 	OwnerId          openapi_types.UUID      `json:"ownerId"`
 	Recipients       []SubscriptionRecipient `json:"recipients"`
 	RepeatMinutes    int                     `json:"repeatMinutes"`
-	SendAsOwner      bool                    `json:"sendAsOwner"`
-	SnoozedUntil     *time.Time              `json:"snoozedUntil"`
+
+	// Rule A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+	Rule         *ScheduleRule `json:"rule,omitempty"`
+	SendAsOwner  bool          `json:"sendAsOwner"`
+	SnoozedUntil *time.Time    `json:"snoozedUntil"`
 
 	// State Your own state; empty before the first evaluation or when you are not a recipient.
 	State      AlertState         `json:"state"`
@@ -4318,8 +4342,8 @@ type AlertInput struct {
 	// Condition `threshold` compares the aggregated column with `value`; `change` compares it with the previous evaluation (the first one is the baseline); `missing` only reports no data. `anomaly` reads the result as a time series (`column` over `timeColumn`) and fires when the latest point is an outlier against the seasonal norm of the earlier ones (ADR-0017); with too little history it reports ok. An empty result or NULL value is the `no_data` state for every kind.
 	Condition AlertCondition `json:"condition"`
 
-	// Cron Five-field cron expression; evaluations must be at least 5 minutes apart.
-	Cron             string                  `json:"cron"`
+	// Cron Give `cron` or `rule`. Five-field cron expression; evaluations must be at least 5 minutes apart.
+	Cron             *string                 `json:"cron,omitempty"`
 	Enabled          *bool                   `json:"enabled,omitempty"`
 	Name             string                  `json:"name"`
 	NotifyOnRecovery *bool                   `json:"notifyOnRecovery,omitempty"`
@@ -4327,6 +4351,9 @@ type AlertInput struct {
 
 	// RepeatMinutes Minutes between repeated notices while firing; 0 notifies once per change.
 	RepeatMinutes *int `json:"repeatMinutes,omitempty"`
+
+	// Rule A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+	Rule *ScheduleRule `json:"rule,omitempty"`
 
 	// SendAsOwner Evaluate as the owner for recipients without an account. Admin-controlled, audited, off by default.
 	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
@@ -8453,6 +8480,36 @@ type SaveDataPoliciesRequest struct {
 	Version int32 `json:"version"`
 }
 
+// ScheduleRule A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+type ScheduleRule struct {
+	// End The last day the schedule runs.
+	End *string `json:"end,omitempty"`
+
+	// Every Every N days, weeks or months, counted from `start` (today when not given).
+	Every *int `json:"every,omitempty"`
+
+	// MonthDays Monthly only; 1 to 31, or -1 for the last day. A month without the day is skipped.
+	MonthDays *[]int `json:"monthDays,omitempty"`
+
+	// MonthWeekday Monthly only, instead of `monthDays`, for example the last Friday.
+	MonthWeekday *struct {
+		// Week 1 to 4, or -1 for the last.
+		Week    int `json:"week"`
+		Weekday int `json:"weekday"`
+	} `json:"monthWeekday,omitempty"`
+	Repeat ScheduleRuleRepeat `json:"repeat"`
+	Start  *string            `json:"start,omitempty"`
+
+	// Times Example: ["08:00","16:30"]
+	Times []string `json:"times"`
+
+	// Weekdays Weekly only; 0 is Sunday.
+	Weekdays *[]int `json:"weekdays,omitempty"`
+}
+
+// ScheduleRuleRepeat defines model for ScheduleRule.Repeat.
+type ScheduleRuleRepeat string
+
 // ScheduleSettings defines model for ScheduleSettings.
 type ScheduleSettings struct {
 	EmailEnabled  bool `json:"emailEnabled"`
@@ -9043,22 +9100,25 @@ type SsoTestResultCode string
 
 // Subscription defines model for Subscription.
 type Subscription struct {
-	CreatedAt   time.Time               `json:"createdAt"`
-	Cron        string                  `json:"cron"`
-	Enabled     bool                    `json:"enabled"`
-	Format      SubscriptionFormat      `json:"format"`
-	Id          openapi_types.UUID      `json:"id"`
-	LastRunAt   *time.Time              `json:"lastRunAt"`
-	Message     string                  `json:"message"`
-	Name        string                  `json:"name"`
-	NextRunAt   *time.Time              `json:"nextRunAt"`
-	OwnerId     openapi_types.UUID      `json:"ownerId"`
-	Recipients  []SubscriptionRecipient `json:"recipients"`
-	SendAsOwner bool                    `json:"sendAsOwner"`
-	TargetId    openapi_types.UUID      `json:"targetId"`
-	TargetKind  SubscriptionTargetKind  `json:"targetKind"`
-	Timezone    string                  `json:"timezone"`
-	UpdatedAt   time.Time               `json:"updatedAt"`
+	CreatedAt  time.Time               `json:"createdAt"`
+	Cron       string                  `json:"cron"`
+	Enabled    bool                    `json:"enabled"`
+	Format     SubscriptionFormat      `json:"format"`
+	Id         openapi_types.UUID      `json:"id"`
+	LastRunAt  *time.Time              `json:"lastRunAt"`
+	Message    string                  `json:"message"`
+	Name       string                  `json:"name"`
+	NextRunAt  *time.Time              `json:"nextRunAt"`
+	OwnerId    openapi_types.UUID      `json:"ownerId"`
+	Recipients []SubscriptionRecipient `json:"recipients"`
+
+	// Rule A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+	Rule        *ScheduleRule          `json:"rule,omitempty"`
+	SendAsOwner bool                   `json:"sendAsOwner"`
+	TargetId    openapi_types.UUID     `json:"targetId"`
+	TargetKind  SubscriptionTargetKind `json:"targetKind"`
+	Timezone    string                 `json:"timezone"`
+	UpdatedAt   time.Time              `json:"updatedAt"`
 }
 
 // SubscriptionFormat defines model for Subscription.Format.
@@ -9069,13 +9129,16 @@ type SubscriptionTargetKind string
 
 // SubscriptionInput defines model for SubscriptionInput.
 type SubscriptionInput struct {
-	// Cron Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
-	Cron       string                  `json:"cron"`
+	// Cron Give `cron` or `rule`. Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart.
+	Cron       *string                 `json:"cron,omitempty"`
 	Enabled    *bool                   `json:"enabled,omitempty"`
 	Format     SubscriptionInputFormat `json:"format"`
 	Message    *string                 `json:"message,omitempty"`
 	Name       string                  `json:"name"`
 	Recipients []SubscriptionRecipient `json:"recipients"`
+
+	// Rule A schedule with times of day, for what a cron expression cannot say. Runs must be at least 5 minutes apart.
+	Rule *ScheduleRule `json:"rule,omitempty"`
 
 	// SendAsOwner Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
 	SendAsOwner *bool `json:"sendAsOwner,omitempty"`

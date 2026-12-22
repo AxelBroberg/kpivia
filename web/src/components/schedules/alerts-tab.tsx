@@ -606,6 +606,8 @@ function AlertDialog({ alert, onClose }: { alert: Alert | undefined; onClose: ()
             }}
           />
           <ScheduleFields
+            allowRule
+            rule={form.rule}
             cron={form.cron}
             timezone={form.timezone}
             onChange={(next) => {

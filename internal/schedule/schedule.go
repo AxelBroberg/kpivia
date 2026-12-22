@@ -191,6 +191,7 @@ type Input struct {
 	TargetKind  string
 	TargetID    uuid.UUID
 	Cron        string
+	Rule        *Rule // instead of Cron
 	Timezone    string
 	Format      string
 	Message     string
@@ -207,6 +208,7 @@ type Subscription struct {
 	TargetKind  string
 	TargetID    uuid.UUID
 	Cron        string
+	Rule        *Rule
 	Timezone    string
 	Format      string
 	Message     string
@@ -237,7 +239,7 @@ func tsOf(t *time.Time) pgtype.Timestamptz {
 func toSubscription(r queries.ReportSubscription) Subscription {
 	return Subscription{
 		ID: r.ID, OwnerID: r.OwnerID, Name: r.Name, TargetKind: r.TargetKind, TargetID: r.TargetID,
-		Cron: r.Cron, Timezone: r.Timezone, Format: r.Format, Message: r.Message, SendAsOwner: r.SendAsOwner,
+		Cron: r.Cron, Rule: parseRule(r.Rule), Timezone: r.Timezone, Format: r.Format, Message: r.Message, SendAsOwner: r.SendAsOwner,
 		Enabled: r.Enabled, NextRunAt: ptrTime(r.NextRunAt), LastRunAt: ptrTime(r.LastRunAt),
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
@@ -335,17 +337,14 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 			return nil, err
 		}
 	}
-	if !in.Enabled {
-		if _, err := Next(in.Cron, in.Timezone, s.deps.Now()); err != nil {
-			return nil, err
-		}
-		return nil, nil
-	}
-	n, err := Next(in.Cron, in.Timezone, s.deps.Now())
+	next, err := prepareSchedule(in.Cron, in.Rule, in.Timezone, s.deps.Now())
 	if err != nil {
 		return nil, err
 	}
-	return &n, nil
+	if !in.Enabled {
+		return nil, nil
+	}
+	return &next, nil
 }
 
 func (s *Service) validateRecipient(ctx context.Context, r *RecipientInput) error {
@@ -445,7 +444,7 @@ func (s *Service) Create(ctx context.Context, in Input) (Subscription, error) {
 		row, err := q.InsertSubscription(ctx, queries.InsertSubscriptionParams{
 			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: in.TargetKind, TargetID: in.TargetID,
 			Cron: in.Cron, Timezone: in.Timezone, Format: in.Format, Message: in.Message,
-			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next),
+			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule),
 		})
 		if err != nil {
 			return err
@@ -565,7 +564,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (Subscript
 		q := s.q.WithTx(tx)
 		row, err := q.UpdateSubscription(ctx, queries.UpdateSubscriptionParams{
 			ID: id, Name: in.Name, Cron: in.Cron, Timezone: in.Timezone, Format: in.Format, Message: in.Message,
-			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next),
+			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule),
 		})
 		if err != nil {
 			return err

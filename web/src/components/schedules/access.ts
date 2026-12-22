@@ -34,7 +34,7 @@ export function useMyself(): SubscriptionRecipient[] {
   const { settings, canListUsers } = useScheduleAccess()
   const user = useQuery(sessionQueryOptions).data?.user
   if (!user) return []
-  if (canListUsers) return [{ kind: 'user', userId: user.id, label: user.displayName }]
   if (settings.data?.emailEnabled) return [{ kind: 'email', email: user.email }]
+  if (canListUsers) return [{ kind: 'user', userId: user.id, label: user.email }]
   return []
 }

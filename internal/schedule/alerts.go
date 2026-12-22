@@ -28,6 +28,7 @@ type AlertInput struct {
 	TargetID         uuid.UUID
 	Condition        json.RawMessage
 	Cron             string
+	Rule             *Rule // instead of Cron
 	Timezone         string
 	RepeatMinutes    int
 	NotifyOnRecovery bool
@@ -45,6 +46,7 @@ type Alert struct {
 	TargetID         uuid.UUID
 	Condition        json.RawMessage
 	Cron             string
+	Rule             *Rule // instead of Cron
 	Timezone         string
 	RepeatMinutes    int
 	NotifyOnRecovery bool
@@ -65,7 +67,7 @@ type Alert struct {
 func toAlert(r queries.Alert) Alert {
 	return Alert{
 		ID: r.ID, OwnerID: r.OwnerID, Name: r.Name, TargetKind: r.TargetKind, TargetID: r.TargetID,
-		Condition: r.Condition, Cron: r.Cron, Timezone: r.Timezone, RepeatMinutes: int(r.RepeatMinutes),
+		Condition: r.Condition, Cron: r.Cron, Rule: parseRule(r.Rule), Timezone: r.Timezone, RepeatMinutes: int(r.RepeatMinutes),
 		NotifyOnRecovery: r.NotifyOnRecovery, SendAsOwner: r.SendAsOwner, Enabled: r.Enabled,
 		SnoozedUntil: ptrTime(r.SnoozedUntil), NextRunAt: ptrTime(r.NextRunAt), LastRunAt: ptrTime(r.LastRunAt),
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
@@ -105,7 +107,7 @@ func (s *Service) validateAlert(ctx context.Context, in *AlertInput, prevSendAsO
 			return nil, err
 		}
 	}
-	next, err := Next(in.Cron, in.Timezone, s.deps.Now())
+	next, err := prepareSchedule(in.Cron, in.Rule, in.Timezone, s.deps.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +193,7 @@ func (s *Service) CreateAlert(ctx context.Context, in AlertInput) (Alert, error)
 		if _, err := q.InsertAlert(ctx, queries.InsertAlertParams{
 			ID: id, OwnerID: sub.UserID, Name: in.Name, TargetKind: TargetQuestion, TargetID: in.TargetID, Condition: in.Condition,
 			Cron: in.Cron, Timezone: in.Timezone, RepeatMinutes: int32(in.RepeatMinutes), NotifyOnRecovery: in.NotifyOnRecovery, //nolint:gosec // validated to 0..10080
-			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next),
+			SendAsOwner: in.SendAsOwner, Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule),
 		}); err != nil {
 			return err
 		}
@@ -296,7 +298,7 @@ func (s *Service) UpdateAlert(ctx context.Context, id uuid.UUID, in AlertInput) 
 		if _, err := q.UpdateAlert(ctx, queries.UpdateAlertParams{
 			ID: id, Name: in.Name, Condition: in.Condition, Cron: in.Cron, Timezone: in.Timezone,
 			RepeatMinutes: int32(in.RepeatMinutes), NotifyOnRecovery: in.NotifyOnRecovery, SendAsOwner: in.SendAsOwner, //nolint:gosec // validated to 0..10080
-			Enabled: in.Enabled, NextRunAt: tsOf(next),
+			Enabled: in.Enabled, NextRunAt: tsOf(next), Rule: storedRule(in.Rule),
 		}); err != nil {
 			return err
 		}

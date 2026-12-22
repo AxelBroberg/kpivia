@@ -89,17 +89,14 @@ func (s *Service) TickAlerts(ctx context.Context) (int, error) {
 			enq = riverEnqueuer{rc}
 		}
 		for _, d := range due {
-			next, nerr := Next(d.Cron, d.Timezone, now)
-			var np *time.Time
-			if nerr == nil {
-				np = &next
-			} else {
+			np, due, nerr := advance(d.Cron, d.Rule, d.Timezone, now)
+			if nerr != nil {
 				logging.FromContext(ctx).WarnContext(ctx, "alert schedule is invalid; it will not run again", "alert", d.ID.String())
 			}
 			if err := q.AdvanceAlert(ctx, queries.AdvanceAlertParams{ID: d.ID, NextRunAt: tsOf(np), LastRunAt: now}); err != nil {
 				return err
 			}
-			if nerr != nil {
+			if !due {
 				continue
 			}
 			if _, err := enq.InsertTx(ctx, tx, AlertArgs{AlertID: d.ID}, nil); err != nil {

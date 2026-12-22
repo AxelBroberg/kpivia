@@ -19,8 +19,8 @@ RETURNING *;
 DELETE FROM delivery_channels WHERE id = $1;
 
 -- name: InsertSubscription :one
-INSERT INTO report_subscriptions (id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO report_subscriptions (id, owner_id, name, target_kind, target_id, cron, timezone, format, message, send_as_owner, enabled, next_run_at, rule)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING *;
 
 -- name: GetSubscription :one
@@ -36,7 +36,7 @@ ORDER BY lower(name), id;
 
 -- name: UpdateSubscription :one
 UPDATE report_subscriptions
-SET name = $2, cron = $3, timezone = $4, format = $5, message = $6, send_as_owner = $7,
+SET name = $2, cron = $3, timezone = $4, format = $5, message = $6, send_as_owner = $7, rule = sqlc.narg(rule),
     enabled = $8, next_run_at = sqlc.narg(next_run_at)::timestamptz, updated_at = now()
 WHERE id = $1
 RETURNING *;
