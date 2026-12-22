@@ -241,15 +241,19 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   (`v:`), merged dimensions (`m:`) and columns of another query (`q:`) are
   left out of a table with a visible note; report filters and input controls
   are not applied (prompts are); drill state; of a block's format only number
-  formats, alignment and hidden columns print (see "Block formats"); cross, horizontal and form tables print as a plain list of their
-  columns with a note; repeating column titles on each page of a long table;
-  more than one section per report; a print preview (the PDF is the preview).
+  formats, alignment and hidden columns print (see "Block formats"); a cross table with more
+  than 12 column keys prints as a plain list with a note; more than one section per report; a print preview (the PDF is the preview).
   Fonts are the PDF core fonts of ADR-0028 (Windows-1252), so text outside
   western European languages is not supported yet.
+- **Tables print as on screen.** Column titles repeat on every page a table
+  continues on. A cross table shades every other row, shows a dash where there
+  is no data and sizes columns by their content. A horizontal table (its first
+  50 records) and a form (its first record) print one line per field; records
+  that do not fit the page continue in groups below.
 - **Client.** "Export PDF" (a 44 px button, shown with `export.download`) in
   the top bar in Design and Reading mode downloads the active tab with the
-  current prompt and page filter answers; it prints the SAVED document, which the tooltip says
-  when there are unsaved changes. Page setup is a lazy dialog opened from the
+  current prompt and page filter answers; it prints the SAVED document, so with
+  unsaved changes it asks to save first. A tab with no blocks is refused. Page setup is a lazy dialog opened from the
   ribbon.
 - **Engine fix.** Landscape pages were written as portrait by the PDF output
   (fpdf swaps the size for a landscape page); the size is now given in portrait
