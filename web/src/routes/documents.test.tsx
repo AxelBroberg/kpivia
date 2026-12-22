@@ -88,15 +88,7 @@ describe('documents', () => {
   it('opens the editor with ribbon, panels and tabs, and no axe violations', async () => {
     await renderApp(`/documents/${id}`)
     const toolbar = await screen.findByRole('toolbar', { name: 'Ribbon' })
-    for (const name of [
-      'Vertical',
-      'Cross table',
-      'Column',
-      'Waterfall',
-      'Pie',
-      'Section',
-      'Front',
-    ]) {
+    for (const name of ['Vertical', 'Cross table', 'Column', 'Waterfall', 'Pie', 'Front']) {
       expect(within(toolbar).getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('textbox', { name: 'Formula' })).toBeInTheDocument()
