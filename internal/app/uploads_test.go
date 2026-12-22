@@ -15,6 +15,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -215,6 +217,33 @@ func TestIntegrationUploadsAPI(t *testing.T) {
 	}
 	if code, _, raw = do(http.MethodDelete, base+"/parts", ""); code != http.StatusNoContent {
 		t.Fatalf("drop parts: %d %s", code, raw)
+	}
+
+	// Deleting a source removes what was uploaded into it, but not while
+	// another source shares the folder.
+	newSource := func(name string) string {
+		t.Helper()
+		code, m, raw := do(http.MethodPost, "/api/v1/datasources", `{"name":"`+name+`","kind":"uploads","database":"shared"}`)
+		if code != http.StatusCreated {
+			t.Fatalf("create %s: %d %s", name, code, raw)
+		}
+		return m["id"].(string)
+	}
+	one, two := newSource("One"), newSource("Two")
+	if code, _, raw = upload("/api/v1/datasources/"+one+"/uploads", map[string]string{"table": "t"}, "a.csv", csv); code != http.StatusCreated {
+		t.Fatalf("upload to shared folder: %d %s", code, raw)
+	}
+	folder := filepath.Join(cfg.DataSource.DataDir, "shared")
+	for _, step := range []struct {
+		id   string
+		kept bool
+	}{{one, true}, {two, false}} {
+		if code, _, raw = do(http.MethodDelete, "/api/v1/datasources/"+step.id, ""); code != http.StatusNoContent {
+			t.Fatalf("delete source: %d %s", code, raw)
+		}
+		if _, err := os.Stat(folder); (err == nil) != step.kept {
+			t.Fatalf("folder after delete: kept %t, %v", step.kept, err)
+		}
 	}
 
 	// Uploads only work on uploads sources.
