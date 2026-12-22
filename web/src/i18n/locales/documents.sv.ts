@@ -712,7 +712,8 @@ export const documentsSv: SectionResources<'documents'> = {
     exportHint: 'Skriver ut den här rapportfliken som PDF, med din egen dataåtkomst',
     unsaved: 'PDF:en görs av det sparade dokumentet; spara först för att få med dina ändringar',
     saveFirstTitle: 'Spara före export?',
-    saveFirst: 'PDF-filen skapas från det sparade dokumentet, och du har ändringar som inte är sparade.',
+    saveFirst:
+      'PDF-filen skapas från det sparade dokumentet, och du har ändringar som inte är sparade.',
     saveAndExport: 'Spara och exportera',
     done: 'PDF:en laddades ned.',
     error: 'PDF:en kunde inte skapas.',

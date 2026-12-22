@@ -735,7 +735,8 @@ export const documentsDe: PartialSectionResources<'documents'> = {
     unsaved:
       'Das PDF wird aus dem gespeicherten Dokument erstellt; speichern Sie zuerst, um Ihre Änderungen einzubeziehen',
     saveFirstTitle: 'Vor dem Export speichern?',
-    saveFirst: 'Das PDF wird aus dem gespeicherten Dokument erstellt, und Sie haben nicht gespeicherte Änderungen.',
+    saveFirst:
+      'Das PDF wird aus dem gespeicherten Dokument erstellt, und Sie haben nicht gespeicherte Änderungen.',
     saveAndExport: 'Speichern und exportieren',
     done: 'Das PDF wurde heruntergeladen.',
     error: 'Das PDF konnte nicht erstellt werden.',
