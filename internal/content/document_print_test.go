@@ -199,12 +199,6 @@ func TestPrintQueryIDsAndErrors(t *testing.T) {
 	if _, err := PrintQueryIDs([]byte(printDocument), "nope"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown report: %v", err)
 	}
-	two := strings.Replace(printDocument, `"sections":[{"id":"s1","dimension":"region","queryId":"q2","break":true,"sort":"asc"}`,
-		`"sections":[{"id":"s1","dimension":"region","queryId":"q2","break":true,"sort":"asc"},{"id":"s2","dimension":"product","queryId":"q1"}`, 1)
-	two = strings.Replace(two, `{"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s1"`, `{"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s2"`, 1)
-	if _, err := PrintQueryIDs([]byte(two), "r1"); !errors.Is(err, ErrInvalid) {
-		t.Errorf("two sections with blocks: %v", err)
-	}
 	merged := strings.Replace(printDocument, `"dimension":"region"`, `"dimension":"m:Region"`, 1)
 	if _, err := PrintQueryIDs([]byte(merged), "r1"); !errors.Is(err, ErrInvalid) {
 		t.Errorf("merged dimension: %v", err)
@@ -610,6 +604,48 @@ func TestShapeRowsRanking(t *testing.T) {
 				t.Errorf("got %q, want %q", s, tc.want)
 			}
 		})
+	}
+}
+
+func TestPrintSeveralSections(t *testing.T) {
+	const def = `{"schemaVersion":1,"queries":[{"id":"q1"}],"reports":[{"id":"r1","name":"R",
+	 "sections":[{"id":"s1","dimension":"region","queryId":"q1","sort":"desc"},{"id":"s2","dimension":"product","queryId":"q1","break":true}],
+	 "blocks":[
+	  {"id":"a","type":"table","kind":"vertical","queryId":"q1","sectionId":"s1","x":0,"y":0,"w":400,"h":100,"assignment":{"fields":["product","revenue"]}},
+	  {"id":"b","type":"table","kind":"vertical","queryId":"q1","sectionId":"s2","x":0,"y":0,"w":400,"h":100,"assignment":{"fields":["region","revenue"]}}]}]}`
+	pd, pages := layoutPrint(t, def, printResults())
+	if len(pd.Rows) != 6 {
+		t.Fatalf("rows = %d, want 3 regions and 3 products", len(pd.Rows))
+	}
+	// The second section starts each of its values on a new page.
+	if len(pages) != 4 {
+		t.Fatalf("pages = %d, want 4", len(pages))
+	}
+	first := pageText(pages[0])
+	w, s, n := strings.Index(first, "West|"), strings.Index(first, "South|"), strings.Index(first, "North|")
+	if w < 0 || s < w || n < s {
+		t.Errorf("regions are not all there in descending order: %s", first)
+	}
+	// Each heading shows the blocks of its own section only.
+	if got := strings.Count(first, "Apples|"); got != 3 {
+		t.Errorf("Apples rows on the first page = %d, want one per region: %s", got, first)
+	}
+	for i, want := range []string{"Apples|", "Pears|", "Plums|"} {
+		if !strings.HasPrefix(strings.TrimLeft(pageText(pages[i+1]), "|"), want) {
+			t.Errorf("page %d does not start with %s: %s", i+2, want, pageText(pages[i+1]))
+		}
+	}
+}
+
+func TestSumByCategory(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{{Name: "day", Type: "date"}, {Name: "n", Type: "integer"}}}
+	rows := []map[string]any{{"day": "2026-02-01", "n": 1.0}, {"day": "2026-01-01", "n": nil}, {"day": "2026-02-01", "n": 2.0}, {"day": "2026-01-01", "n": 5.0}}
+	got := sumByCategory(res, rows, "day", []string{"n"})
+	if fmt.Sprint(got) != "[map[day:2026-01-01 n:5] map[day:2026-02-01 n:3]]" {
+		t.Errorf("got %v", got)
+	}
+	if rows[0]["n"] != 1.0 {
+		t.Error("the rows given are not changed")
 	}
 }
 
