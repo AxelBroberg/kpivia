@@ -32,7 +32,7 @@ export type DashboardDefinition = components['schemas']['DashboardDefinition']
  * Lists the items of one kind everywhere the caller can see them: the root
  * and every visible collection.
  */
-export const contentListOptions = (kind: 'dashboard' | 'question' | 'app') =>
+export const contentListOptions = (kind: 'dashboard' | 'question' | 'app' | 'document') =>
   queryOptions({
     queryKey: ['content', kind],
     queryFn: async ({ signal }) => {

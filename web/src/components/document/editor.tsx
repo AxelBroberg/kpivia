@@ -17,6 +17,7 @@ import {
   Save,
   Share2,
   Undo2,
+  CalendarClock,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -123,6 +124,7 @@ import {
   modeFromSearch,
   searchWithMode,
   useCanEdit,
+  useCanSchedule,
   useCanShare,
   useFullscreen,
   type Mode,
@@ -156,6 +158,7 @@ import {
   type PromptState,
 } from './use-results'
 import { useWide } from './use-wide'
+import { ensureSections } from '@/i18n/sections'
 import {
   findVariable,
   isVariableItem,
@@ -177,6 +180,13 @@ const HierarchiesDialog = lazy(() =>
 const PrintSetupDialog = lazy(() =>
   import('./print-setup-dialog').then((m) => ({ default: m.PrintSetupDialog })),
 )
+const ScheduleDialog = lazy(async () => {
+  const [tab] = await Promise.all([
+    import('@/components/schedules/reports-tab'),
+    ensureSections('schedules', 'reports'),
+  ])
+  return { default: tab.SubscriptionDialog }
+})
 const PageFiltersDialog = lazy(() =>
   import('./page-filters-dialog').then((m) => ({ default: m.PageFiltersDialog })),
 )
@@ -247,6 +257,8 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   // Reading is the only mode for people who cannot edit, and `?mode=read` opens it for anyone.
   const canEdit = useCanEdit()
   const canShare = useCanShare()
+  const canSchedule = useCanSchedule()
+  const [scheduling, setScheduling] = useState(false)
   const [asked, setAsked] = useState<Mode>(
     () => (initialMode ? 'reading' : modeFromSearch(globalThis.location.search)) ?? 'design',
   )
@@ -1119,6 +1131,18 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       {t('documents.save')}
                     </Button>
                   )}
+                  {canSchedule && (
+                    <Button
+                      variant="outline"
+                      className={toolbarButton}
+                      onClick={() => {
+                        setScheduling(true)
+                      }}
+                    >
+                      <CalendarClock aria-hidden="true" />
+                      <span className="max-xl:sr-only">{t('documents.schedule')}</span>
+                    </Button>
+                  )}
                   {canShare && (
                     <Button
                       variant="outline"
@@ -1471,6 +1495,17 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                     }}
                     onClose={() => {
                       setPageSetup(false)
+                    }}
+                  />
+                </Suspense>
+              )}
+              {scheduling && (
+                <Suspense fallback={null}>
+                  <ScheduleDialog
+                    subscription={undefined}
+                    document={{ id: doc.id, name: name || t('documents.defaultName') }}
+                    onClose={() => {
+                      setScheduling(false)
                     }}
                   />
                 </Suspense>

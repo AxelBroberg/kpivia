@@ -87,6 +87,9 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     question: 'Question enregistrée',
     questionSearch: 'Trouver une question',
     targetKind: 'Cible',
+    kindDocument: 'Document',
+    document: 'Document',
+    documentPlaceholder: 'Choisissez un document',
     kindQuestion: 'Question enregistrée',
     kindReport: 'Rapport paginé',
     report: 'Rapport paginé',
@@ -124,7 +127,7 @@ export const schedulesFr: PartialSectionResources<'schedules'> = {
     add: 'Nouveau rapport',
     addTitle: 'Nouveau rapport planifié',
     editTitle: 'Modifier le rapport planifié',
-    formDescription: 'Envoyez une question enregistrée aux destinataires selon un calendrier.',
+    formDescription: 'Envoyez un document ou un rapport aux destinataires selon une planification.',
     emptyTitle: 'Aucun rapport planifié',
     emptyBody:
       'Planifiez l’envoi d’une question enregistrée par e-mail ou vers un canal de discussion.',

@@ -309,7 +309,7 @@ func (s *Service) deliverOne(ctx context.Context, sub queries.ReportSubscription
 		reason = reasonNotice
 	} else {
 		sctx := s.deps.Directory.As(ctx, *subject)
-		if sub.TargetKind == TargetReport {
+		if sub.TargetKind != TargetQuestion {
 			text, atts, st, why := s.renderReport(sctx, m, sub)
 			if st != "" {
 				return st, why
@@ -380,7 +380,11 @@ func (s *Service) renderReport(ctx context.Context, m msgs, sub queries.ReportSu
 			return "", nil, "skipped", reasonNoAccess
 		}
 	}
-	item, err := s.deps.Content.GetItem(ctx, content.KindReport, sub.TargetID)
+	kind := content.KindReport
+	if sub.TargetKind == TargetDocument {
+		kind = content.KindDocument
+	}
+	item, err := s.deps.Content.GetItem(ctx, kind, sub.TargetID)
 	if err != nil {
 		return "", nil, "skipped", reasonNoAccess
 	}
@@ -397,8 +401,11 @@ func (s *Service) renderReport(ctx context.Context, m msgs, sub queries.ReportSu
 		ctype string
 		what  string
 	)
-	switch sub.Format {
-	case FormatCSV, FormatXLSX:
+	switch {
+	case sub.TargetKind == TargetDocument:
+		data, err = s.deps.Reports.RenderDocument(ctx, item)
+		name, ctype, what = fileName(sub.Name, "pdf", s.deps.Now()), "application/pdf", m.filePDF
+	case sub.Format == FormatCSV || sub.Format == FormatXLSX:
 		var tbl *Table
 		if tbl, err = s.deps.Reports.RenderTable(ctx, item); err == nil {
 			if sub.Format == FormatCSV {
@@ -436,11 +443,11 @@ func noticeText(m msgs, sub queries.ReportSubscription) string {
 }
 
 func (s *Service) linkFor(kind string, id uuid.UUID) string {
-	if kind == TargetReport {
+	if kind == TargetReport || kind == TargetDocument {
 		if s.deps.PublicURL == "" {
 			return ""
 		}
-		return strings.TrimRight(s.deps.PublicURL, "/") + "/reports/" + id.String()
+		return strings.TrimRight(s.deps.PublicURL, "/") + "/" + kind + "s/" + id.String()
 	}
 	return s.link(id)
 }

@@ -87,6 +87,9 @@ export const schedulesSv: SectionResources<'schedules'> = {
     question: 'Sparad fråga',
     questionSearch: 'Sök fråga',
     targetKind: 'Mål',
+    kindDocument: 'Dokument',
+    document: 'Dokument',
+    documentPlaceholder: 'Välj ett dokument',
     kindQuestion: 'Sparad fråga',
     kindReport: 'Sidindelad rapport',
     report: 'Sidindelad rapport',
@@ -124,7 +127,7 @@ export const schedulesSv: SectionResources<'schedules'> = {
     add: 'Ny rapport',
     addTitle: 'Ny schemalagd rapport',
     editTitle: 'Redigera schemalagd rapport',
-    formDescription: 'Skicka en sparad fråga till mottagarna enligt schema.',
+    formDescription: 'Skicka ett dokument eller en rapport till mottagarna enligt ett schema.',
     emptyTitle: 'Inga schemalagda rapporter',
     emptyBody:
       'Schemalägg en sparad fråga som skickas till personer via e-post eller till en chattkanal.',

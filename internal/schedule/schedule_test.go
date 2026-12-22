@@ -116,6 +116,10 @@ func (f *fakeReports) RenderTable(_ context.Context, it content.Item) (*schedule
 	return &schedule.Table{Columns: []query.Column{{Name: "n", Type: "integer"}}, Data: [][]any{{int64(1)}}, Rows: 1}, nil
 }
 
+func (f *fakeReports) RenderDocument(ctx context.Context, it content.Item) ([]byte, error) {
+	return f.RenderPDF(ctx, it)
+}
+
 func (f *fakeReports) RenderPDF(_ context.Context, it content.Item) ([]byte, error) {
 	f.mu.Lock()
 	f.items = append(f.items, it.ID)
@@ -673,5 +677,39 @@ func TestIntegrationRuleSchedule(t *testing.T) {
 	both.Rule = in.Rule
 	if _, err := e.svc.Create(alice, both); !errors.Is(err, schedule.ErrInvalid) {
 		t.Errorf("cron and rule: %v", err)
+	}
+}
+
+// A document is sent as a PDF of its tabs, rendered as each recipient.
+func TestIntegrationScheduledDocument(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, options{})
+	aliceID, aliceEmail, alice := e.user(t, authz.RoleAnalyst)
+	col, err := e.content.CreateCollection(alice, content.CollectionInput{Name: "Docs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := json.RawMessage(`{"schemaVersion":1,"queries":[],"reports":[{"id":"r1","name":"Report 1","layout":"canvas","blocks":[]}]}`)
+	doc, err := e.content.CreateItem(alice, content.KindDocument, &col.ID, content.ItemInput{Name: "Sales", Definition: def})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := input(doc, userR(aliceID))
+	in.TargetKind, in.Format = schedule.TargetDocument, schedule.FormatCSV
+	if _, err := e.svc.Create(alice, in); !errors.Is(err, schedule.ErrInvalid) {
+		t.Fatalf("csv document: %v", err)
+	}
+	in.Format = schedule.FormatPDF
+	sub, err := e.svc.Create(alice, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := e.execute(alice, t, sub.ID); status != "succeeded" {
+		t.Fatalf("status = %s", status)
+	}
+	got := e.deliv.to(aliceEmail)
+	if len(got) != 1 || len(got[0].msg.Attachments) != 1 || got[0].msg.Attachments[0].ContentType != "application/pdf" ||
+		!strings.HasSuffix(got[0].msg.Link, "/documents/"+doc.ID.String()) {
+		t.Fatalf("delivery: %+v", got)
 	}
 }

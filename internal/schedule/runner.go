@@ -34,6 +34,8 @@ type ReportRenderer interface {
 	RenderPDF(ctx context.Context, item content.Item) ([]byte, error)
 	// RenderTable returns the report's dataset for a CSV or Excel attachment.
 	RenderTable(ctx context.Context, item content.Item) (*Table, error)
+	// RenderDocument prints a document, all its report tabs, as a PDF.
+	RenderDocument(ctx context.Context, item content.Item) ([]byte, error)
 }
 
 // SQLRunner runs SQL questions through the query engine. The subject in ctx

@@ -18,6 +18,7 @@ export const documentsSv: SectionResources<'documents'> = {
   saved: 'Dokumentet sparades',
   save: 'Spara',
   share: 'Dela',
+  schedule: 'Schemalägg',
   shareTitle: 'Dela dokument',
   shareDescription:
     'Ge personer och grupper åtkomst. De ser fortfarande bara data de får fråga efter.',
