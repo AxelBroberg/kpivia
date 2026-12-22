@@ -16,8 +16,8 @@ visitor -> Cloudflare (HTTPS, DDoS, rate limiting) -> Tunnel -> cloudflared -> k
 | Data | Kpivia queries the demo database with `meridian_ro`: a `SELECT`-only, read-only role. Write-back and input tables have no data source to write to. Data sources can only reach the demo database (`KPIVIA_DATASOURCE_EGRESS_ALLOW`). |
 | Outgoing email | Disabled (no SMTP configured); report recipients are restricted to `demo.invalid` even if SMTP were added. |
 | Other outbound calls | Update check off, Have I Been Pwned off. The internal network has no internet access. |
-| Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, memory caps on every container (app 768 MB, database 640 MB) and a 2 GB swapfile. |
-| Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. Uploaded files (Excel, CSV; at most 90 MB each) live on their own volume that the reset always empties, and snapshots never contain them. |
+| Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, memory caps on every container (app 1 GB, database 512 MB) and a 2 GB swapfile. |
+| Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. Uploaded files (CSV, Excel; at most 400 MB each) live on their own volume that the reset always empties, and snapshots never contain them. |
 | Secrets | Generated on the server by `bootstrap.sh` into `.env` and `secrets/` (both mode 600/700, never committed). |
 
 ## Setup (about 20 minutes, once)
