@@ -114,6 +114,49 @@ func TestIntegrationDocumentExportPDF(t *testing.T) {
 	if code != http.StatusOK || !bytes.HasPrefix(pdfBytes, []byte("%PDF-")) || hdr.Get("Content-Type") != "application/pdf" {
 		t.Fatalf("analyst export = %d %s %q", code, hdr.Get("Content-Type"), truncate(pdfBytes))
 	}
+	// The data formats hold the rows of the tables and charts: two sheets as
+	// Excel, and no CSV because a CSV holds one table.
+	code, book, hdr := do(analyst, http.MethodPost, export, `{"reportId":"r1","format":"xlsx"}`)
+	if code != http.StatusOK || !bytes.HasPrefix(book, []byte("PK")) || !strings.Contains(hdr.Get("Content-Type"), "spreadsheetml") {
+		t.Fatalf("xlsx export = %d %s %q", code, hdr.Get("Content-Type"), truncate(book))
+	}
+	if code, body, _ := do(analyst, http.MethodPost, export, `{"reportId":"r1","format":"csv"}`); code != http.StatusUnprocessableEntity || !strings.Contains(string(body), "one table") {
+		t.Errorf("csv of two tables = %d %s, want 422", code, body)
+	}
+	one := strings.Replace(definition, `,
+  {"id":"c1","type":"chart","kind":"column","queryId":"q1","sectionId":"s1","x":0,"y":210,"w":500,"h":200,"assignment":{"category":["product"],"values":["revenue"]}}`, "", 1)
+	code, body, _ = do(editor, http.MethodPost, "/api/v1/documents", `{"name":"One","definition":`+one+`}`)
+	if code != http.StatusCreated {
+		t.Fatalf("create one-table document: %d %s", code, body)
+	}
+	code, text, hdr := do(editor, http.MethodPost, "/api/v1/documents/"+jsonField(t, body, "id")+"/export", `{"reportId":"r1","format":"csv"}`)
+	want := "\ufeffregion,product,revenue\nNorth,Apples,10\nNorth,Pears,20\nSouth,Apples,30\n"
+	if code != http.StatusOK || string(text) != want || !strings.HasPrefix(hdr.Get("Content-Type"), "text/csv") {
+		t.Errorf("csv export = %d %q, want %q", code, text, want)
+	}
+	for _, format := range []string{"xlsx", "csv"} {
+		for user, want := range map[uuid.UUID]int{viewer: http.StatusForbidden, uuid.Nil: http.StatusUnauthorized} {
+			if code, _, _ := do(user, http.MethodPost, export, `{"reportId":"r1","format":"`+format+`"}`); code != want {
+				t.Errorf("%s export without the right = %d, want %d", format, code, want)
+			}
+		}
+	}
+
+	// The preview is the same layout as pages, with settings for this export only.
+	preview := export + "/preview"
+	code, page, _ := do(analyst, http.MethodPost, preview, `{"reportId":"r1","format":"pdf","setup":{"page":{"size":"A5","orientation":"portrait"},"footer":{"text":"Draft"}}}`)
+	if code != http.StatusOK || !strings.Contains(string(page), `"width":148`) || !strings.Contains(string(page), "Draft") {
+		t.Errorf("preview = %d %s", code, truncate(page))
+	}
+	for user, want := range map[uuid.UUID]int{viewer: http.StatusForbidden, uuid.Nil: http.StatusUnauthorized} {
+		if code, _, _ := do(user, http.MethodPost, preview, req); code != want {
+			t.Errorf("preview without the right = %d, want %d", code, want)
+		}
+	}
+	if code, _, _ := do(stranger, http.MethodPost, preview, req); code != http.StatusForbidden && code != http.StatusNotFound {
+		t.Errorf("preview without data access = %d, want 403 or 404", code)
+	}
+
 	// A body cannot supply a query or a layout: unknown fields are ignored and the stored report prints.
 	code, other, _ := do(analyst, http.MethodPost, export, fmt.Sprintf(`{"reportId":"r1","format":"pdf","query":{"kind":"sql","dataSourceId":%q,"sql":"SELECT 1"},"definition":{}}`, shop))
 	if code != http.StatusOK || !bytes.Equal(pdfBytes, other) {
@@ -158,10 +201,10 @@ func TestIntegrationDocumentExportPDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(events) != 2 {
-		t.Fatalf("export audit events = %d, want 2", len(events))
+	if len(events) != 4 {
+		t.Fatalf("export audit events = %d, want 4", len(events))
 	}
-	if d := string(events[0].Details); !strings.Contains(d, "pdf") || strings.Contains(d, "Apples") {
+	if d := string(events[0].Details); !strings.Contains(d, "report") || strings.Contains(d, "Apples") {
 		t.Errorf("audit details = %s", d)
 	}
 }

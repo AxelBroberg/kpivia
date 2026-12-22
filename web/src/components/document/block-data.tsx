@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Download } from 'lucide-react'
+import { toast } from 'sonner'
 import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -319,6 +320,10 @@ export function BlockData({
       present[0]?.name ?? t('documents.export.fileName'),
       resultToCsv(names.length > 0 ? project(data, names) : data),
     )
+    // The loaded result stopped at a row limit: say so, never pass part off as all.
+    if (results.data.some((r) => r?.truncated)) {
+      toast.warning(t('documents.export.truncated'))
+    }
   }
   const exportButton = (readOnly || selected) && (
     <Button

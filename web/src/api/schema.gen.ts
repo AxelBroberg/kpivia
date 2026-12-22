@@ -3764,7 +3764,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Export a report tab of a document as PDF
+     * Export a report tab of a document as PDF, Excel or CSV
      * @description Prints one report tab of the saved document through the paginated
      *     report engine (ADR-0028, ADR-0029). The server loads the stored
      *     document and runs its stored queries as the caller, with the same
@@ -3775,12 +3775,42 @@ export interface paths {
      *     margins, header and footer; sections print once per value, starting
      *     a new page when `break` is set. A query with more than 10,000 rows
      *     is refused with 422 instead of printing part of it, and so is a
-     *     report with no blocks, which would print as a blank page. Needs
+     *     report with no blocks, which would print as a blank page. The data
+     *     formats run the same queries and hold every row of each table and
+     *     chart, ranked and sorted as shown, with cross tables pivoted; a query
+     *     with more than 100,000 rows (or the data source's own limit) is
+     *     refused. Columns from merged dimensions, other queries and variables
+     *     are computed in the browser and are named in a Notes sheet. Needs
      *     `content.read` and, as the report PDF export, `export.download`.
      *     Every export is audited (document id, report id and format, never
      *     data).
      */
     post: operations['exportDocument']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/documents/{documentId}/export/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Lay out the PDF of a document, as pages
+     * @description The first 20 pages `exportDocument` would print for the same body, as
+     *     positioned primitives for an on-screen preview. `format` must be
+     *     `pdf`. `truncated` says pages were left out. Runs the stored queries
+     *     as the caller, under the same rules, and needs `export.download`.
+     */
+    post: operations['previewDocumentExport']
     delete?: never
     options?: never
     head?: never
@@ -6758,7 +6788,7 @@ export interface components {
         height: number
         items: {
           /** @enum {string} */
-          kind: 'text' | 'line' | 'box'
+          kind: 'text' | 'line' | 'box' | 'wedge'
           x: number
           y: number
           w: number
@@ -6767,6 +6797,14 @@ export interface components {
           align?: string
           bold?: boolean
           size?: number
+          italic?: boolean
+          colour?: string
+          fill?: string
+          border?: string
+          borderColour?: string
+          start?: number
+          end?: number
+          inner?: number
         }[]
       }[]
     }
@@ -9164,6 +9202,30 @@ export interface components {
       values: components['schemas']['SemanticValue'][]
     }
     /**
+     * @description Page setup for this PDF only, in place of the saved `print` object of
+     *     every exported tab.
+     */
+    ExportPageSetup: {
+      page?: {
+        /** @enum {string} */
+        size: 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal'
+        /** @enum {string} */
+        orientation: 'portrait' | 'landscape'
+        margins?: {
+          top?: number
+          right?: number
+          bottom?: number
+          left?: number
+        }
+      }
+      header?: {
+        text: string
+      }
+      footer?: {
+        text: string
+      }
+    }
+    /**
      * @description Which report tab to print and the viewer's answers to the document's
      *     prompts and the tab's page filters; it never carries a query or a layout.
      *     A page filter scoped to a section is applied by the server to the
@@ -9172,8 +9234,17 @@ export interface components {
     ExportDocumentRequest: {
       /** @description ID of a report (tab) of the stored document. */
       reportId: string
-      /** @enum {string} */
-      format: 'pdf'
+      /**
+       * @description `pdf` prints the tab. `xlsx` writes the data of its tables and
+       *     charts, one sheet each. `csv` needs a tab with exactly one.
+       * @enum {string}
+       */
+      format: 'pdf' | 'xlsx' | 'csv'
+      /** @description Tabs to export, in this order; without it, `reportId` only. */
+      reportIds?: string[]
+      /** @description For `xlsx` and `csv`, the tables and charts to include. Default all. */
+      blockIds?: string[]
+      setup?: components['schemas']['ExportPageSetup']
       /** @description Answers to prompts, as for `runDocumentQuery`. */
       prompts?: {
         id: string
@@ -16432,13 +16503,15 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The PDF document. */
+      /** @description The file. */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/pdf': string
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': string
+          'text/csv': string
         }
       }
       400: components['responses']['Problem']
@@ -16448,6 +16521,38 @@ export interface operations {
       422: components['responses']['Problem']
       429: components['responses']['Problem']
       504: components['responses']['Problem']
+      default: components['responses']['Problem']
+    }
+  }
+  previewDocumentExport: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        documentId: components['parameters']['DocumentId']
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExportDocumentRequest']
+      }
+    }
+    responses: {
+      /** @description The pages. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReportPreview']
+        }
+      }
+      400: components['responses']['Problem']
+      401: components['responses']['Problem']
+      403: components['responses']['Problem']
+      404: components['responses']['Problem']
+      422: components['responses']['Problem']
       default: components['responses']['Problem']
     }
   }

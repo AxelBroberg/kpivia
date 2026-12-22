@@ -107,7 +107,7 @@ import type { Classify, SlotId } from './slots'
 import { RANK_PANEL_ID, SORT_PANEL_ID } from './analyse-panel'
 import { Inspector, ObjectsPanel, TURN_INTO_ID } from './panels'
 import { ReportTabs } from './report-tabs'
-import { ExportPdfButton } from './export-button'
+import { ExportButton } from './export-button'
 import { SummariseButton } from './summarise-button'
 import { setReportPrint } from './print'
 import { SplitBy } from './split-by'
@@ -410,12 +410,13 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   }
 
   const save = useMutation({
-    mutationFn: () =>
+    // A definition is passed when it is not yet the one in the editor's state.
+    mutationFn: (next: DocumentDefinition | undefined) =>
       saveDocument({
         id: doc.id,
         version: doc.version,
         name: name.trim() || t('documents.defaultName'),
-        definition,
+        definition: next ?? definition,
       }),
     onSuccess: async () => {
       toast.success(t('documents.saved'))
@@ -1129,17 +1130,24 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   </Button>
                   <SummariseButton name={name} definition={definition} />
                   {report && (
-                    <ExportPdfButton
+                    <ExportButton
                       documentId={doc.id}
                       documentName={name}
+                      definition={definition}
                       reportId={report.id}
-                      reportName={report.name}
                       prompts={prompts}
                       answers={confirmed ? answers : {}}
                       pageFilters={exportPageFilters(pageFilters, pageAnswers)}
                       ready={prompts.length === 0 || confirmed}
                       dirty={dirty}
-                      onSave={canEdit ? () => save.mutateAsync() : undefined}
+                      onSave={
+                        canEdit
+                          ? async (next) => {
+                              if (next) setHistory((h) => commit(h, next))
+                              await save.mutateAsync(next)
+                            }
+                          : undefined
+                      }
                     />
                   )}
                   {readOnly && screen.supported && (
@@ -1159,7 +1167,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       className={toolbarButton}
                       disabled={!dirty || save.isPending}
                       onClick={() => {
-                        save.mutate()
+                        save.mutate(undefined)
                       }}
                     >
                       <Save aria-hidden="true" />

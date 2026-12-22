@@ -141,34 +141,34 @@ export async function listPageFilterValues(
   )
 }
 
-/**
- * Prints one report tab of the saved document as a PDF, as the caller. Only the
- * report id and the prompt answers are sent: the server loads the stored
- * document, runs its stored queries and lays it out with the paginated report
- * engine, so a client cannot supply a query or a layout.
- */
-export async function exportDocumentPdf(
-  documentId: string,
-  reportId: string,
-  prompts?: { id: string; values: (string | number | boolean)[] }[],
-  signal?: AbortSignal,
-  pageFilters?: { id: string; values: (string | number | boolean)[] }[],
-) {
+export type ExportRequest = components['schemas']['ExportDocumentRequest']
+
+function exportError(response: Response, error: unknown) {
+  const problem = error as { status?: number } | undefined
+  return new ApiError(response.status, problem?.status ? (problem as never) : undefined)
+}
+
+/** The file of an export: a PDF, an Excel workbook or CSV, as the body asks. */
+export async function exportDocument(documentId: string, body: ExportRequest) {
   const { data, error, response } = await api.POST('/api/v1/documents/{documentId}/export', {
     params: { path: { documentId } },
-    body: {
-      reportId,
-      format: 'pdf',
-      ...(prompts && prompts.length > 0 ? { prompts } : {}),
-      ...(pageFilters && pageFilters.length > 0 ? { pageFilters } : {}),
-    },
+    body,
     parseAs: 'blob',
-    signal,
   })
-  if (data === undefined || !response.ok) {
-    const problem = error as { detail?: string; title?: string; status?: number } | undefined
-    throw new ApiError(response.status, problem?.status ? (problem as never) : undefined)
-  }
-  // The generated type of a binary body is string; parseAs 'blob' gives a Blob.
-  return data as unknown as Blob
+  if (data === undefined || !response.ok) throw exportError(response, error)
+  return data
+}
+
+/** The first pages of the PDF the same request would give. */
+export async function previewDocumentExport(
+  documentId: string,
+  body: ExportRequest,
+  signal?: AbortSignal,
+) {
+  const { data, error, response } = await api.POST(
+    '/api/v1/documents/{documentId}/export/preview',
+    { params: { path: { documentId } }, body, signal },
+  )
+  if (data === undefined) throw exportError(response, error)
+  return data
 }

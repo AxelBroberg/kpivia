@@ -17,6 +17,10 @@ import (
 // wider one does not fit a page and is printed as a list.
 const maxPrintCrossColumns = 12
 
+// maxPrintCrossRowFields is the most row dimensions a printed cross table has:
+// more than that leaves no room for them on a page.
+const maxPrintCrossRowFields = 32
+
 // crossPrint is a cross table block laid out for print: the pivoted rows
 // (keyed _k, _0.._n, _t and _total) and the bands that show them.
 type crossPrint struct {
@@ -77,7 +81,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 			cells[[2]int{ri, ci}] += n
 		}
 	}
-	if len(colAxis.values) > maxPrintCrossColumns || len(rowAxis.values) == 0 {
+	if len(colAxis.values) > maxPrintCrossColumns || len(rowFields) > maxPrintCrossRowFields || len(rowAxis.values) == 0 {
 		return crossPrint{}, false
 	}
 	hasCols := len(colFields) > 0
@@ -90,7 +94,7 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 	colTotal := make([]float64, nc)
 	var grand float64
 	// One label column per row dimension; without row dimensions, one empty column.
-	nl := max(len(rowFields), 1)
+	nl := max(min(len(rowFields), maxPrintCrossRowFields), 1)
 	labelField := func(i int) string { return fmt.Sprintf("_k%d", i) }
 	out := make([]map[string]any, 0, len(rowAxis.values)+1)
 	for _, ri := range crossRowOrder(b, rowFields, colFields, rowAxis.values) {
@@ -270,7 +274,8 @@ func crossPrintOf(b printBlock, res PrintResult, rows []map[string]any, left, wi
 		if bs := borders(last); bs != "" {
 			el["border"], el["borderColour"] = bs, "#e2e8f0"
 		}
-		applyCrossZone(el, style, zone, align, isLabel || isTotalCol)
+		// Only headers and the totals row are bold, as on screen.
+		applyCrossZone(el, style, zone, align, false)
 		var rules []any
 		if layout.columnTotals {
 			// The totals row is the last row; it takes the totals zone.

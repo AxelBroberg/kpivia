@@ -248,6 +248,7 @@ var Operations = map[string]Operation{
 	"MoveQuestion":                  {Method: "POST", Path: "/api/v1/questions/{questionId}/move", Permission: "content.create"},
 	"MoveReport":                    {Method: "POST", Path: "/api/v1/reports/{reportId}/move", Permission: "content.create"},
 	"PauseExtract":                  {Method: "POST", Path: "/api/v1/extracts/{extractId}/pause", Permission: "extracts.manage"},
+	"PreviewDocumentExport":         {Method: "POST", Path: "/api/v1/documents/{documentId}/export/preview", Permission: "content.read"},
 	"PreviewLineageChange":          {Method: "POST", Path: "/api/v1/lineage/preview", Permission: "models.manage"},
 	"PreviewReport":                 {Method: "POST", Path: "/api/v1/reports/preview", Permission: "query.builder"},
 	"PreviewUpload":                 {Method: "POST", Path: "/api/v1/datasources/{dataSourceId}/uploads/preview", Permission: "uploads.write"},

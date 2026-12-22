@@ -1465,13 +1465,64 @@ func (e DriverAnalysisKind) Valid() bool {
 
 // Defines values for ExportDocumentRequestFormat.
 const (
-	ExportDocumentRequestFormatPdf ExportDocumentRequestFormat = "pdf"
+	ExportDocumentRequestFormatCsv  ExportDocumentRequestFormat = "csv"
+	ExportDocumentRequestFormatPdf  ExportDocumentRequestFormat = "pdf"
+	ExportDocumentRequestFormatXlsx ExportDocumentRequestFormat = "xlsx"
 )
 
 // Valid indicates whether the value is a known member of the ExportDocumentRequestFormat enum.
 func (e ExportDocumentRequestFormat) Valid() bool {
 	switch e {
+	case ExportDocumentRequestFormatCsv:
+		return true
 	case ExportDocumentRequestFormatPdf:
+		return true
+	case ExportDocumentRequestFormatXlsx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportPageSetupPageOrientation.
+const (
+	ExportPageSetupPageOrientationLandscape ExportPageSetupPageOrientation = "landscape"
+	ExportPageSetupPageOrientationPortrait  ExportPageSetupPageOrientation = "portrait"
+)
+
+// Valid indicates whether the value is a known member of the ExportPageSetupPageOrientation enum.
+func (e ExportPageSetupPageOrientation) Valid() bool {
+	switch e {
+	case ExportPageSetupPageOrientationLandscape:
+		return true
+	case ExportPageSetupPageOrientationPortrait:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportPageSetupPageSize.
+const (
+	ExportPageSetupPageSizeA3     ExportPageSetupPageSize = "A3"
+	ExportPageSetupPageSizeA4     ExportPageSetupPageSize = "A4"
+	ExportPageSetupPageSizeA5     ExportPageSetupPageSize = "A5"
+	ExportPageSetupPageSizeLegal  ExportPageSetupPageSize = "Legal"
+	ExportPageSetupPageSizeLetter ExportPageSetupPageSize = "Letter"
+)
+
+// Valid indicates whether the value is a known member of the ExportPageSetupPageSize enum.
+func (e ExportPageSetupPageSize) Valid() bool {
+	switch e {
+	case ExportPageSetupPageSizeA3:
+		return true
+	case ExportPageSetupPageSizeA4:
+		return true
+	case ExportPageSetupPageSizeA5:
+		return true
+	case ExportPageSetupPageSizeLegal:
+		return true
+	case ExportPageSetupPageSizeLetter:
 		return true
 	default:
 		return false
@@ -2917,16 +2968,16 @@ func (e ReportDefinitionGroupsSort) Valid() bool {
 
 // Defines values for ReportDefinitionPageOrientation.
 const (
-	Landscape ReportDefinitionPageOrientation = "landscape"
-	Portrait  ReportDefinitionPageOrientation = "portrait"
+	ReportDefinitionPageOrientationLandscape ReportDefinitionPageOrientation = "landscape"
+	ReportDefinitionPageOrientationPortrait  ReportDefinitionPageOrientation = "portrait"
 )
 
 // Valid indicates whether the value is a known member of the ReportDefinitionPageOrientation enum.
 func (e ReportDefinitionPageOrientation) Valid() bool {
 	switch e {
-	case Landscape:
+	case ReportDefinitionPageOrientationLandscape:
 		return true
-	case Portrait:
+	case ReportDefinitionPageOrientationPortrait:
 		return true
 	default:
 		return false
@@ -2935,25 +2986,25 @@ func (e ReportDefinitionPageOrientation) Valid() bool {
 
 // Defines values for ReportDefinitionPageSize.
 const (
-	A3     ReportDefinitionPageSize = "A3"
-	A4     ReportDefinitionPageSize = "A4"
-	A5     ReportDefinitionPageSize = "A5"
-	Legal  ReportDefinitionPageSize = "Legal"
-	Letter ReportDefinitionPageSize = "Letter"
+	ReportDefinitionPageSizeA3     ReportDefinitionPageSize = "A3"
+	ReportDefinitionPageSizeA4     ReportDefinitionPageSize = "A4"
+	ReportDefinitionPageSizeA5     ReportDefinitionPageSize = "A5"
+	ReportDefinitionPageSizeLegal  ReportDefinitionPageSize = "Legal"
+	ReportDefinitionPageSizeLetter ReportDefinitionPageSize = "Letter"
 )
 
 // Valid indicates whether the value is a known member of the ReportDefinitionPageSize enum.
 func (e ReportDefinitionPageSize) Valid() bool {
 	switch e {
-	case A3:
+	case ReportDefinitionPageSizeA3:
 		return true
-	case A4:
+	case ReportDefinitionPageSizeA4:
 		return true
-	case A5:
+	case ReportDefinitionPageSizeA5:
 		return true
-	case Legal:
+	case ReportDefinitionPageSizeLegal:
 		return true
-	case Letter:
+	case ReportDefinitionPageSizeLetter:
 		return true
 	default:
 		return false
@@ -3001,9 +3052,10 @@ func (e ReportDefinitionSchemaVersion) Valid() bool {
 
 // Defines values for ReportPreviewPagesItemsKind.
 const (
-	ReportPreviewPagesItemsKindBox  ReportPreviewPagesItemsKind = "box"
-	ReportPreviewPagesItemsKindLine ReportPreviewPagesItemsKind = "line"
-	ReportPreviewPagesItemsKindText ReportPreviewPagesItemsKind = "text"
+	ReportPreviewPagesItemsKindBox   ReportPreviewPagesItemsKind = "box"
+	ReportPreviewPagesItemsKindLine  ReportPreviewPagesItemsKind = "line"
+	ReportPreviewPagesItemsKindText  ReportPreviewPagesItemsKind = "text"
+	ReportPreviewPagesItemsKindWedge ReportPreviewPagesItemsKind = "wedge"
 )
 
 // Valid indicates whether the value is a known member of the ReportPreviewPagesItemsKind enum.
@@ -3014,6 +3066,8 @@ func (e ReportPreviewPagesItemsKind) Valid() bool {
 	case ReportPreviewPagesItemsKindLine:
 		return true
 	case ReportPreviewPagesItemsKindText:
+		return true
+	case ReportPreviewPagesItemsKindWedge:
 		return true
 	default:
 		return false
@@ -6213,6 +6267,11 @@ type ErasureResult struct {
 // A page filter scoped to a section is applied by the server to the
 // blocks of that section only.
 type ExportDocumentRequest struct {
+	// BlockIds For `xlsx` and `csv`, the tables and charts to include. Default all.
+	BlockIds *[]string `json:"blockIds,omitempty"`
+
+	// Format `pdf` prints the tab. `xlsx` writes the data of its tables and
+	// charts, one sheet each. `csv` needs a tab with exactly one.
 	Format ExportDocumentRequestFormat `json:"format"`
 
 	// PageFilters Answers to the page filters of the printed report,
@@ -6235,10 +6294,45 @@ type ExportDocumentRequest struct {
 
 	// ReportId ID of a report (tab) of the stored document.
 	ReportId string `json:"reportId"`
+
+	// ReportIds Tabs to export, in this order; without it, `reportId` only.
+	ReportIds *[]string `json:"reportIds,omitempty"`
+
+	// Setup Page setup for this PDF only, in place of the saved `print` object of
+	// every exported tab.
+	Setup *ExportPageSetup `json:"setup,omitempty"`
 }
 
-// ExportDocumentRequestFormat defines model for ExportDocumentRequest.Format.
+// ExportDocumentRequestFormat `pdf` prints the tab. `xlsx` writes the data of its tables and
+// charts, one sheet each. `csv` needs a tab with exactly one.
 type ExportDocumentRequestFormat string
+
+// ExportPageSetup Page setup for this PDF only, in place of the saved `print` object of
+// every exported tab.
+type ExportPageSetup struct {
+	Footer *struct {
+		Text string `json:"text"`
+	} `json:"footer,omitempty"`
+	Header *struct {
+		Text string `json:"text"`
+	} `json:"header,omitempty"`
+	Page *struct {
+		Margins *struct {
+			Bottom *float32 `json:"bottom,omitempty"`
+			Left   *float32 `json:"left,omitempty"`
+			Right  *float32 `json:"right,omitempty"`
+			Top    *float32 `json:"top,omitempty"`
+		} `json:"margins,omitempty"`
+		Orientation ExportPageSetupPageOrientation `json:"orientation"`
+		Size        ExportPageSetupPageSize        `json:"size"`
+	} `json:"page,omitempty"`
+}
+
+// ExportPageSetupPageOrientation defines model for ExportPageSetup.Page.Orientation.
+type ExportPageSetupPageOrientation string
+
+// ExportPageSetupPageSize defines model for ExportPageSetup.Page.Size.
+type ExportPageSetupPageSize string
 
 // Extract defines model for Extract.
 type Extract struct {
@@ -8235,15 +8329,23 @@ type ReportPreview struct {
 	Pages []struct {
 		Height float32 `json:"height"`
 		Items  []struct {
-			Align *string                     `json:"align,omitempty"`
-			Bold  *bool                       `json:"bold,omitempty"`
-			H     float32                     `json:"h"`
-			Kind  ReportPreviewPagesItemsKind `json:"kind"`
-			Size  *float32                    `json:"size,omitempty"`
-			Text  *string                     `json:"text,omitempty"`
-			W     float32                     `json:"w"`
-			X     float32                     `json:"x"`
-			Y     float32                     `json:"y"`
+			Align        *string                     `json:"align,omitempty"`
+			Bold         *bool                       `json:"bold,omitempty"`
+			Border       *string                     `json:"border,omitempty"`
+			BorderColour *string                     `json:"borderColour,omitempty"`
+			Colour       *string                     `json:"colour,omitempty"`
+			End          *float32                    `json:"end,omitempty"`
+			Fill         *string                     `json:"fill,omitempty"`
+			H            float32                     `json:"h"`
+			Inner        *float32                    `json:"inner,omitempty"`
+			Italic       *bool                       `json:"italic,omitempty"`
+			Kind         ReportPreviewPagesItemsKind `json:"kind"`
+			Size         *float32                    `json:"size,omitempty"`
+			Start        *float32                    `json:"start,omitempty"`
+			Text         *string                     `json:"text,omitempty"`
+			W            float32                     `json:"w"`
+			X            float32                     `json:"x"`
+			Y            float32                     `json:"y"`
 		} `json:"items"`
 		Number int     `json:"number"`
 		Width  float32 `json:"width"`
@@ -10313,6 +10415,9 @@ type SetDocumentAccessJSONRequestBody = ResourceGrant
 // ExportDocumentJSONRequestBody defines body for ExportDocument for application/json ContentType.
 type ExportDocumentJSONRequestBody = ExportDocumentRequest
 
+// PreviewDocumentExportJSONRequestBody defines body for PreviewDocumentExport for application/json ContentType.
+type PreviewDocumentExportJSONRequestBody = ExportDocumentRequest
+
 // MoveDocumentJSONRequestBody defines body for MoveDocument for application/json ContentType.
 type MoveDocumentJSONRequestBody = ContentMove
 
@@ -11402,9 +11507,12 @@ type ServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DiffDocumentVersionsParams)
-	// ExportDocument Export a report tab of a document as PDF
+	// ExportDocument Export a report tab of a document as PDF, Excel or CSV
 	// (POST /api/v1/documents/{documentId}/export)
 	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// PreviewDocumentExport Lay out the PDF of a document, as pages
+	// (POST /api/v1/documents/{documentId}/export/preview)
+	PreviewDocumentExport(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// ListDocumentFieldValues List the values of a field a document offers in a filter or prompt
 	// (GET /api/v1/documents/{documentId}/field-values)
 	ListDocumentFieldValues(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentFieldValuesParams)
@@ -15767,6 +15875,32 @@ func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ExportDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewDocumentExport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewDocumentExport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewDocumentExport(w, r, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20844,6 +20978,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/page-filters/{filterId}/values", wrapper.ListDocumentPageFilterValues)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/field-values", wrapper.ListDocumentFieldValues)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export", wrapper.ExportDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/export/preview", wrapper.PreviewDocumentExport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/questions/{questionId}/run", wrapper.RunQuestion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/documents/{documentId}/move", wrapper.MoveDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/documents/{documentId}/versions", wrapper.ListDocumentVersions)
@@ -34851,6 +34986,46 @@ func (response ExportDocument200ApplicationpdfResponse) VisitExportDocumentRespo
 	return err
 }
 
+type ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentSpreadsheetmlSheetResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentSpreadsheetmlSheetResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument200TextcsvResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response ExportDocument200TextcsvResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type ExportDocument400ApplicationProblemPlusJSONResponse struct {
 	ProblemApplicationProblemPlusJSONResponse
 }
@@ -34957,6 +35132,118 @@ type ExportDocumentdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ExportDocumentdefaultApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExportRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *PreviewDocumentExportJSONRequestBody
+}
+
+type PreviewDocumentExportResponseObject interface {
+	VisitPreviewDocumentExportResponse(w http.ResponseWriter) error
+}
+
+type PreviewDocumentExport200JSONResponse ReportPreview
+
+func (response PreviewDocumentExport200JSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentExport400ApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExport401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewDocumentExport401ApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExport403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewDocumentExport403ApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExport404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewDocumentExport404ApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExport422ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewDocumentExport422ApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentExportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewDocumentExportdefaultApplicationProblemPlusJSONResponse) VisitPreviewDocumentExportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -53597,9 +53884,12 @@ type StrictServerInterface interface {
 	// DiffDocumentVersions Compare two versions of a document
 	// (GET /api/v1/documents/{documentId}/diff)
 	DiffDocumentVersions(ctx context.Context, request DiffDocumentVersionsRequestObject) (DiffDocumentVersionsResponseObject, error)
-	// ExportDocument Export a report tab of a document as PDF
+	// ExportDocument Export a report tab of a document as PDF, Excel or CSV
 	// (POST /api/v1/documents/{documentId}/export)
 	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
+	// PreviewDocumentExport Lay out the PDF of a document, as pages
+	// (POST /api/v1/documents/{documentId}/export/preview)
+	PreviewDocumentExport(ctx context.Context, request PreviewDocumentExportRequestObject) (PreviewDocumentExportResponseObject, error)
 	// ListDocumentFieldValues List the values of a field a document offers in a filter or prompt
 	// (GET /api/v1/documents/{documentId}/field-values)
 	ListDocumentFieldValues(ctx context.Context, request ListDocumentFieldValuesRequestObject) (ListDocumentFieldValuesResponseObject, error)
@@ -58591,6 +58881,39 @@ func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ExportDocumentResponseObject); ok {
 		if err := validResponse.VisitExportDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewDocumentExport operation middleware
+func (sh *strictHandler) PreviewDocumentExport(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request PreviewDocumentExportRequestObject
+
+	request.DocumentId = documentId
+
+	var body PreviewDocumentExportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewDocumentExport(ctx, request.(PreviewDocumentExportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewDocumentExport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewDocumentExportResponseObject); ok {
+		if err := validResponse.VisitPreviewDocumentExportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

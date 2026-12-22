@@ -14,11 +14,13 @@ export function exportPrompts(
   })
 }
 
-/** A safe file name for the PDF of a document tab: "Document - Tab.pdf". */
-export function pdfFileName(document: string, report: string): string {
+export type ExportFormat = 'pdf' | 'xlsx' | 'csv'
+
+/** A safe file name for the export of a document tab: "Document - Tab.pdf". */
+export function exportFileName(document: string, report: string, format: ExportFormat): string {
   const clean = (s: string) => s.replace(/[^\p{L}\p{N}._ -]+/gu, '-').trim()
   const parts = [clean(document), clean(report)].filter((p) => p !== '' && p !== '-')
-  return `${[...new Set(parts)].join(' - ') || 'document'}.pdf`
+  return `${[...new Set(parts)].join(' - ') || 'document'}.${format}`
 }
 
 /** Saves a blob through a temporary link. */

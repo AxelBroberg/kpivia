@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,8 +38,9 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	if req.Body == nil {
 		return nil, errMissingBody
 	}
-	if req.Body.Format != gen.ExportDocumentRequestFormatPdf {
-		return nil, clientError(http.StatusBadRequest, "format must be pdf.")
+	format := req.Body.Format
+	if !format.Valid() {
+		return nil, clientError(http.StatusBadRequest, "format must be pdf, xlsx or csv.")
 	}
 	svc, err := s.content()
 	if err != nil {
@@ -52,22 +55,15 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	if err := s.checker().Require(ctx, authz.ExportDownload); err != nil {
 		return nil, err
 	}
-	var given []promptAnswer
-	for _, a := range deref(req.Body.Prompts) {
-		given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
-	}
-	var pageGiven []pageFilterAnswer
-	for _, a := range deref(req.Body.PageFilters) {
-		pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
-	}
-	empty, err := content.PrintEmpty(item.Definition, req.Body.ReportId)
+	given, pageGiven := exportAnswers(req.Body)
+	item, reportIDs, err := exportTarget(item, req.Body)
 	if err != nil {
-		return nil, contentError(err)
+		return nil, err
 	}
-	if empty {
-		return nil, errEmptyPrint
+	if format != gen.ExportDocumentRequestFormatPdf {
+		return s.exportDocumentData(ctx, svc, item, reportIDs, deref(req.Body.BlockIds), format, given, pageGiven)
 	}
-	pages, err := s.documentPages(ctx, item, req.Body.ReportId, given, pageGiven)
+	pages, err := s.printTabs(ctx, item, reportIDs, given, pageGiven)
 	if err != nil {
 		return nil, err
 	}
@@ -76,18 +72,128 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		return nil, err
 	}
 	if err := svc.RecordExport(ctx, content.KindDocument, item.ID, map[string]any{
-		"format": "pdf", "report": req.Body.ReportId, "pages": len(pages),
+		"format": "pdf", "report": strings.Join(reportIDs, ","), "pages": len(pages),
 	}); err != nil {
 		return nil, err
 	}
 	return gen.ExportDocument200ApplicationpdfResponse{Body: bytes.NewReader(doc), ContentLength: int64(len(doc))}, nil
 }
 
-// documentPages runs the queries of one report tab as the caller and lays the
-// tab out as printed pages.
-func (s *Server) documentPages(ctx context.Context, item content.Item, reportID string,
+// maxPreviewPages is how many pages a preview returns.
+const maxPreviewPages = 20
+
+// PreviewDocumentExport implements gen.StrictServerInterface: the pages
+// ExportDocument would draw for the same request. Nothing is produced to
+// keep, so it is not audited; the queries it runs are, as always.
+func (s *Server) PreviewDocumentExport(ctx context.Context, req gen.PreviewDocumentExportRequestObject) (gen.PreviewDocumentExportResponseObject, error) {
+	if req.Body == nil {
+		return nil, errMissingBody
+	}
+	if req.Body.Format != gen.ExportDocumentRequestFormatPdf {
+		return nil, clientError(http.StatusBadRequest, "Only a PDF has a preview.")
+	}
+	svc, err := s.content()
+	if err != nil {
+		return nil, err
+	}
+	item, err := svc.GetItem(ctx, content.KindDocument, req.DocumentId)
+	if err != nil {
+		return nil, contentError(err)
+	}
+	if err := s.checker().Require(ctx, authz.ExportDownload); err != nil {
+		return nil, err
+	}
+	given, pageGiven := exportAnswers(req.Body)
+	item, reportIDs, err := exportTarget(item, req.Body)
+	if err != nil {
+		return nil, err
+	}
+	pages, err := s.printTabs(ctx, item, reportIDs, given, pageGiven)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(map[string]any{"truncated": len(pages) > maxPreviewPages, "pages": pages[:min(len(pages), maxPreviewPages)]})
+	if err != nil {
+		return nil, err
+	}
+	var out gen.ReportPreview
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return gen.PreviewDocumentExport200JSONResponse(out), nil
+}
+
+func exportAnswers(body *gen.ExportDocumentRequest) (given []promptAnswer, page []pageFilterAnswer) {
+	for _, a := range deref(body.Prompts) {
+		given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
+	}
+	for _, a := range deref(body.PageFilters) {
+		page = append(page, pageFilterAnswer{ID: a.Id, Values: a.Values})
+	}
+	return given, page
+}
+
+// exportTarget is the tabs a request exports, and the document with the
+// request's page setup on them.
+func exportTarget(item content.Item, body *gen.ExportDocumentRequest) (content.Item, []string, error) {
+	ids := deref(body.ReportIds)
+	if len(ids) == 0 {
+		ids = []string{body.ReportId}
+	}
+	if len(ids) > 20 {
+		return item, nil, clientError(http.StatusBadRequest, "At most 20 tabs can be exported at once.")
+	}
+	if body.Setup == nil {
+		return item, ids, nil
+	}
+	setup, err := json.Marshal(body.Setup)
+	if err != nil {
+		return item, nil, err
+	}
+	def, err := content.WithPrintSetup(item.Definition, ids, setup)
+	if err != nil {
+		return item, nil, contentError(err)
+	}
+	item.Definition = def
+	return item, ids, nil
+}
+
+// printTabs lays out the tabs one after another, leaving out empty ones.
+func (s *Server) printTabs(ctx context.Context, item content.Item, reportIDs []string,
 	given []promptAnswer, pageGiven []pageFilterAnswer,
 ) ([]layout.Page, error) {
+	var pages []layout.Page
+	for _, id := range reportIDs {
+		empty, err := content.PrintEmpty(item.Definition, id)
+		if err != nil {
+			return nil, contentError(err)
+		}
+		if empty {
+			continue
+		}
+		// The answers to page filters belong to the tab they were given on.
+		answers := pageGiven
+		if len(reportIDs) > 1 {
+			answers = pageAnswersFor(item.Definition, id, pageGiven)
+		}
+		p, err := s.documentPages(ctx, item, id, given, answers)
+		if err != nil {
+			return nil, err
+		}
+		pages = append(pages, p...)
+	}
+	if len(pages) == 0 {
+		return nil, errEmptyPrint
+	}
+	return pages, nil
+}
+
+// documentResults runs the queries of one report tab as the caller. A query
+// with more than maxRows rows is refused with tooMany rather than cut off.
+func (s *Server) documentResults(ctx context.Context, item content.Item, reportID string,
+	given []promptAnswer, pageGiven []pageFilterAnswer, maxRows int64, tooMany string,
+	convert func(*schedule.Table) content.PrintResult,
+) (map[string]content.PrintResult, error) {
 	// Check the answers once even when every query is a statement that ignores them.
 	if _, err := checkPromptAnswers(content.DocumentPrompts(item.Definition), given); err != nil {
 		return nil, err
@@ -122,15 +228,28 @@ func (s *Server) documentPages(ctx context.Context, item content.Item, reportID 
 		if stored == nil {
 			return nil, clientError(http.StatusUnprocessableEntity, "A block refers to a query the document does not have.")
 		}
-		tbl, err := s.runStoredQuery(ctx, item, *stored, given, page)
+		tbl, err := s.runStoredQuery(ctx, item, *stored, given, page, maxRows)
 		if err != nil {
 			return nil, printError(err)
 		}
 		if tbl.Truncated {
-			return nil, clientError(http.StatusUnprocessableEntity, fmt.Sprintf("A query of the document has more than %d rows; narrow it before printing.", content.MaxPrintRows))
+			return nil, clientError(http.StatusUnprocessableEntity, tooMany)
 		}
 		s.annotateColumns(ctx, tbl)
-		results[ref.Key()] = printResult(tbl)
+		results[ref.Key()] = convert(tbl)
+	}
+	return results, nil
+}
+
+// documentPages runs the queries of one report tab as the caller and lays the
+// tab out as printed pages.
+func (s *Server) documentPages(ctx context.Context, item content.Item, reportID string,
+	given []promptAnswer, pageGiven []pageFilterAnswer,
+) ([]layout.Page, error) {
+	results, err := s.documentResults(ctx, item, reportID, given, pageGiven, content.MaxPrintRows,
+		fmt.Sprintf("A query of the document has more than %d rows; narrow it before printing.", content.MaxPrintRows), printResult)
+	if err != nil {
+		return nil, err
 	}
 	pd, err := content.BuildPrint(item.Definition, reportID, results)
 	if err != nil {
@@ -158,24 +277,13 @@ func (s *Server) renderDocument(ctx context.Context, item content.Item) ([]byte,
 	if err := json.Unmarshal(item.Definition, &d); err != nil {
 		return nil, fmt.Errorf("stored document: %w", err)
 	}
-	var pages []layout.Page
-	for _, r := range d.Reports {
-		// An empty tab would be a blank page in the middle of the file.
-		empty, err := content.PrintEmpty(item.Definition, r.ID)
-		if err != nil {
-			return nil, contentError(err)
-		}
-		if empty {
-			continue
-		}
-		p, err := s.documentPages(ctx, item, r.ID, nil, nil)
-		if err != nil {
-			return nil, err
-		}
-		pages = append(pages, p...)
+	ids := make([]string, len(d.Reports))
+	for i, r := range d.Reports {
+		ids[i] = r.ID
 	}
-	if len(pages) == 0 {
-		return nil, errEmptyPrint
+	pages, err := s.printTabs(ctx, item, ids, nil, nil)
+	if err != nil {
+		return nil, err
 	}
 	return pdf.Render(pages, pdf.Meta{Title: item.Name})
 }
@@ -197,12 +305,12 @@ func printError(err error) error {
 
 // runStoredQuery runs one stored query of a document as the caller.
 func (s *Server) runStoredQuery(ctx context.Context, item content.Item, stored storedDocQuery,
-	given []promptAnswer, page []pageCondition,
+	given []promptAnswer, page []pageCondition, maxRows int64,
 ) (*schedule.Table, error) {
 	if _, combined := content.ParseCombination(stored.Query); combined {
 		// The same code as running it: each operand as the caller, then the set operation.
-		run := s.storedOperandRunner(ctx, item, given, page, nil, query.CacheUse, content.MaxPrintRows, uuid.Nil)
-		part, err := combineStored(item.Definition, stored, run, content.MaxPrintRows, 1)
+		run := s.storedOperandRunner(ctx, item, given, page, nil, query.CacheUse, maxRows, uuid.Nil)
+		part, err := combineStored(item.Definition, stored, run, int(maxRows), 1)
 		if err != nil {
 			return nil, err
 		}
@@ -212,7 +320,7 @@ func (s *Server) runStoredQuery(ctx context.Context, item content.Item, stored s
 	if err != nil {
 		return nil, err
 	}
-	r.MaxRows = content.MaxPrintRows
+	r.MaxRows = maxRows
 	x, err := s.deps.Queries.Run(ctx, s.principal(ctx), r)
 	if err != nil {
 		return nil, queryRunError{err}
@@ -239,7 +347,7 @@ func (s *Server) blockTable(ctx context.Context, item content.Item, blockID stri
 	if err != nil {
 		return nil, err
 	}
-	tbl, err := s.runStoredQuery(ctx, item, *stored, nil, page)
+	tbl, err := s.runStoredQuery(ctx, item, *stored, nil, page, content.MaxPrintRows)
 	if err != nil {
 		return nil, err
 	}
@@ -318,4 +426,21 @@ func printValue(typ string, v any) any {
 		return float64(x)
 	}
 	return v
+}
+
+// pageAnswersFor is the answers that belong to the page filters of one tab.
+// The request answers the filters of the tab the viewer is on; other tabs
+// print with their own stored values.
+func pageAnswersFor(definition json.RawMessage, reportID string, given []pageFilterAnswer) []pageFilterAnswer {
+	filters, ok := content.DocumentPageFilters(definition, reportID)
+	if !ok {
+		return nil
+	}
+	var out []pageFilterAnswer
+	for _, a := range given {
+		if slices.ContainsFunc(filters, func(f content.DocumentPageFilter) bool { return f.ID == a.ID }) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
