@@ -32,7 +32,7 @@ func (RefreshArgs) Kind() string { return "extract.refresh" }
 
 // InsertOpts collapses duplicate pending runs of one extract.
 func (RefreshArgs) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByArgs: true}}
+	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: jobs.UniquePending()}
 }
 
 // TickArgs is the periodic job that enqueues due refreshes.

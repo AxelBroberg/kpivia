@@ -40,7 +40,7 @@ func (AlertArgs) Kind() string { return "alert.evaluate" }
 
 // InsertOpts collapses duplicate pending evaluations of an alert.
 func (AlertArgs) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByArgs: true}}
+	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: jobs.UniquePending()}
 }
 
 // RegisterAlerts adds the alert workers and periodic tick to reg.
