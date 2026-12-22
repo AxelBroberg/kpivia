@@ -1,5 +1,10 @@
 # Scheduled reports and alerts
 
+A subscription can also send a whole **document** (**Schedule** in the
+document's toolbar): every report tab, with default answers, as one PDF or as
+a link only. It is rendered for each recipient with their own access, under the
+rules below. A paginated report works the same way.
+
 A report subscription evaluates a saved question on a cron schedule and
 delivers it by email, Slack, Microsoft Teams or a signed webhook. Delivery
 channels, SSRF protection and webhook signatures are described in

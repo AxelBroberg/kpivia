@@ -16,6 +16,7 @@ export const documentsEn = {
   saved: 'Document saved',
   save: 'Save',
   share: 'Share',
+  schedule: 'Schedule',
   shareTitle: 'Share document',
   shareDescription:
     'Give people and groups access. They still see only data they are allowed to query.',

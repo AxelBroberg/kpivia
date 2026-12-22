@@ -54,6 +54,7 @@ const (
 const (
 	TargetQuestion = "question"
 	TargetReport   = "report"
+	TargetDocument = "document"
 )
 
 // UserRef identifies an account.
@@ -291,13 +292,16 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 	switch in.TargetKind {
 	case "":
 		in.TargetKind = TargetQuestion
-	case TargetQuestion, TargetReport:
+	case TargetQuestion, TargetReport, TargetDocument:
 	default:
-		return nil, fmt.Errorf("%w: target kind must be question or report", ErrInvalid)
+		return nil, fmt.Errorf("%w: target kind must be question, report or document", ErrInvalid)
 	}
 	switch {
 	case in.TargetKind == TargetReport && (in.Format == FormatNone || in.Format == FormatPDF || in.Format == FormatCSV || in.Format == FormatXLSX):
 	case in.TargetKind == TargetQuestion && (in.Format == FormatNone || in.Format == FormatCSV || in.Format == FormatXLSX):
+	case in.TargetKind == TargetDocument && (in.Format == FormatNone || in.Format == FormatPDF):
+	case in.TargetKind == TargetDocument:
+		return nil, fmt.Errorf("%w: a document is sent as pdf or not as a file", ErrInvalid)
 	case in.TargetKind == TargetReport:
 		return nil, fmt.Errorf("%w: a report is sent as pdf, csv or xlsx, or not as a file", ErrInvalid)
 	default:
@@ -325,6 +329,12 @@ func (s *Service) validate(ctx context.Context, in *Input, prev *Subscription) (
 			return nil, fmt.Errorf("%w: reports cannot be scheduled on this server", ErrInvalid)
 		}
 		kind, label = content.KindReport, "report"
+	}
+	if in.TargetKind == TargetDocument {
+		if s.deps.Reports == nil {
+			return nil, fmt.Errorf("%w: documents cannot be scheduled on this server", ErrInvalid)
+		}
+		kind, label = content.KindDocument, "document"
 	}
 	if _, err := s.deps.Content.GetItem(ctx, kind, in.TargetID); err != nil {
 		if errors.Is(err, content.ErrNotFound) {

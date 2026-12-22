@@ -9732,14 +9732,14 @@ export interface components {
     SubscriptionInput: {
       name: string
       /**
-       * @description What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+       * @description What is sent. A report or document is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
        * @default question
        * @enum {string}
        */
-      targetKind: 'question' | 'report'
+      targetKind: 'question' | 'report' | 'document'
       /**
        * Format: uuid
-       * @description The saved question or report, by `targetKind`. Ignored on update.
+       * @description The saved question, report or document, by `targetKind`. Ignored on update.
        */
       targetId: string
       /** @description Give `cron` or `rule`. Five-field cron expression, for example `0 8 * * 1` (Mondays 08:00). Runs must be at least 5 minutes apart. */
@@ -9769,7 +9769,7 @@ export interface components {
       ownerId: string
       name: string
       /** @enum {string} */
-      targetKind: 'question' | 'report'
+      targetKind: 'question' | 'report' | 'document'
       /** Format: uuid */
       targetId: string
       cron: string

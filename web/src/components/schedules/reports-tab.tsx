@@ -54,10 +54,21 @@ import {
   TextareaField,
 } from './shared'
 import { useMyself, useScheduleAccess } from './access'
+import { contentListOptions } from '@/api/dashboards'
 import { QueryError } from '@/components/admin/common'
 
 const FORMATS = ['none', 'csv', 'xlsx'] as const
 const REPORT_FORMATS = ['none', 'pdf', 'xlsx', 'csv'] as const
+const DOCUMENT_FORMATS = ['pdf', 'none'] as const
+
+const formatsFor = (kind: SubscriptionInput['targetKind']) =>
+  kind === 'document' ? DOCUMENT_FORMATS : kind === 'report' ? REPORT_FORMATS : FORMATS
+
+const KIND_LABEL = {
+  document: 'schedules.form.document',
+  report: 'schedules.form.report',
+  question: 'schedules.form.question',
+} as const
 
 export function ReportsTab() {
   const { t, i18n } = useTranslation()
@@ -258,11 +269,14 @@ export function ReportsTab() {
   )
 }
 
-function SubscriptionDialog({
+export function SubscriptionDialog({
   subscription,
+  document,
   onClose,
 }: {
   subscription: Subscription | undefined
+  /** A new schedule of this document: what to send is already settled. */
+  document?: { id: string; name: string }
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -273,11 +287,11 @@ function SubscriptionDialog({
       ? subscriptionToInput(subscription)
       : {
           name: '',
-          targetKind: 'question',
-          targetId: '',
+          targetKind: 'document',
+          targetId: document?.id ?? '',
           cron: '0 8 * * *',
           timezone: browserTimeZone(),
-          format: 'none',
+          format: 'pdf',
           message: '',
           sendAsOwner: false,
           enabled: true,
@@ -292,7 +306,7 @@ function SubscriptionDialog({
   const myself = useMyself()
   const [chosen, setChosen] = useState<SubscriptionRecipient[]>()
   const recipients = chosen ?? (subscription ? form.recipients : myself)
-  const [targetName, setTargetName] = useState('')
+  const [targetName, setTargetName] = useState(document?.name ?? '')
   const save = useMutation({
     mutationFn: async (body: SubscriptionInput) =>
       subscription
@@ -344,13 +358,14 @@ function SubscriptionDialog({
               set({ name: e.target.value })
             }}
           />
-          {subscription ? (
+          {document ? (
+            <p className="text-sm">
+              <span className="font-medium">{t('schedules.form.document')}: </span>
+              {document.name}
+            </p>
+          ) : subscription ? (
             <div className="grid gap-1">
-              <span className="text-sm font-medium">
-                {form.targetKind === 'report'
-                  ? t('schedules.form.report')
-                  : t('schedules.form.question')}
-              </span>
+              <span className="text-sm font-medium">{t(KIND_LABEL[form.targetKind])}</span>
               <span className="text-xs text-muted-foreground">
                 {t('schedules.form.questionFixed')}
               </span>
@@ -362,14 +377,24 @@ function SubscriptionDialog({
               onChange={(e) => {
                 const targetKind = e.target.value as SubscriptionInput['targetKind']
                 setTargetName('')
-                set({ targetKind, targetId: '', format: 'none' })
+                set({ targetKind, targetId: '', format: formatsFor(targetKind)[0] })
               }}
             >
+              <option value="document">{t('schedules.form.kindDocument')}</option>
               <option value="question">{t('schedules.form.kindQuestion')}</option>
               <option value="report">{t('schedules.form.kindReport')}</option>
             </SelectField>
           )}
-          {form.targetKind === 'report' ? (
+          {document ? null : form.targetKind === 'document' ? (
+            <DocumentPicker
+              value={form.targetId}
+              fixed={!!subscription}
+              onChange={(targetId, name) => {
+                setTargetName(name)
+                set({ targetId })
+              }}
+            />
+          ) : form.targetKind === 'report' ? (
             <ReportPicker
               value={form.targetId}
               fixed={!!subscription}
@@ -404,7 +429,7 @@ function SubscriptionDialog({
               set({ format: e.target.value as SubscriptionInput['format'] })
             }}
           >
-            {(form.targetKind === 'report' ? REPORT_FORMATS : FORMATS).map((f) => (
+            {formatsFor(form.targetKind).map((f) => (
               <option key={f} value={f}>
                 {t(`schedules.format.${f}`)}
               </option>
@@ -444,6 +469,41 @@ function SubscriptionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function DocumentPicker({
+  value,
+  onChange,
+  fixed,
+}: {
+  value: string
+  onChange: (id: string, name: string) => void
+  fixed: boolean
+}) {
+  const { t } = useTranslation()
+  const documents = useQuery(contentListOptions('document'))
+  const items = documents.data ?? []
+  if (fixed) {
+    return <p className="text-sm">{items.find((d) => d.id === value)?.name ?? value}</p>
+  }
+  return (
+    <SelectField
+      label={t('schedules.form.document')}
+      value={value}
+      required
+      onChange={(e) => {
+        const id = e.target.value
+        onChange(id, items.find((d) => d.id === id)?.name ?? '')
+      }}
+    >
+      <option value="">{t('schedules.form.documentPlaceholder')}</option>
+      {items.map((d) => (
+        <option key={d.id} value={d.id}>
+          {d.name}
+        </option>
+      ))}
+    </SelectField>
   )
 }
 

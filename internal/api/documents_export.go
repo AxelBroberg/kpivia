@@ -6,6 +6,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -52,15 +53,36 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	for _, a := range deref(req.Body.Prompts) {
 		given = append(given, promptAnswer{ID: a.Id, Values: a.Values})
 	}
-	// Check the answers once even when every query is a statement that ignores them.
-	if _, err := checkPromptAnswers(content.DocumentPrompts(item.Definition), given); err != nil {
-		return nil, err
-	}
 	var pageGiven []pageFilterAnswer
 	for _, a := range deref(req.Body.PageFilters) {
 		pageGiven = append(pageGiven, pageFilterAnswer{ID: a.Id, Values: a.Values})
 	}
-	refs, err := content.PrintQueryRefs(item.Definition, req.Body.ReportId)
+	pages, err := s.documentPages(ctx, item, req.Body.ReportId, given, pageGiven)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := pdf.Render(pages, pdf.Meta{Title: item.Name})
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.RecordExport(ctx, content.KindDocument, item.ID, map[string]any{
+		"format": "pdf", "report": req.Body.ReportId, "pages": len(pages),
+	}); err != nil {
+		return nil, err
+	}
+	return gen.ExportDocument200ApplicationpdfResponse{Body: bytes.NewReader(doc), ContentLength: int64(len(doc))}, nil
+}
+
+// documentPages runs the queries of one report tab as the caller and lays the
+// tab out as printed pages.
+func (s *Server) documentPages(ctx context.Context, item content.Item, reportID string,
+	given []promptAnswer, pageGiven []pageFilterAnswer,
+) ([]layout.Page, error) {
+	// Check the answers once even when every query is a statement that ignores them.
+	if _, err := checkPromptAnswers(content.DocumentPrompts(item.Definition), given); err != nil {
+		return nil, err
+	}
+	refs, err := content.PrintQueryRefs(item.Definition, reportID)
 	if err != nil {
 		return nil, contentError(err)
 	}
@@ -72,7 +94,7 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 	// showed them: those of the whole tab, and for blocks of the section also
 	// the filters scoped to it. Resolved once per section.
 	// The answers are checked even when no query runs.
-	whole, err := resolvePageFilters(item.Definition, req.Body.ReportId, "", pageGiven)
+	whole, err := resolvePageFilters(item.Definition, reportID, "", pageGiven)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +103,7 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		id := ref.QueryID
 		page, ok := pageBySection[ref.SectionID]
 		if !ok {
-			if page, err = resolvePageFilters(item.Definition, req.Body.ReportId, ref.SectionID, pageGiven); err != nil {
+			if page, err = resolvePageFilters(item.Definition, reportID, ref.SectionID, pageGiven); err != nil {
 				return nil, err
 			}
 			pageBySection[ref.SectionID] = page
@@ -119,7 +141,7 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		s.annotateColumns(ctx, tbl)
 		results[ref.Key()] = printResult(tbl)
 	}
-	pd, err := content.BuildPrint(item.Definition, req.Body.ReportId, results)
+	pd, err := content.BuildPrint(item.Definition, reportID, results)
 	if err != nil {
 		return nil, contentError(err)
 	}
@@ -131,16 +153,29 @@ func (s *Server) ExportDocument(ctx context.Context, req gen.ExportDocumentReque
 		}
 		return nil, contentError(err)
 	}
-	doc, err := pdf.Render(pages, pdf.Meta{Title: item.Name})
-	if err != nil {
-		return nil, err
+	return pages, nil
+}
+
+// renderDocument prints every report tab of a document with its default
+// prompt answers, as the subject in ctx. It is what a schedule sends.
+func (s *Server) renderDocument(ctx context.Context, item content.Item) ([]byte, error) {
+	var d struct {
+		Reports []struct {
+			ID string `json:"id"`
+		} `json:"reports"`
 	}
-	if err := svc.RecordExport(ctx, content.KindDocument, item.ID, map[string]any{
-		"format": "pdf", "report": req.Body.ReportId, "pages": len(pages),
-	}); err != nil {
-		return nil, err
+	if err := json.Unmarshal(item.Definition, &d); err != nil {
+		return nil, fmt.Errorf("stored document: %w", err)
 	}
-	return gen.ExportDocument200ApplicationpdfResponse{Body: bytes.NewReader(doc), ContentLength: int64(len(doc))}, nil
+	var pages []layout.Page
+	for _, r := range d.Reports {
+		p, err := s.documentPages(ctx, item, r.ID, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		pages = append(pages, p...)
+	}
+	return pdf.Render(pages, pdf.Meta{Title: item.Name})
 }
 
 func printRows(rows []map[string]any) []layout.Row {

@@ -3757,6 +3757,7 @@ func (e SubscriptionFormat) Valid() bool {
 
 // Defines values for SubscriptionTargetKind.
 const (
+	SubscriptionTargetKindDocument SubscriptionTargetKind = "document"
 	SubscriptionTargetKindQuestion SubscriptionTargetKind = "question"
 	SubscriptionTargetKindReport   SubscriptionTargetKind = "report"
 )
@@ -3764,6 +3765,8 @@ const (
 // Valid indicates whether the value is a known member of the SubscriptionTargetKind enum.
 func (e SubscriptionTargetKind) Valid() bool {
 	switch e {
+	case SubscriptionTargetKindDocument:
+		return true
 	case SubscriptionTargetKindQuestion:
 		return true
 	case SubscriptionTargetKindReport:
@@ -3799,6 +3802,7 @@ func (e SubscriptionInputFormat) Valid() bool {
 
 // Defines values for SubscriptionInputTargetKind.
 const (
+	SubscriptionInputTargetKindDocument SubscriptionInputTargetKind = "document"
 	SubscriptionInputTargetKindQuestion SubscriptionInputTargetKind = "question"
 	SubscriptionInputTargetKindReport   SubscriptionInputTargetKind = "report"
 )
@@ -3806,6 +3810,8 @@ const (
 // Valid indicates whether the value is a known member of the SubscriptionInputTargetKind enum.
 func (e SubscriptionInputTargetKind) Valid() bool {
 	switch e {
+	case SubscriptionInputTargetKindDocument:
+		return true
 	case SubscriptionInputTargetKindQuestion:
 		return true
 	case SubscriptionInputTargetKindReport:
@@ -9143,10 +9149,10 @@ type SubscriptionInput struct {
 	// SendAsOwner Query as the owner for recipients without an account. Admin-controlled, audited, off by default.
 	SendAsOwner *bool `json:"sendAsOwner,omitempty"`
 
-	// TargetId The saved question or report, by `targetKind`. Ignored on update.
+	// TargetId The saved question, report or document, by `targetKind`. Ignored on update.
 	TargetId openapi_types.UUID `json:"targetId"`
 
-	// TargetKind What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+	// TargetKind What is sent. A report or document is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
 	TargetKind *SubscriptionInputTargetKind `json:"targetKind,omitempty"`
 
 	// Timezone IANA time zone the cron expression is evaluated in.
@@ -9158,7 +9164,7 @@ type SubscriptionInput struct {
 // SubscriptionInputFormat defines model for SubscriptionInput.Format.
 type SubscriptionInputFormat string
 
-// SubscriptionInputTargetKind What is sent. A report is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
+// SubscriptionInputTargetKind What is sent. A report or document is attached as a PDF (`format` pdf) or only announced (`none`). Ignored on update.
 type SubscriptionInputTargetKind string
 
 // SubscriptionRecipient defines model for SubscriptionRecipient.

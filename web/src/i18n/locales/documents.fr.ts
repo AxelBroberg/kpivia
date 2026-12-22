@@ -18,6 +18,7 @@ export const documentsFr: PartialSectionResources<'documents'> = {
   saved: 'Document enregistré',
   save: 'Enregistrer',
   share: 'Partager',
+  schedule: 'Planifier',
   shareTitle: 'Partager le document',
   shareDescription:
     "Donnez accès à des personnes et des groupes. Ils ne voient que les données qu'ils peuvent interroger.",

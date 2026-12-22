@@ -205,6 +205,7 @@ describe('schedules page', () => {
     const dialog = await screen.findByRole('dialog')
     expect(await axeViolations(dialog)).toEqual([])
     await user.type(within(dialog).getByLabelText('Name'), 'Daily')
+    await user.selectOptions(within(dialog).getByLabelText('Target'), 'question')
     await within(dialog).findByRole('option', { name: 'Sales by week' })
     await user.selectOptions(within(dialog).getByLabelText('Saved question'), questionId)
     await user.selectOptions(within(dialog).getByLabelText('Schedule'), 'custom')
@@ -311,6 +312,40 @@ describe('schedules page', () => {
     ).toHaveLength(2)
   })
 
+  it('schedules a document as a PDF unless told otherwise', async () => {
+    const user = userEvent.setup()
+    const documentId = '0198d000-0000-7000-8000-0000000000dd'
+    const fetchMock = mockApi(
+      handlers({
+        'GET /api/v1/collections': () => jsonResponse({ items: [] }),
+        'GET /api/v1/content': () =>
+          jsonResponse({
+            items: [{ id: documentId, kind: 'document', name: 'Sales', collectionId: null }],
+          }),
+        'POST /api/v1/subscriptions': () => jsonResponse(subscription, 201),
+      }),
+    )
+    await renderApp('/schedules')
+    await user.click(await screen.findByRole('button', { name: 'New report' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('option', { name: 'Sales' })
+    await user.selectOptions(within(dialog).getByLabelText('Document'), documentId)
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(bodies(fetchMock, 'POST', '/api/v1/subscriptions')).toHaveLength(1)
+    })
+    const sent = (await bodies(fetchMock, 'POST', '/api/v1/subscriptions')[0]?.json()) as Record<
+      string,
+      unknown
+    >
+    expect(sent).toMatchObject({
+      name: 'Sales',
+      targetKind: 'document',
+      targetId: documentId,
+      format: 'pdf',
+    })
+  })
+
   it('builds a custom schedule with several times', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(
@@ -319,6 +354,7 @@ describe('schedules page', () => {
     await renderApp('/schedules')
     await user.click(await screen.findByRole('button', { name: 'New report' }))
     const dialog = await screen.findByRole('dialog')
+    await user.selectOptions(within(dialog).getByLabelText('Target'), 'question')
     await within(dialog).findByRole('option', { name: 'Sales by week' })
     await user.selectOptions(within(dialog).getByLabelText('Saved question'), questionId)
     await user.selectOptions(within(dialog).getByLabelText('Schedule'), 'custom')

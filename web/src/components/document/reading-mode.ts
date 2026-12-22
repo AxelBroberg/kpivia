@@ -45,6 +45,11 @@ export function useCanEdit(): boolean {
 }
 
 /** Whether the person may share content; the server still checks the document itself. */
+export function useCanSchedule(): boolean {
+  const perms = useQuery(myPermissionsQueryOptions)
+  return perms.data?.includes('schedules.manage') === true
+}
+
 export function useCanShare(): boolean {
   const perms = useQuery(myPermissionsQueryOptions)
   return perms.data?.includes('content.share') === true

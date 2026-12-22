@@ -87,6 +87,9 @@ export const schedulesNl: PartialSectionResources<'schedules'> = {
     question: 'Opgeslagen vraag',
     questionSearch: 'Een vraag zoeken',
     targetKind: 'Doel',
+    kindDocument: 'Document',
+    document: 'Document',
+    documentPlaceholder: 'Kies een document',
     kindQuestion: 'Opgeslagen vraag',
     kindReport: 'Gepagineerd rapport',
     report: 'Gepagineerd rapport',
@@ -124,7 +127,7 @@ export const schedulesNl: PartialSectionResources<'schedules'> = {
     add: 'Nieuw rapport',
     addTitle: 'Nieuw gepland rapport',
     editTitle: 'Gepland rapport bewerken',
-    formDescription: 'Verstuur een opgeslagen vraag volgens een planning naar de ontvangers.',
+    formDescription: 'Stuur volgens een planning een document of rapport naar de ontvangers.',
     emptyTitle: 'Geen geplande rapporten',
     emptyBody:
       'Plan een opgeslagen vraag om per e-mail of naar een chatkanaal naar mensen te sturen.',

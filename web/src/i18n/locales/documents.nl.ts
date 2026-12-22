@@ -18,6 +18,7 @@ export const documentsNl: PartialSectionResources<'documents'> = {
   saved: 'Document opgeslagen',
   save: 'Opslaan',
   share: 'Delen',
+  schedule: 'Inplannen',
   shareTitle: 'Document delen',
   shareDescription:
     'Geef personen en groepen toegang. Ze zien nog steeds alleen gegevens die ze mogen opvragen.',
