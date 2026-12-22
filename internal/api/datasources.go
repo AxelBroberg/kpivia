@@ -18,6 +18,7 @@ import (
 	"github.com/AxelBroberg/kpivia/internal/datasource"
 	"github.com/AxelBroberg/kpivia/internal/datasource/sources"
 	"github.com/AxelBroberg/kpivia/internal/datasource/uploads"
+	"github.com/AxelBroberg/kpivia/internal/platform/logging"
 )
 
 var errNoDataSources = clientError(http.StatusServiceUnavailable, "Data sources need the metadata database.")
@@ -178,8 +179,19 @@ func (s *Server) DeleteDataSource(ctx context.Context, req gen.DeleteDataSourceR
 	if err := s.requireDataSource(ctx, authz.LevelManage, req.DataSourceId); err != nil {
 		return nil, err
 	}
+	src, err := svc.Get(ctx, req.DataSourceId)
+	if err != nil {
+		return nil, dataSourceError(err)
+	}
 	if err := svc.Delete(ctx, req.DataSourceId); err != nil {
 		return nil, dataSourceError(err)
+	}
+	if uploads.IsUploads(src.Kind) && s.deps.Uploads != nil {
+		// The source is gone whatever happens here; a failure is for the
+		// operator to see, not for the caller.
+		if err := s.deps.Uploads.RemoveFiles(context.WithoutCancel(ctx), src.ID, src.Database); err != nil {
+			logging.FromContext(ctx).ErrorContext(ctx, "remove uploaded files", "data_source_id", src.ID, "error", err)
+		}
 	}
 	s.invalidateResults(ctx, req.DataSourceId)
 	if s.deps.AuthzService != nil {

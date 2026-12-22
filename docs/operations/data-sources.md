@@ -380,6 +380,8 @@ source and Kpivia picks a fresh folder.
   whole file, and unfinished uploads are removed after six hours. Loading still
   happens in one request, so a proxy's response timeout (Cloudflare: 100
   seconds) applies to very large files.
+- Deleting the data source deletes its uploaded files, unless another source
+  uses the same folder.
 - `GET` lists the tables and `DELETE .../uploads/{table}` drops one.
 
 Listing needs view access to the source; loading and dropping need edit
