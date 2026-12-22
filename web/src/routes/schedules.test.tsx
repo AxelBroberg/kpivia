@@ -383,7 +383,7 @@ describe('schedules page', () => {
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('option', { name: 'Sales' })
     await user.selectOptions(within(dialog).getByLabelText('Document'), documentId)
-    await within(dialog).findByRole('option', { name: 'Report 1: orders.status, orders.amount' })
+    await within(dialog).findByRole('option', { name: 'Report 1: Status, Amount' })
     await user.selectOptions(within(dialog).getByLabelText('Table or chart'), 'b1')
     expect(within(dialog).getByLabelText('Column')).toHaveValue('orders.amount')
     expect(await axeViolations(dialog)).toEqual([])

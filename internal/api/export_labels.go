@@ -5,6 +5,8 @@ package api
 
 import (
 	"context"
+	"strings"
+	"unicode"
 
 	"github.com/AxelBroberg/kpivia/internal/schedule"
 	"github.com/AxelBroberg/kpivia/internal/semantic"
@@ -58,6 +60,9 @@ func (s *Server) columnMeta(ctx context.Context) map[string]fieldMeta {
 	}
 	byName := map[string]fieldMeta{}
 	add := func(model, name string, m fieldMeta) {
+		if m.label == "" {
+			m.label = readableName(name)
+		}
 		byName[name] = m
 		byName[model+"."+name] = m
 	}
@@ -73,4 +78,15 @@ func (s *Server) columnMeta(ctx context.Context) map[string]fieldMeta {
 		}
 	}
 	return byName
+}
+
+// readableName is the heading of a field without a label: "order_date"
+// becomes "Order date".
+func readableName(name string) string {
+	words := []rune(strings.TrimSpace(strings.ReplaceAll(name, "_", " ")))
+	if len(words) == 0 {
+		return name
+	}
+	words[0] = unicode.ToUpper(words[0])
+	return string(words)
 }

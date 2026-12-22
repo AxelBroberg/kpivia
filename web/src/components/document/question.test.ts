@@ -112,4 +112,15 @@ describe('documentFromQuestion', () => {
     })
     expect(d?.reports[0]?.blocks[0]).toMatchObject({ type: 'table', kind: 'vertical' })
   })
+
+  it('puts every column of the query in the table it makes', () => {
+    const d = documentFromQuery('Sales', {
+      kind: 'semantic',
+      dimensions: [{ field: 'sales.region' }],
+      measures: ['sales.quantity', 'sales.amount'],
+    })
+    expect(d?.reports[0]?.blocks[0]?.assignment).toEqual({
+      fields: ['sales.region', 'sales.quantity', 'sales.amount'],
+    })
+  })
 })

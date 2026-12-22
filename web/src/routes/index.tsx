@@ -3,7 +3,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Compass, Database, LayoutDashboard, RefreshCw } from 'lucide-react'
+import { ArrowRight, CalendarClock, Database, LayoutDashboard, RefreshCw } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { versionQueryOptions } from '@/api/queries'
@@ -26,13 +26,8 @@ export const Route = createFileRoute('/')({
 
 const steps = [
   { to: '/data-sources', icon: Database, title: 'home.stepConnect', hint: 'home.stepConnectHint' },
-  { to: '/documents/new', icon: Compass, title: 'home.stepExplore', hint: 'home.stepExploreHint' },
-  {
-    to: '/dashboards',
-    icon: LayoutDashboard,
-    title: 'home.stepDashboard',
-    hint: 'home.stepDashboardHint',
-  },
+  { to: '/documents', icon: LayoutDashboard, title: 'home.stepBuild', hint: 'home.stepBuildHint' },
+  { to: '/schedules', icon: CalendarClock, title: 'home.stepSend', hint: 'home.stepSendHint' },
 ] as const
 
 function HomePage() {

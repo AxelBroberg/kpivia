@@ -8394,8 +8394,11 @@ type ReportVersion struct {
 
 // ResourceGrant defines model for ResourceGrant.
 type ResourceGrant struct {
-	Level     ResourceGrantLevel `json:"level"`
-	Principal Principal          `json:"principal"`
+	Level ResourceGrantLevel `json:"level"`
+
+	// Name Display name of the user or group, when listing the grants of a document or dashboard.
+	Name      *string   `json:"name,omitempty"`
+	Principal Principal `json:"principal"`
 }
 
 // ResourceGrantLevel defines model for ResourceGrant.Level.
