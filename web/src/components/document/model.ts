@@ -56,6 +56,7 @@ import {
   type Classify,
   type FieldKind,
   type SlotId,
+  readSlots,
 } from './slots'
 
 export { takesData }
@@ -937,6 +938,67 @@ export function renameQuery(d: DocumentDefinition, queryId: string, name: string
 
 export function setQuery(d: DocumentDefinition, queryId: string, query: DocQuery) {
   return pruneMerged(updateQuery(d, queryId, (q) => ({ ...q, query: { ...query } })))
+}
+
+/**
+ * Makes a column-backed measure of a query a dimension, or the other way
+ * round. Blocks keep the object where its new role has a place; a slot that
+ * only takes the old role gives it up.
+ */
+export function switchObjectRole(
+  d: DocumentDefinition,
+  queryId: string,
+  field: string,
+  classify: Classify,
+): DocumentDefinition {
+  const stored = findQuery(d, queryId)
+  const query = stored?.query as DocQuery | undefined
+  if (query?.kind !== 'semantic') return d
+  const dimensions = query.dimensions ?? []
+  const measures = query.measures ?? []
+  const toDimension = measures.includes(field)
+  if (!toDimension && !dimensions.some((x) => x.field === field)) return d
+  const next = toDimension
+    ? {
+        ...query,
+        measures: measures.filter((m) => m !== field),
+        dimensions: [...dimensions, { field }],
+      }
+    : {
+        ...query,
+        measures: [...measures, field],
+        dimensions: dimensions.filter((x) => x.field !== field),
+      }
+  // Measures group their rows already; the server refuses distinct with them.
+  if (next.measures.length > 0) delete next.distinct
+  const kind = toDimension ? 'dimension' : 'measure'
+  const kindOf: Classify = (q, f) => (q === queryId && f === field ? kind : classify(q, f))
+  const place = (b: DocumentBlock): DocumentBlock => {
+    if (b.queryId !== queryId) return b
+    const slots = readSlots(b, classify)
+    const defs = slotsFor(b)
+    const at = defs.find((def) => slots[def.id]?.includes(field))
+    if (!at || at.accepts === 'any' || at.accepts === kind) return b
+    const without = removeField(b, field, classify)
+    const room = defs.find(
+      (def) =>
+        (def.accepts === 'any' || def.accepts === kind) &&
+        (readSlots(without, kindOf)[def.id]?.length ?? 0) < def.max,
+    )
+    return room ? putField(without, queryId, field, { slot: room.id, classify: kindOf }) : without
+  }
+  const changed = setQuery(d, queryId, next)
+  return {
+    ...changed,
+    reports: changed.reports.map((r) => ({
+      ...r,
+      blocks: r.blocks.map(place),
+      // Only a dimension can repeat a section.
+      ...(r.sections && !toDimension
+        ? { sections: r.sections.filter((s) => !(s.queryId === queryId && s.dimension === field)) }
+        : {}),
+    })),
+  }
 }
 
 export function setRefreshOnOpen(d: DocumentDefinition, queryId: string, on: boolean) {

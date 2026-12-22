@@ -159,6 +159,13 @@ var compileCases = map[string]*semantic.Query{
 			{Field: "orders.amount", Op: semantic.OpNotBetween, Values: []any{40, 150}},
 		}},
 	},
+	// A measure grouped by: its column is the dimension, also in filters.
+	"measure_as_dimension": {
+		Measures:   []string{"orders.order_count"},
+		Dimensions: []semantic.QueryDim{{Field: "orders.revenue"}},
+		Filters:    []*semantic.QueryFilter{{Field: "orders.revenue", Op: semantic.OpGte, Values: []any{100}}},
+		Sort:       []semantic.QuerySort{{Field: "orders.revenue"}},
+	},
 	"expression_dimension": {
 		Measures:   []string{"orders.order_count"},
 		Dimensions: []semantic.QueryDim{{Field: "orders.big"}},
@@ -219,7 +226,11 @@ func TestCompileErrors(t *testing.T) {
 		"unknown model":             {semantic.Query{Measures: []string{"order.revenue"}}, `unknown model "order" (did you mean "orders"?)`},
 		"unknown field":             {semantic.Query{Measures: []string{"orders.revenu"}}, `(did you mean "revenue"?)`},
 		"dim as measure":            {semantic.Query{Measures: []string{"orders.status"}}, "is a dimension"},
-		"measure as dim":            {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.revenue"}}}, "is a measure"},
+		"count as dim":              {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.order_count"}}}, "cannot be used as a dimension"},
+		"filtered measure as dim":   {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.completed_revenue"}}}, "cannot be used as a dimension"},
+		"max as dim":                {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.max_amount"}}}, "cannot be used as a dimension"},
+		"metric as dim":             {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.aov"}}}, "cannot be used as a dimension"},
+		"dim and measure":           {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.revenue"}}, Measures: []string{"orders.revenue"}}, "both as a dimension and as a measure"},
 		"grain on string":           {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.status", Grain: "month"}}}, "has no time grains"},
 		"hour on date":              {semantic.Query{Dimensions: []semantic.QueryDim{{Field: "customers.signup_date", Grain: "hour"}}}, "no hour grain"},
 		"bad tz":                    {semantic.Query{Measures: []string{"orders.revenue"}, TimeZone: "Mars/Olympus"}, "unknown time zone"},

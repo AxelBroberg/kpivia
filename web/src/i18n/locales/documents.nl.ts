@@ -398,6 +398,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     noDescription: 'Geen beschrijving.',
     addToResults: '{{name}} aan het resultaat toevoegen',
     addAsFilter: '{{name}} als filter toevoegen',
+    groupedBy: 'Gegroepeerd op {{name}}',
+    addedUp: '{{name}} wordt weer berekend',
     addedResult: '{{name}} toegevoegd aan de resultaatobjecten.',
     addedFilter: 'Filter op {{name}} toegevoegd.',
     removedResult: '{{name}} verwijderd uit de resultaatobjecten.',
@@ -475,6 +477,8 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     selectBlock: 'Selecteer eerst een tabel-, grafiek- of getalblok.',
     added: 'Toegevoegd aan het blok.',
     alreadyThere: 'Staat al in het blok.',
+    asDimension: '{{name}} als dimensie gebruiken',
+    asValue: '{{name}} als waarde gebruiken',
     dragHint:
       'Sleep een object naar de pagina, een blok of een vak, of tik erop om het aan het geselecteerde blok toe te voegen.',
   },

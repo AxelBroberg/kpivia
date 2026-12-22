@@ -25,6 +25,10 @@ When you group by a date, a list next to it chooses the bucket: second, minute, 
 
 Add a second grouping, for example **Sales channel** after **Order date**, to split each month into lines or bars per channel. Remove a grouping with its **×**.
 
+### Group by a number that is added up
+
+A year or a code is sometimes set up as a measure, so it can only be totalled. In a document, select **Use as a dimension** (the layers icon) on it, under **Show** in the query or in the **Measures** list beside the page. The query then groups by its values. Select the **Σ** icon to add it up again. Counts and calculated measures cannot be used this way.
+
 ## Filter
 
 1. Select **Add a filter**.

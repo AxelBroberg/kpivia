@@ -25,6 +25,10 @@ The query builder, dashboards, API and alerts ask for data as a **semantic query
 - `neq`, `not_in`, `not_between` and `not_contains` keep rows where the dimension is NULL. `contains`, `starts_with` and `ends_with` are case-insensitive, and `%`, `_` and the other pattern characters in their values match themselves.
 - Without `sort`, results are ordered by time dimensions, else by the first measure descending; every dimension is added as a tie-breaker so paging is stable. Without `limit` (or above it) the row cap applies (`CompileOptions.MaxRows`, default 10,000).
 
+## A measure as a dimension
+
+A measure that sums, averages or takes the median of one column, without filters, can be listed under `dimensions`. The query then groups by the column's values, which helps when a year or a code was modelled as a measure. Filters on that field apply to rows. Other measures (counts, filtered or SQL-expression measures, metrics) are rejected, and a column protected by a data policy stays protected. One query cannot select the same field both ways.
+
 ## Filter groups
 
 `filters` is a list of conditions that all apply (AND). For OR, a query may also carry `where`: a group with `op` set to `and` or `or` and `filters` holding conditions or further groups.

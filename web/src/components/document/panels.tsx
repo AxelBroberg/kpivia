@@ -6,6 +6,7 @@ import {
   ChevronRight,
   GripVertical,
   Sigma,
+  Layers,
   Link2,
   Pencil,
   Plus,
@@ -875,6 +876,9 @@ interface ObjectsPanelProps {
   readOnly: boolean
   onSelectQuery: (id: string) => void
   onAdd: (object: DataObject) => void
+  /** Objects that can be either a dimension or a value; `onSwitch` changes which. */
+  switchable?: ReadonlySet<string>
+  onSwitch?: (object: DataObject) => void
   /** The merged dimensions of the document; tapping one adds it to the selected block. */
   mergeKeys: readonly MergeKey[]
   onAddMerged: (name: string) => void
@@ -898,6 +902,8 @@ export function ObjectsPanel({
   readOnly,
   onSelectQuery,
   onAdd,
+  switchable,
+  onSwitch,
   mergeKeys,
   onAddMerged,
   onMerge,
@@ -1055,8 +1061,36 @@ export function ObjectsPanel({
               ) : (
                 <ul className="grid gap-0.5" aria-label={t(`documents.objects.${tab}`)}>
                   {list.map((o) => (
-                    <li key={o.name}>
+                    <li key={o.name} className="flex items-center">
                       <ObjectItem object={o} queryId={queryId} readOnly={readOnly} onAdd={onAdd} />
+                      {!readOnly && onSwitch && switchable?.has(o.name) && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 shrink-0"
+                          aria-label={t(
+                            o.kind === 'measure'
+                              ? 'documents.objects.asDimension'
+                              : 'documents.objects.asValue',
+                            { name: o.label },
+                          )}
+                          title={t(
+                            o.kind === 'measure'
+                              ? 'documents.objects.asDimension'
+                              : 'documents.objects.asValue',
+                            { name: o.label },
+                          )}
+                          onClick={() => {
+                            onSwitch(o)
+                          }}
+                        >
+                          {o.kind === 'measure' ? (
+                            <Layers aria-hidden="true" />
+                          ) : (
+                            <Sigma aria-hidden="true" />
+                          )}
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>

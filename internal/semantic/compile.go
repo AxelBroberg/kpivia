@@ -60,7 +60,9 @@ type compiler struct {
 	q    *Query
 	opts CompileOptions
 
-	guard      *policyGuard
+	guard *policyGuard
+	// grouped holds the dimensions made from measures the query groups by.
+	grouped    map[string]*Dimension
 	args       []any
 	columns    []OutputColumn
 	dataSource string
@@ -125,6 +127,37 @@ func (c *compiler) modelNames() []string {
 	return out
 }
 
+// asDimension lets a query group by the column a measure adds up, so that a
+// year or a code that a model holds as a measure can be used as a dimension
+// without editing the model. Only sum, avg and median of one plain column
+// qualify: their column is known to hold numbers.
+func (c *compiler) asDimension(f field) (field, error) {
+	x := f.meas
+	if x == nil || x.Column == "" || x.Expr != "" || len(x.Filters) > 0 ||
+		(x.Agg != AggSum && x.Agg != AggAvg && x.Agg != AggMedian) {
+		return field{}, queryErr("%q is a calculation and cannot be used as a dimension; list it under measures", f.name)
+	}
+	// A protected column stays protected however it is read.
+	if g := c.guard; g != nil {
+		if _, ok := g.colsByMd[f.model][x.Column]; ok {
+			return field{}, fmt.Errorf("%w: grouping by %q, which reads a protected column", ErrPolicyDenied, f.name)
+		}
+	}
+	typ := TypeDecimal
+	for _, d := range f.model.Dimensions {
+		if d.Expr == "" && d.SourceColumn() == x.Column && d.Type.Numeric() {
+			typ = d.Type
+			break
+		}
+	}
+	dim := &Dimension{Name: x.Name, Label: x.Label, Type: typ, Column: x.Column, Format: x.Format}
+	if c.grouped == nil {
+		c.grouped = map[string]*Dimension{}
+	}
+	c.grouped[f.name] = dim
+	return field{model: f.model, name: f.name, dim: dim}, nil
+}
+
 // selDim is a requested dimension with its grain and output alias.
 type selDim struct {
 	f      field
@@ -181,6 +214,10 @@ func (c *compiler) splitFilter(qf *QueryFilter, depth int, seen map[string]bool,
 		f, err := c.resolve(qf.Field)
 		if err != nil {
 			return filterSplit{}, err
+		}
+		// A measure the query groups by is filtered like any dimension.
+		if d := c.grouped[f.name]; d != nil {
+			f = field{model: f.model, name: f.name, dim: d}
 		}
 		vals, err := checkFilter(qf.Field, f, qf.Op, qf.Values)
 		if err != nil {
@@ -288,7 +325,9 @@ func (c *compiler) compile() (string, error) {
 			return "", err
 		}
 		if f.dim == nil {
-			return "", queryErr("%q is a measure; list it under measures", qd.Field)
+			if f, err = c.asDimension(f); err != nil {
+				return "", err
+			}
 		}
 		if qd.Grain != "" {
 			if err := checkGrain(f.dim, qd.Grain); err != nil {
@@ -318,6 +357,9 @@ func (c *compiler) compile() (string, error) {
 		}
 		if f.dim != nil {
 			return "", queryErr("%q is a dimension; list it under dimensions", ref)
+		}
+		if c.grouped[ref] != nil {
+			return "", queryErr("%q is selected both as a dimension and as a measure", ref)
 		}
 		if seen[ref] {
 			return "", queryErr("measure %q is selected twice", ref)

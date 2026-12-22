@@ -403,6 +403,8 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     noDescription: 'Aucune description.',
     addToResults: 'Ajouter {{name}} au résultat',
     addAsFilter: 'Ajouter {{name}} comme filtre',
+    groupedBy: 'Regroupé par {{name}}',
+    addedUp: '{{name}} est de nouveau calculé',
     addedResult: '{{name}} ajouté aux objets du résultat.',
     addedFilter: 'Filtre sur {{name}} ajouté.',
     removedResult: '{{name}} retiré des objets du résultat.',
@@ -480,6 +482,8 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     selectBlock: 'Sélectionnez d’abord un bloc tableau, graphique ou nombre.',
     added: 'Ajouté au bloc.',
     alreadyThere: 'Déjà dans le bloc.',
+    asDimension: 'Utiliser {{name}} comme dimension',
+    asValue: 'Utiliser {{name}} comme valeur',
     dragHint:
       'Faites glisser un objet sur la page, un bloc ou un emplacement, ou touchez-le pour l’ajouter au bloc sélectionné.',
   },

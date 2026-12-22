@@ -20,6 +20,7 @@ import {
   Layers,
   Plus,
   Search,
+  Sigma,
   Tag,
   X,
 } from 'lucide-react'
@@ -75,6 +76,7 @@ import {
   runnable,
   setGrain,
   splitEntries,
+  switchRole,
   takesQueryScalar,
   takesQuerySource,
   toStoredQuery,
@@ -92,7 +94,7 @@ import {
   type QueryFilterSource,
 } from '@/lib/query-panel'
 import { cn } from '@/lib/utils'
-import { withModelFormats } from '@/viz/model-format'
+import { withModelFormats, withQueryRoles } from '@/viz/model-format'
 import { Visualization } from '@/viz/Visualization'
 
 import { AskAssistant } from './ask-assistant'
@@ -178,6 +180,10 @@ export function QueryDesigner({
     if (resultRefs(state).includes(f.ref)) return
     commit(addResult(state, f, index), t('documents.queryPanel.addedResult', { name: f.label }))
   }
+  const groupBy = (f: BuilderField) => {
+    const next = resultRefs(state).includes(f.ref) ? state : addResult(state, f)
+    commit(switchRole(next, f.ref), t('documents.queryPanel.groupedBy', { name: f.label }))
+  }
   const addAsFilter = (f: BuilderField, groupId?: string) => {
     commit(
       { ...state, filters: addNode(state.filters, newFilter(f), groupId) },
@@ -223,6 +229,8 @@ export function QueryDesigner({
           )
         }}
         onAddFilter={addAsFilter}
+        grouped={state.dimensions.map((d) => d.field)}
+        onGroupBy={groupBy}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-2 min-[900px]:overflow-y-auto">
         <AskAssistant
@@ -366,7 +374,11 @@ function ObjectTree({
   onAddResult,
   onRemoveResult,
   onAddFilter,
+  grouped,
+  onGroupBy,
 }: {
+  grouped: string[]
+  onGroupBy: (f: BuilderField) => void
   fields: readonly BuilderField[]
   models: { name: string; label: string }[]
   model: string | undefined
@@ -446,6 +458,7 @@ function ObjectTree({
                     onAddResult={onAddResult}
                     onRemoveResult={onRemoveResult}
                     onAddFilter={onAddFilter}
+                    onGroupBy={f.groupable && !grouped.includes(f.ref) ? onGroupBy : undefined}
                   />
                 ))}
               </ul>
@@ -464,7 +477,9 @@ function ObjectRow({
   onAddResult,
   onRemoveResult,
   onAddFilter,
+  onGroupBy,
 }: {
+  onGroupBy: ((f: BuilderField) => void) | undefined
   field: BuilderField
   inResults: boolean
   showModel: boolean
@@ -515,6 +530,20 @@ function ObjectRow({
         >
           <Info aria-hidden="true" />
         </Button>
+        {onGroupBy && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={ROW_ACTION}
+            aria-label={t('documents.objects.asDimension', { name: field.label })}
+            title={t('documents.objects.asDimension', { name: field.label })}
+            onClick={() => {
+              onGroupBy(field)
+            }}
+          >
+            <Layers aria-hidden="true" />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -585,8 +614,10 @@ function ResultObjects({
           className="flex flex-wrap gap-1.5"
         >
           {rows.map((r) => {
-            const f = byRef.get(r.ref)
-            if (!f) return null
+            const field = byRef.get(r.ref)
+            if (!field) return null
+            // A measure grouped by looks and behaves like a dimension.
+            const f = { ...field, kind: r.kind }
             const count = r.kind === 'measure' ? state.measures.length : state.dimensions.length
             return (
               <ResultRow
@@ -598,13 +629,33 @@ function ResultObjects({
                   const d = byRef.get(dragged)
                   if (!d) return
                   const to = r.index + (after ? 1 : 0)
+                  const kind = state.measures.includes(dragged)
+                    ? 'measure'
+                    : state.dimensions.some((x) => x.field === dragged)
+                      ? 'dimension'
+                      : d.kind
                   const list =
-                    d.kind === 'measure' ? state.measures : state.dimensions.map((x) => x.field)
+                    kind === 'measure' ? state.measures : state.dimensions.map((x) => x.field)
                   const from = list.indexOf(d.ref)
-                  if (d.kind !== r.kind) onAdd(d)
+                  if (kind !== r.kind) onAdd(d)
                   else if (from >= 0) onChange(moveResult(state, r.kind, from, to))
                   else onAdd(d, to)
                 }}
+                onSwitch={
+                  field.groupable
+                    ? () => {
+                        onChange(
+                          switchRole(state, r.ref),
+                          t(
+                            r.kind === 'measure'
+                              ? 'documents.queryPanel.groupedBy'
+                              : 'documents.queryPanel.addedUp',
+                            { name: f.label },
+                          ),
+                        )
+                      }
+                    : undefined
+                }
                 grain={state.dimensions.find((d) => d.field === r.ref)?.grain}
                 onMove={(from, to) => {
                   onChange(moveResult(state, r.kind, from, to))
@@ -636,7 +687,9 @@ function ResultRow({
   onMove,
   onGrain,
   onRemove,
+  onSwitch,
 }: {
+  onSwitch: (() => void) | undefined
   field: BuilderField
   index: number
   count: number
@@ -688,6 +741,28 @@ function ResultRow({
             </option>
           ))}
         </NativeSelect>
+      )}
+      {onSwitch && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={CHIP_ACTION}
+          aria-label={t(
+            field.kind === 'measure'
+              ? 'documents.objects.asDimension'
+              : 'documents.objects.asValue',
+            { name: field.label },
+          )}
+          title={t(
+            field.kind === 'measure'
+              ? 'documents.objects.asDimension'
+              : 'documents.objects.asValue',
+            { name: field.label },
+          )}
+          onClick={onSwitch}
+        >
+          {field.kind === 'measure' ? <Layers aria-hidden="true" /> : <Sigma aria-hidden="true" />}
+        </Button>
       )}
       {count > 1 && (
         <>
@@ -1607,7 +1682,7 @@ function LiveResult({
     queryKey: ['semantic', 'live', asked],
     queryFn: async ({ signal }) => {
       const raw = await runSemanticQuery(asked, signal)
-      return { raw, shown: withModelFormats(raw, defs) }
+      return { raw, shown: withQueryRoles(withModelFormats(raw, defs), asked) }
     },
     enabled: runnable(asked),
     retry: false,

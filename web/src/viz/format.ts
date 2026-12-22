@@ -76,6 +76,8 @@ export function inferFormat(col: ResultColumn): FormatOptions {
   const n = col.name.toLowerCase()
   if (/(^|_)(pct|percent|percentage|rate|ratio|share)($|_)/.test(n)) return { style: 'percent' }
   if (/(^|_)(duration|seconds|secs)($|_)/.test(n)) return { style: 'duration' }
+  // A number grouped by is a label (a year, a code): 2024, not 2,024.
+  if (s?.role === 'dimension') return { thousands: false }
   return {}
 }
 

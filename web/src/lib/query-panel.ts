@@ -354,6 +354,23 @@ function insertAt<T>(list: readonly T[], item: T, index: number | undefined): T[
   return [...list.slice(0, at), item, ...list.slice(at)]
 }
 
+/** Groups by a measure's column instead of adding it up, or the other way round. */
+export function switchRole(state: PanelState, ref: string): PanelState {
+  if (state.measures.includes(ref)) {
+    return {
+      ...state,
+      measures: state.measures.filter((m) => m !== ref),
+      dimensions: [...state.dimensions, { field: ref }],
+    }
+  }
+  if (!state.dimensions.some((d) => d.field === ref)) return state
+  return {
+    ...state,
+    dimensions: state.dimensions.filter((d) => d.field !== ref),
+    measures: [...state.measures, ref],
+  }
+}
+
 export function removeResult(state: PanelState, ref: string): PanelState {
   const sort = state.sort?.field === ref ? undefined : state.sort
   return {
