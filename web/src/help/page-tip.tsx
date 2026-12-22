@@ -45,7 +45,7 @@ export function PageTip() {
   return (
     <aside
       aria-label={t('help.tipLabel')}
-      className="mb-6 flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+      className="mb-3 flex items-start gap-3 rounded-lg border bg-muted/40 px-3 py-2 text-sm"
     >
       <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
       <p className="flex-1">

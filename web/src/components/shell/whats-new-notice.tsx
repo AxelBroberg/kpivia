@@ -44,7 +44,7 @@ export function WhatsNewNotice() {
   return (
     <section
       aria-label={t('whatsNew.region')}
-      className="mb-6 flex items-center gap-3 rounded-xl border bg-card p-4"
+      className="mb-3 flex items-center gap-3 rounded-lg border bg-card px-3 py-2"
     >
       <Sparkles aria-hidden="true" className="size-5 shrink-0" />
       <p className="flex-1 text-sm">{t('whatsNew.body', { version })}</p>

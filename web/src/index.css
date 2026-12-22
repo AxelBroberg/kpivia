@@ -190,6 +190,8 @@ html[data-font='mono'] {
   --spacing-sidebar: 15rem;
   --spacing-sidebar-collapsed: 3.5rem;
   --spacing-topbar: 3.5rem;
+  /* The 44 px touch target (h-11, min-h-11, size-11); smaller with a mouse, see below. */
+  --spacing-11: 2.75rem;
 
   /* Motion */
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
@@ -288,6 +290,22 @@ html[data-font='mono'] {
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * Desktop density (ADR-0040). With a mouse as the primary pointer, 1rem is
+ * 14 px instead of 16 px, so text, spacing and controls all take less room, and
+ * the touch targets become ordinary control height. Small text has a floor so
+ * it stays readable. Touch devices are unchanged; print keeps 16 px.
+ */
+@media screen and (pointer: fine) {
+  :root {
+    font-size: 87.5%;
+    --text-2xs: max(0.6875rem, 10.5px);
+    --text-xs: max(0.75rem, 11px);
+    --text-sm: max(0.875rem, 13px);
+    --spacing-11: 2.25rem;
   }
 }
 

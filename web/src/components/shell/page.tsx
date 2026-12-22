@@ -16,9 +16,9 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   useDocumentTitle(title)
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0 space-y-1">
+        <h1 className="text-xl font-semibold tracking-tight text-balance">{title}</h1>
         {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2 sm:justify-end">{actions}</div>}
@@ -39,7 +39,7 @@ export function EmptyState({ icon: Icon, title, children, action, className }: E
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-16 text-center',
+        'flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-4 py-10 text-center',
         className,
       )}
     >

@@ -109,7 +109,7 @@ export function QueryPanel({
         showCloseButton={false}
         className={cn(
           'top-0 left-0 h-dvh w-dvw max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-none p-4 sm:max-w-none',
-          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[94dvh] min-[1100px]:w-[98vw] min-[1100px]:max-w-[110rem] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[110rem]',
+          'min-[1100px]:top-1/2 min-[1100px]:left-1/2 min-[1100px]:h-[94dvh] min-[1100px]:w-[98vw] min-[1100px]:max-w-[1920px] min-[1100px]:-translate-x-1/2 min-[1100px]:-translate-y-1/2 min-[1100px]:rounded-lg sm:min-[1100px]:max-w-[1920px]',
         )}
       >
         <DialogHeader className="flex-row items-center gap-3 text-left">
