@@ -3050,6 +3050,30 @@ func (e ReportDefinitionSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for ReportPreviewPagesItemsIcon.
+const (
+	ReportPreviewPagesItemsIconCritical ReportPreviewPagesItemsIcon = "critical"
+	ReportPreviewPagesItemsIconGood     ReportPreviewPagesItemsIcon = "good"
+	ReportPreviewPagesItemsIconSerious  ReportPreviewPagesItemsIcon = "serious"
+	ReportPreviewPagesItemsIconWarning  ReportPreviewPagesItemsIcon = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ReportPreviewPagesItemsIcon enum.
+func (e ReportPreviewPagesItemsIcon) Valid() bool {
+	switch e {
+	case ReportPreviewPagesItemsIconCritical:
+		return true
+	case ReportPreviewPagesItemsIconGood:
+		return true
+	case ReportPreviewPagesItemsIconSerious:
+		return true
+	case ReportPreviewPagesItemsIconWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReportPreviewPagesItemsKind.
 const (
 	ReportPreviewPagesItemsKindBox   ReportPreviewPagesItemsKind = "box"
@@ -8329,29 +8353,35 @@ type ReportPreview struct {
 	Pages []struct {
 		Height float32 `json:"height"`
 		Items  []struct {
-			Align        *string                     `json:"align,omitempty"`
-			Bold         *bool                       `json:"bold,omitempty"`
-			Border       *string                     `json:"border,omitempty"`
-			BorderColour *string                     `json:"borderColour,omitempty"`
-			Colour       *string                     `json:"colour,omitempty"`
-			End          *float32                    `json:"end,omitempty"`
-			Fill         *string                     `json:"fill,omitempty"`
-			H            float32                     `json:"h"`
-			Inner        *float32                    `json:"inner,omitempty"`
-			Italic       *bool                       `json:"italic,omitempty"`
-			Kind         ReportPreviewPagesItemsKind `json:"kind"`
-			Size         *float32                    `json:"size,omitempty"`
-			Start        *float32                    `json:"start,omitempty"`
-			Text         *string                     `json:"text,omitempty"`
-			W            float32                     `json:"w"`
-			X            float32                     `json:"x"`
-			Y            float32                     `json:"y"`
+			Align        *string  `json:"align,omitempty"`
+			Bold         *bool    `json:"bold,omitempty"`
+			Border       *string  `json:"border,omitempty"`
+			BorderColour *string  `json:"borderColour,omitempty"`
+			Colour       *string  `json:"colour,omitempty"`
+			End          *float32 `json:"end,omitempty"`
+			Fill         *string  `json:"fill,omitempty"`
+			H            float32  `json:"h"`
+
+			// Icon Status shown before the text.
+			Icon   *ReportPreviewPagesItemsIcon `json:"icon,omitempty"`
+			Inner  *float32                     `json:"inner,omitempty"`
+			Italic *bool                        `json:"italic,omitempty"`
+			Kind   ReportPreviewPagesItemsKind  `json:"kind"`
+			Size   *float32                     `json:"size,omitempty"`
+			Start  *float32                     `json:"start,omitempty"`
+			Text   *string                      `json:"text,omitempty"`
+			W      float32                      `json:"w"`
+			X      float32                      `json:"x"`
+			Y      float32                      `json:"y"`
 		} `json:"items"`
 		Number int     `json:"number"`
 		Width  float32 `json:"width"`
 	} `json:"pages"`
 	Truncated bool `json:"truncated"`
 }
+
+// ReportPreviewPagesItemsIcon Status shown before the text.
+type ReportPreviewPagesItemsIcon string
 
 // ReportPreviewPagesItemsKind defines model for ReportPreview.Pages.Items.Kind.
 type ReportPreviewPagesItemsKind string

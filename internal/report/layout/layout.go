@@ -73,6 +73,9 @@ type Item struct {
 	End         float64 `json:"end,omitempty"`
 	Inner       float64 `json:"inner,omitempty"`
 	pageNumbers bool
+	// Icon is the status a text shows before itself: good, warning, serious or
+	// critical.
+	Icon string `json:"icon,omitempty"`
 }
 
 // Page is one laid-out page. Width and Height include the margins.
@@ -82,6 +85,27 @@ type Page struct {
 	Height float64 `json:"height"`
 	Items  []Item  `json:"items"`
 }
+
+// CellStyle is how one cell looks after conditional formatting. Non-empty
+// colours replace the element's own.
+type CellStyle struct {
+	Fill   string `json:"fill"`
+	Colour string `json:"colour"`
+	// Icon is the status shown before the text: see Item.Icon.
+	Icon string   `json:"icon"`
+	Bar  *CellBar `json:"bar"`
+}
+
+// CellBar is a data bar behind the text of a cell, from and to in [0, 1] of its
+// width.
+type CellBar struct {
+	From   float64 `json:"from"`
+	To     float64 `json:"to"`
+	Colour string  `json:"colour"`
+}
+
+// barOpacity is how strongly a data bar covers the cell's own colour.
+const barOpacity = 0.28
 
 type element struct {
 	Type     string  `json:"type"`
@@ -108,6 +132,10 @@ type element struct {
 	// BorderColour and BorderWidth (mm) style the border.
 	BorderColour string  `json:"borderColour"`
 	BorderWidth  float64 `json:"borderWidth"`
+	// Style colours the element's cell; StyleField names the row value that
+	// does, which only a *CellStyle set in Go can be.
+	Style      *CellStyle `json:"style"`
+	StyleField string     `json:"styleField"`
 	// Wedge: see Item.
 	Start float64 `json:"start"`
 	End   float64 `json:"end"`
@@ -651,8 +679,63 @@ func (e *engine) draw(b band, s scope, y float64) {
 			continue
 		}
 		e.applyRules(el, s, &it)
+		style := el.Style
+		if st, ok := s.row[el.StyleField].(*CellStyle); ok {
+			style = st
+		}
+		if style != nil {
+			e.applyCellStyle(*style, &it)
+		}
 		e.cur.Items = append(e.cur.Items, it)
 	}
+}
+
+// applyCellStyle recolours a text item. A data bar is drawn as items of its
+// own below the text, over the cell's colour.
+func (e *engine) applyCellStyle(st CellStyle, it *Item) {
+	if c := hexColour(st.Colour); c != "" {
+		it.Colour = c
+	}
+	if c := hexColour(st.Fill); c != "" {
+		it.Fill = c
+	}
+	switch st.Icon {
+	case "good", "warning", "serious", "critical":
+		it.Icon = st.Icon
+	}
+	if st.Bar == nil || hexColour(st.Bar.Colour) == "" {
+		return
+	}
+	from, to := min(max(st.Bar.From, 0), 1), min(max(st.Bar.To, 0), 1)
+	if to <= from {
+		return
+	}
+	under := it.Fill
+	if under != "" {
+		e.cur.Items = append(e.cur.Items, Item{Kind: KindText, X: it.X, Y: it.Y, W: it.W, H: it.H, Fill: under})
+	} else {
+		under = "#ffffff"
+	}
+	e.cur.Items = append(e.cur.Items, Item{
+		Kind: KindText, X: it.X + from*it.W, Y: it.Y, W: (to - from) * it.W, H: it.H,
+		Fill: blend(under, hexColour(st.Bar.Colour), barOpacity),
+	})
+	it.Fill = ""
+}
+
+// blend lays colour over under at the given opacity; both are "#rrggbb".
+func blend(under, colour string, opacity float64) string {
+	a, errA := strconv.ParseUint(under[1:], 16, 32)
+	b, errB := strconv.ParseUint(colour[1:], 16, 32)
+	if errA != nil || errB != nil {
+		return colour
+	}
+	out := "#"
+	for shift := 16; shift >= 0; shift -= 8 {
+		x, y := float64((a>>shift)&255), float64((b>>shift)&255)
+		out += fmt.Sprintf("%02x", int(x+(y-x)*opacity+0.5))
+	}
+	return out
 }
 
 func (e *engine) summary(el element, s scope, colour string) (string, string) {

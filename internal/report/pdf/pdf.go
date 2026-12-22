@@ -130,13 +130,37 @@ func drawText(f *fpdf.Fpdf, it layout.Item, translate func(string) string) {
 	case "center", "centre": //nolint:misspell // CSS-style alignment value
 		align = "C"
 	}
-	f.SetXY(it.X, it.Y)
 	h := it.H
 	if h <= 0 {
 		h = size * 0.3528 * 1.2
 	}
-	f.CellFormat(it.W, h, text, "", 0, align+"M", false, 0, "")
+	x, w := it.X, it.W
+	if glyph := statusGlyph[it.Icon]; glyph != "" {
+		iconW := size * 0.3528
+		if w > iconW {
+			// The icon stands just before the text, wherever it is aligned.
+			text = fit(f, text, w-iconW)
+			free := max(w-iconW-f.GetStringWidth(text)-2*f.GetCellMargin(), 0)
+			switch align {
+			case "R":
+				x += free
+			case "C":
+				x += free / 2
+			}
+			f.SetFont("ZapfDingbats", "", size*0.8)
+			f.SetXY(x+f.GetCellMargin()/2, it.Y)
+			f.CellFormat(iconW, h, glyph, "", 0, "LM", false, 0, "")
+			f.SetFont(family, style, size)
+			x, w, align = x+iconW, f.GetStringWidth(text)+2*f.GetCellMargin(), "L"
+		}
+	}
+	f.SetXY(x, it.Y)
+	f.CellFormat(w, h, text, "", 0, align+"M", false, 0, "")
 }
+
+// statusGlyph is the ZapfDingbats code of a status: the circle, triangle,
+// diamond and cross the screen shows.
+var statusGlyph = map[string]string{"good": "l", "warning": "s", "serious": "u", "critical": "6"}
 
 // fit shortens text with an ellipsis so it never runs outside its box.
 func fit(f *fpdf.Fpdf, s string, w float64) string {

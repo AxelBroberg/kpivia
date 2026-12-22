@@ -12276,6 +12276,10 @@ components:
                       type: number
                     inner:
                       type: number
+                    icon:
+                      type: string
+                      description: Status shown before the text.
+                      enum: [good, warning, serious, critical]
                   required: [kind, x, y, w, h]
             required: [number, width, height, items]
       required: [truncated, pages]

@@ -6805,6 +6805,11 @@ export interface components {
           start?: number
           end?: number
           inner?: number
+          /**
+           * @description Status shown before the text.
+           * @enum {string}
+           */
+          icon?: 'good' | 'warning' | 'serious' | 'critical'
         }[]
       }[]
     }

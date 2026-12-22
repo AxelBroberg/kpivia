@@ -249,6 +249,10 @@ paginated report engine of ADR-0028 (`internal/report/layout` and
   is no data and sizes columns by their content. A horizontal table (its first
   50 records) and a form (its first record) print one line per field; records
   that do not fit the page continue in groups below.
+  Conditional rules colour cells as on screen, in the light palette: threshold
+  colours with their status icon (ZapfDingbats), colour scales and data bars.
+  The colour logic is ported from `web/src/viz/conditional.ts`, so a change
+  there must be made in `document_print_conditional.go` too.
 - **Client.** One "Export" button (44 px, shown with `export.download`) opens
   a window for PDF, Excel or CSV. It starts on the open tab with its page
   setup, so downloading is one press. The preview is the server's own page
