@@ -35,7 +35,6 @@ import {
   setSectionSort,
   MAX_SECTIONS,
   SECTION_HEADER,
-  DROP_STRIP,
   documentTree,
   duplicateBlock,
   emptyDocument,
@@ -591,13 +590,12 @@ describe('sections over a query', () => {
 
   it('lays the bands out below the free blocks and the drop strip', () => {
     const r = must(findReportOf(base()))
-    const free = pageLayout(r, { strip: false })
-    expect(free.headerHeight).toBe(16 + 64 + 16)
-    const lay = pageLayout(r, { strip: true })
-    expect(lay.bands[0]?.top).toBe(lay.headerHeight + DROP_STRIP)
+    const lay = pageLayout(r)
+    expect(lay.headerHeight).toBe(16 + 64 + 16)
+    expect(lay.bands[0]?.top).toBe(lay.headerHeight)
     // The band holds its block (y 16 + 220) and a 16 px margin below the header row.
     expect(lay.bands[0]?.height).toBe(SECTION_HEADER + 16 + 220 + 16)
-    expect(pageLayout(r, { strip: true, repeats: { s1: 3 } }).bands[0]?.height).toBe(
+    expect(pageLayout(r, { repeats: { s1: 3 } }).bands[0]?.height).toBe(
       3 * (SECTION_HEADER + 16 + 220 + 16),
     )
     expect(pageLayout(r, { headerHeight: 500 }).headerHeight).toBe(500)
@@ -605,7 +603,7 @@ describe('sections over a query', () => {
 
   it('moves a block between the page and a section, keeping it on screen where it can', () => {
     let d = base()
-    const lay = pageLayout(must(findReportOf(d)), { strip: true })
+    const lay = pageLayout(must(findReportOf(d)))
     // Out: below the free blocks.
     d = moveToSection(d, 'r1', 'b1', undefined)
     expect(findBlock(d, 'r1', 'b1')?.sectionId).toBeUndefined()
@@ -614,14 +612,14 @@ describe('sections over a query', () => {
     // In: from the free area to the band; y is relative to the band's content.
     d = moveBlock(d, 'r1', 'b2', 8, lay.bands[0]?.top ? lay.bands[0].top + SECTION_HEADER + 40 : 0)
     const r = must(findReportOf(d))
-    d = moveToSection(d, 'r1', 'b2', 's1', pageLayout(r, { strip: true }))
+    d = moveToSection(d, 'r1', 'b2', 's1', pageLayout(r))
     expect(findBlock(d, 'r1', 'b2')?.sectionId).toBe('s1')
     expect(moveToSection(d, 'r1', 'b2', 'nope')).toBe(d)
   })
 
   it('settles a dragged free block into the band it was dropped over', () => {
     let d = base()
-    const frozen = pageLayout(must(findReportOf(d)), { strip: true })
+    const frozen = pageLayout(must(findReportOf(d)))
     const top = frozen.bands[0]?.top ?? 0
     d = moveBlock(d, 'r1', 'b2', 24, top + SECTION_HEADER + 24)
     const settled = settleBlock(d, 'r1', 'b2', frozen)

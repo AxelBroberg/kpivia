@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { BarChart3, Database, Eye, MousePointerSquareDashed, Rows3, Table2 } from 'lucide-react'
+import { BarChart3, Database, MousePointerSquareDashed, Table2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,7 +19,6 @@ import { dropRing, useDragScroller, useDropTarget } from './dnd-context'
 import { blockLabel } from './labels'
 import {
   bandContent,
-  DROP_STRIP,
   findQuery,
   moveBlock,
   pageLayout,
@@ -61,13 +60,11 @@ interface CanvasProps {
   onSortField?: (blockId: string, field: string, dir: SortDir | undefined) => void
   /** Columns or rows of a table block were resized. */
   onResizeTable?: (blockId: string, sizes: TableSizes) => void
-  /** A dimension was dropped on the section strip: make a section of it. */
-  onDropSection?: (payload: DragPayload) => void
   /** A dimension was dropped on a section's header: section by it instead. */
   onSetSectionDimension?: (sectionId: string, payload: DragPayload) => void
   selectedSectionId?: string
   onSelectSection?: (sectionId: string) => void
-  /** Whether a dragged object is a dimension (the strip takes only those). */
+  /** Whether a dragged object is a dimension (a split's heading takes only those). */
   isDimension?: (payload: DragPayload) => boolean
   /** The document has queries; the empty page then asks for objects instead of a query. */
   hasQueries?: boolean
@@ -104,7 +101,6 @@ export function DocumentCanvas({
   onDropObject,
   onSortField,
   onResizeTable,
-  onDropSection,
   onSetSectionDimension,
   selectedSectionId,
   onSelectSection,
@@ -116,24 +112,26 @@ export function DocumentCanvas({
   const scroller = useRef<HTMLDivElement | null>(null)
   const scrollRef = useDragScroller()
   const size = useSize(scroller)
-  // Sections previewed with every value while designing, and the layout frozen during a drag.
-  const [previewAll, setPreviewAll] = useState<ReadonlySet<string>>(new Set())
+  // How many values each section has, and the layout frozen during a drag.
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [frozen, setFrozen] = useState<PageLayout | undefined>()
   const sections = useMemo(() => report.sections ?? [], [report.sections])
   const repeats = useMemo(
     () =>
       Object.fromEntries(
-        sections.filter((s) => previewAll.has(s.id)).map((s) => [s.id, counts[s.id] ?? 1]),
+        sections.map((s) => {
+          const n = counts[s.id] ?? 1
+          return [s.id, readOnly ? n : Math.min(n, DESIGN_COPIES)]
+        }),
       ),
-    [sections, previewAll, counts],
+    [sections, counts, readOnly],
   )
-  const layout = frozen ?? pageLayout(report, { strip: !readOnly, repeats })
+  const layout = frozen ?? pageLayout(report, { repeats })
   const free = report.blocks.filter(
     (b) => !b.sectionId || !sections.some((s) => s.id === b.sectionId),
   )
   const gestureStart = () => {
-    setFrozen(pageLayout(report, { strip: !readOnly, repeats }))
+    setFrozen(pageLayout(report, { repeats }))
     onGestureStart()
   }
   const gestureEnd = (blockId?: string) => {
@@ -220,7 +218,7 @@ export function DocumentCanvas({
           {report.blocks.length === 0 && sections.length === 0 && (
             <EmptyPage hasQueries={hasQueries} readOnly={readOnly} onOpenQueries={onOpenQueries} />
           )}
-          {/* The page header: blocks outside any section. */}
+          {/* The page header: blocks outside any section, shown once. */}
           <div
             data-testid="page-header"
             className="relative shrink-0"
@@ -239,13 +237,6 @@ export function DocumentCanvas({
               />
             ))}
           </div>
-          {!readOnly && (
-            <SectionStrip
-              hasQueries={hasQueries}
-              isDimension={isDimension}
-              onDrop={onDropSection}
-            />
-          )}
           {sections.map((section) => (
             <SectionBand
               key={section.id}
@@ -255,14 +246,6 @@ export function DocumentCanvas({
               selectedId={selectedId}
               selected={section.id === selectedSectionId}
               readOnly={readOnly}
-              previewAll={previewAll.has(section.id)}
-              onTogglePreview={() => {
-                setPreviewAll((cur) => {
-                  const next = new Set(cur)
-                  if (!next.delete(section.id)) next.add(section.id)
-                  return next
-                })
-              }}
               onCount={(n) => {
                 setCounts((cur) => (cur[section.id] === n ? cur : { ...cur, [section.id]: n }))
               }}
@@ -280,43 +263,6 @@ export function DocumentCanvas({
   )
 }
 
-/** The page header's drop zone: a dimension dropped here makes a section. */
-function SectionStrip({
-  hasQueries,
-  isDimension,
-  onDrop,
-}: {
-  hasQueries: boolean
-  isDimension?: (p: DragPayload) => boolean
-  onDrop?: (p: DragPayload) => void
-}) {
-  const { t } = useTranslation()
-  const [ref, drop] = useDropTarget<HTMLDivElement>({
-    priority: 1,
-    accepts: (p) => isObjectDrag(p) && (isDimension?.(p) ?? true),
-    onDrop: (p) => {
-      onDrop?.(p)
-    },
-  })
-  return (
-    <div
-      ref={ref}
-      data-testid="section-strip"
-      style={{ height: DROP_STRIP }}
-      className={cn(
-        'mx-2 flex shrink-0 items-center justify-center gap-2 rounded-md border border-dashed text-xs text-muted-foreground',
-        dropRing(drop),
-      )}
-    >
-      <Rows3 aria-hidden="true" className="size-4 text-brand" />
-      <span className="truncate">
-        {t('documents.sections.dropStrip')}
-        {hasQueries ? '' : ` (${t('documents.onboarding.startTitle')})`}
-      </span>
-    </div>
-  )
-}
-
 interface BandProps {
   section: DocumentSection
   definition: DocumentDefinition
@@ -324,8 +270,6 @@ interface BandProps {
   selectedId: string | undefined
   selected: boolean
   readOnly: boolean
-  previewAll: boolean
-  onTogglePreview: () => void
   onCount: (n: number) => void
   onSelectSection?: (id: string) => void
   onDropSpec?: CanvasProps['onDropSpec']
@@ -335,11 +279,13 @@ interface BandProps {
   blockProps: Omit<BlockViewProps, 'block' | 'selected' | 'readOnly'>
 }
 
+/** How many of a section's values are drawn while designing. */
+const DESIGN_COPIES = 10
+
 /**
- * A section band. While designing it shows the blocks once, for the first
- * value, and says how many values repeat it; reading mode (and the preview
- * button) shows one copy per value, each starting a page when the section
- * breaks.
+ * A section band: one copy of its blocks per value, under the value as a
+ * heading. Only the first copy is edited; in Reading view and in print every
+ * value is drawn, each starting a page when the section breaks pages.
  */
 function SectionBand({
   section,
@@ -348,8 +294,6 @@ function SectionBand({
   selectedId,
   selected,
   readOnly,
-  previewAll,
-  onTogglePreview,
   onCount,
   onSelectSection,
   onDropSpec,
@@ -391,13 +335,16 @@ function SectionBand({
   const column = result?.columns.find((c) => c.name === section.dimension)
   const format = (v: Cell | undefined) => {
     if (v === undefined) return t('documents.sections.noValues')
-    if (v === null) return '\u2014'
+    if (v === null) {
+      return t('documents.sections.noValue', {
+        dimension: column?.label ?? column?.name ?? section.dimension,
+      })
+    }
     return column ? createFormatter(column, i18n.language)(v) : String(v)
   }
   // Without data the band still shows its blocks once, unfiltered.
   const copies: (Cell | undefined)[] = values.length > 0 ? values : [undefined]
-  const all = readOnly || previewAll
-  const shown = all ? copies : copies.slice(0, 1)
+  const shown = readOnly ? copies : copies.slice(0, DESIGN_COPIES)
   const blocks = report.blocks.filter((b) => b.sectionId === section.id)
   const content = bandContent(report, section.id)
   const contentRef = useRef<HTMLDivElement | null>(null)
@@ -424,7 +371,7 @@ function SectionBand({
     <section
       aria-label={t('documents.sections.band', { dimension: section.dimension })}
       data-testid={`section-${section.id}`}
-      className={cn('relative shrink-0 border-y border-dashed', selected && 'bg-primary/5')}
+      className={cn('relative shrink-0', selected && 'bg-primary/5')}
     >
       {shown.map((value, i) => {
         const editable = !readOnly && i === 0
@@ -437,10 +384,7 @@ function SectionBand({
             <div
               ref={i === 0 ? headRef : undefined}
               style={{ height: SECTION_HEADER }}
-              className={cn(
-                'flex items-center gap-2 bg-muted/60 px-2 text-xs',
-                i === 0 && dropRing(head),
-              )}
+              className={cn('flex items-center border-b px-2', i === 0 && dropRing(head))}
             >
               <button
                 type="button"
@@ -449,37 +393,10 @@ function SectionBand({
                 onClick={() => {
                   onSelectSection?.(section.id)
                 }}
-                className="flex min-h-11 min-w-0 touch-manipulation items-center gap-2 rounded-md px-1 text-left font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default"
+                className="flex min-h-11 min-w-11 touch-manipulation items-center rounded-md px-2 text-left text-base font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default"
               >
-                <Rows3 aria-hidden="true" className="size-4 shrink-0 text-brand" />
-                <span className="truncate">
-                  {t('documents.sections.header', {
-                    dimension: column ? (column.label ?? column.name) : section.dimension,
-                    value: format(value),
-                  })}
-                </span>
+                <span className="truncate">{format(value)}</span>
               </button>
-              {i === 0 && values.length > 0 && (
-                <span
-                  data-testid={`section-${section.id}-count`}
-                  className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand"
-                >
-                  {t('documents.sections.values', { n: values.length })}
-                </span>
-              )}
-              {i === 0 && !readOnly && values.length > 1 && (
-                <Button
-                  variant="ghost"
-                  className="ml-auto min-h-11 shrink-0 text-xs"
-                  aria-pressed={previewAll}
-                  onClick={onTogglePreview}
-                >
-                  <Eye aria-hidden="true" />
-                  {previewAll
-                    ? t('documents.sections.previewFirst')
-                    : t('documents.sections.previewAll')}
-                </Button>
-              )}
             </div>
             <div
               ref={(el) => {
@@ -514,6 +431,11 @@ function SectionBand({
           </div>
         )
       })}
+      {copies.length > shown.length && (
+        <p className="p-3 text-xs text-muted-foreground">
+          {t('documents.sections.more', { count: copies.length - shown.length })}
+        </p>
+      )}
     </section>
   )
 }

@@ -1142,6 +1142,21 @@ func (e DocumentKind) Valid() bool {
 	}
 }
 
+// Defines values for DocumentDefinitionReportsBlocksRankingBy.
+const (
+	Rows DocumentDefinitionReportsBlocksRankingBy = "rows"
+)
+
+// Valid indicates whether the value is a known member of the DocumentDefinitionReportsBlocksRankingBy enum.
+func (e DocumentDefinitionReportsBlocksRankingBy) Valid() bool {
+	switch e {
+	case Rows:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentDefinitionReportsBlocksRankingOrder.
 const (
 	Bottom DocumentDefinitionReportsBlocksRankingOrder = "bottom"
@@ -5755,6 +5770,8 @@ type DocumentDefinition struct {
 			Kind    string  `json:"kind"`
 			QueryId *string `json:"queryId,omitempty"`
 			Ranking *struct {
+				// By Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
+				By      *DocumentDefinitionReportsBlocksRankingBy   `json:"by,omitempty"`
 				Measure string                                      `json:"measure"`
 				N       int                                         `json:"n"`
 				Order   DocumentDefinitionReportsBlocksRankingOrder `json:"order"`
@@ -5801,6 +5818,9 @@ type DocumentDefinition struct {
 		Name    string `json:"name"`
 	} `json:"variables,omitempty"`
 }
+
+// DocumentDefinitionReportsBlocksRankingBy Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
+type DocumentDefinitionReportsBlocksRankingBy string
 
 // DocumentDefinitionReportsBlocksRankingOrder defines model for DocumentDefinition.Reports.Blocks.Ranking.Order.
 type DocumentDefinitionReportsBlocksRankingOrder string

@@ -52,7 +52,7 @@ import {
   addBlock,
   addDocumentVariable,
   addReport,
-  addSection,
+  splitReport,
   assignedFields,
   assignObject,
   bringToFront,
@@ -110,6 +110,7 @@ import { ReportTabs } from './report-tabs'
 import { ExportPdfButton } from './export-button'
 import { SummariseButton } from './summarise-button'
 import { setReportPrint } from './print'
+import { SplitBy } from './split-by'
 import { Ribbon, type RibbonActions } from './ribbon'
 import { FxBar, FX_INPUT_ID } from './fx-bar'
 import { DrillProvider } from './drill-state'
@@ -495,9 +496,25 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       ? t('documents.merge.queryField', { label, query: queryName(ref.queryId) })
       : label
   }
+  /**
+   * Where a block that was not dropped anywhere goes: into the split of a split
+   * report, so that it repeats; text is a title and stays on the page.
+   */
+  const homeOf = (spec: BlockSpec) => {
+    const all = report?.sections ?? []
+    return all.length === 1 && !(spec.type === 'cell' && spec.kind === 'text')
+      ? all[0]?.id
+      : undefined
+  }
   /** A new block starts empty; its placeholder says what to add. */
   const create = (spec: BlockSpec, at?: Point, inSection?: string) => {
-    const r = addBlock(definition, activeReportId, spec, at, inSection)
+    const r = addBlock(
+      definition,
+      activeReportId,
+      spec,
+      at,
+      inSection ?? (at ? undefined : homeOf(spec)),
+    )
     if (!r.id) return
     apply(r.definition)
     select(r.id)
@@ -661,8 +678,6 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       globalThis.document.getElementById(TURN_INTO_ID)?.focus()
     }, 50)
   }
-  const lastSection = report?.sections?.[report.sections.length - 1]
-  const breakTarget = sectionId ?? lastSection?.id
   const selectedSection = sectionId ? findSection(definition, activeReportId, sectionId) : undefined
   const isDimension = (p: DragPayload) =>
     p.type === 'merged' || (p.type === 'object' && classify(p.queryId, p.field) !== 'measure')
@@ -677,17 +692,33 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     if (p.type === 'object') return { dimension: p.field, queryId: p.queryId }
     return undefined
   }
-  /** A dimension dropped on the page header makes a section of it. */
-  const dropSection = (p: DragPayload) => {
+  /** Splits the report by a dimension; blocks that have no such column stay once on the page. */
+  const split = (dimension: string, queryId: string | undefined) => {
+    const merged = dimension.startsWith('m:')
+    const r = splitReport(definition, activeReportId, dimension, queryId, (b) => {
+      if (merged || !b.queryId || b.queryId === queryId) return true
+      // A query that has not run yet is assumed to have the dimension.
+      return !cachedResult(b.queryId) || classify(b.queryId, dimension) !== undefined
+    })
+    if (!r.id) return
+    apply(r.definition)
+    select(undefined)
+  }
+  /** A dimension dropped on "Split by" splits by it (or changes the only split). */
+  const dropSplit = (p: DragPayload) => {
     const dim = sectionDim(p)
     if (!dim) return
-    const r = addSection(definition, activeReportId, dim.dimension, dim.queryId)
-    if (!r.id) {
-      toast.info(t('documents.panel.sectionNeedQuery'))
-      return
-    }
-    apply(r.definition)
-    selectSection(r.id)
+    const [only, more] = report?.sections ?? []
+    if (only && !more) setDimension(only.id, p)
+    else split(dim.dimension, dim.queryId)
+  }
+  const splitDimensions = [
+    ...objects.filter((o) => o.kind === 'dimension').map((o) => ({ name: o.name, label: o.label })),
+    ...mergeKeys.map((k) => ({ name: `m:${k.name}`, label: k.name })),
+  ]
+  const removeSplit = (id: string) => {
+    apply(removeSection(definition, activeReportId, id))
+    setSectionId(undefined)
   }
   const setDimension = (id: string, p: DragPayload) => {
     const dim = sectionDim(p)
@@ -706,27 +737,11 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
 
   const actions: RibbonActions = {
     add,
-    addSection: () => {
-      // The first dimension of the selected query; without a query, a placeholder to rename.
-      const first = objects.find((o) => o.kind === 'dimension')
-      const r = addSection(
-        definition,
-        activeReportId,
-        first?.name ?? t('documents.ribbon.sectionDimension'),
-        first ? selectedQuery?.id : undefined,
-      )
-      apply(r.definition)
-      setBlockId(undefined)
-      setSectionId(r.id)
-    },
     sort: () => {
       openAnalyse(SORT_PANEL_ID)
     },
     rank: () => {
       openAnalyse(RANK_PANEL_ID)
-    },
-    toggleBreak: () => {
-      if (breakTarget) apply(toggleSectionBreak(definition, activeReportId, breakTarget))
     },
     turnInto: openProperties,
     copy: () => {
@@ -749,8 +764,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
         apply(removeBlock(definition, activeReportId, blockId))
         select(undefined)
       } else if (sectionId) {
-        apply(removeSection(definition, activeReportId, sectionId))
-        setSectionId(undefined)
+        removeSplit(sectionId)
       }
     },
     position: withBlock((id) => {
@@ -918,10 +932,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       onSectionBreak={(id) => {
         apply(toggleSectionBreak(definition, activeReportId, id))
       }}
-      onSectionRemove={(id) => {
-        apply(removeSection(definition, activeReportId, id))
-        setSectionId(undefined)
-      }}
+      onSectionRemove={removeSplit}
       variables={variables}
       onEditVariable={focusFx}
       formatTarget={formatTarget}
@@ -1186,7 +1197,6 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                   hasSelection={Boolean(blockId ?? sectionId)}
                   canAnalyse={Boolean(block && block.type !== 'cell')}
                   canPaste={Boolean(clipboard)}
-                  hasSections={Boolean(lastSection)}
                   disabled={false}
                 />
               )}
@@ -1243,6 +1253,28 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       />
                     )}
                   </div>
+                  <SplitBy
+                    sections={report?.sections ?? []}
+                    dimensions={splitDimensions}
+                    label={labelOf}
+                    onSplit={(d) => {
+                      split(d, d.startsWith('m:') ? undefined : selectedQuery?.id)
+                    }}
+                    onDimension={(id, d) => {
+                      apply(
+                        setSectionDimension(definition, activeReportId, id, d, selectedQuery?.id),
+                      )
+                    }}
+                    onSort={(id, sort) => {
+                      apply(setSectionSort(definition, activeReportId, id, sort))
+                    }}
+                    onBreak={(id) => {
+                      apply(toggleSectionBreak(definition, activeReportId, id))
+                    }}
+                    onRemove={removeSplit}
+                    onDrop={dropSplit}
+                    isDimension={isDimension}
+                  />
                   <PageFilterBar
                     filters={pageFilters}
                     sections={report?.sections}
@@ -1358,7 +1390,6 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                         onResizeTable={(id, sizes) => {
                           apply(setTableSizes(definition, activeReportId, id, sizes))
                         }}
-                        onDropSection={dropSection}
                         onSetSectionDimension={setDimension}
                         selectedSectionId={sectionId}
                         onSelectSection={selectSection}

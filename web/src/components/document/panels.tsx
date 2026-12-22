@@ -282,7 +282,7 @@ export function Inspector({
             <option value="">{t('documents.panel.sectionNone')}</option>
             {sections.map((s) => (
               <option key={s.id} value={s.id}>
-                {t('documents.panel.structureSection', { dimension: objectLabel(s.dimension) })}
+                {t('documents.panel.sectionEach', { dimension: objectLabel(s.dimension) })}
               </option>
             ))}
           </NativeSelect>

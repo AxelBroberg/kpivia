@@ -10,9 +10,17 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 
 import { assignedFields, MAX_NAME, type DocumentBlock, type DocumentSection } from './model'
-import { MAX_RANK, MAX_SORTS, moveSort, type Ranking, type SortDir, type SortSpec } from './shape'
+import {
+  MAX_RANK,
+  MAX_SORTS,
+  moveSort,
+  rankGroups,
+  type Ranking,
+  type SortDir,
+  type SortSpec,
+} from './shape'
 import type { DataObject } from './objects'
-import type { Classify } from './slots'
+import { readSlots, type Classify } from './slots'
 
 export const SORT_PANEL_ID = 'document-sort-panel'
 export const RANK_PANEL_ID = 'document-rank-panel'
@@ -47,6 +55,8 @@ export function SortRankPanel({
   const fields = assignedFields(block)
   const measures = fields.filter((f) => block.queryId && classify(block.queryId, f) === 'measure')
   const rank = block.ranking
+  const groups = rankGroups(block, readSlots(block, classify), (f) => measures.includes(f))
+  const bySum = rank?.by !== 'rows' && groups.length > 0
   const addable = fields.filter((f) => !sorts.some((s) => s.field === f))
   const setDir = (field: string, dir: SortDir) => {
     onSorts(sorts.map((s) => (s.field === field ? { ...s, dir } : s)))
@@ -154,7 +164,7 @@ export function SortRankPanel({
             const v = e.target.value
             const measure = rank?.measure ?? measures[0]
             if ((v === 'top' || v === 'bottom') && measure) {
-              onRanking({ measure, n: rank?.n ?? 10, order: v })
+              onRanking({ ...rank, measure, n: rank?.n ?? 10, order: v })
             } else onRanking(undefined)
           }}
         >
@@ -165,10 +175,32 @@ export function SortRankPanel({
         {measures.length === 0 && !rank && (
           <p className="text-xs text-muted-foreground">{t('documents.sort.rankNeedMeasure')}</p>
         )}
+        {rank && groups.length > 0 && (
+          <NativeSelect
+            className="h-11"
+            aria-label={t('documents.sort.rankBy')}
+            value={rank.by ?? 'sum'}
+            disabled={readOnly}
+            onChange={(e) => {
+              const { measure, n, order } = rank
+              const next = { measure, n, order }
+              onRanking(e.target.value === 'rows' ? { ...next, by: 'rows' } : next)
+            }}
+          >
+            <option value="sum">
+              {t('documents.sort.rankBySum', { name: groups.map(objectLabel).join(' / ') })}
+            </option>
+            <option value="rows">{t('documents.sort.rankByRows')}</option>
+          </NativeSelect>
+        )}
+        {rank && groups.length > 0 && !bySum && (
+          <p className="text-xs text-muted-foreground">{t('documents.sort.rankRowsHint')}</p>
+        )}
         {rank && (
           <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-end gap-2">
             <RankCount
               value={rank.n}
+              label={t(bySum ? 'documents.sort.rankNGroups' : 'documents.sort.rankN')}
               disabled={readOnly}
               onChange={(n) => {
                 onRanking({ ...rank, n })
@@ -201,20 +233,21 @@ export function SortRankPanel({
 /** The N of Top N: typed freely, applied once it is a whole number from 1 up. */
 function RankCount({
   value,
+  label,
   disabled,
   onChange,
 }: {
   value: number
+  label: string
   disabled: boolean
   onChange: (n: number) => void
 }) {
-  const { t } = useTranslation()
   const id = useId()
   const [draft, setDraft] = useState(String(value))
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="text-xs">
-        {t('documents.sort.rankN')}
+        {label}
       </label>
       <Input
         id={id}

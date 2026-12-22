@@ -12699,6 +12699,12 @@ components:
                         order:
                           type: string
                           enum: [top, bottom]
+                        by:
+                          type: string
+                          enum: [rows]
+                          description: >-
+                            Ranks each result row on its own. Absent, the sum of the
+                            measure per group of the block is ranked.
                       required: [measure, n, order]
                   required: [id, type, kind, x, y, w, h]
               print:

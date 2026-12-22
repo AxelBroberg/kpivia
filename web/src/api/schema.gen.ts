@@ -7044,6 +7044,11 @@ export interface components {
             n: number
             /** @enum {string} */
             order: 'top' | 'bottom'
+            /**
+             * @description Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
+             * @enum {string}
+             */
+            by?: 'rows'
           }
         }[]
         /** @description The paginated report definition of ADR-0028, embedded unchanged. */

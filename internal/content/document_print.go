@@ -4,9 +4,11 @@
 package content
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -152,6 +154,7 @@ type printBlock struct {
 		Measure string `json:"measure"`
 		N       int    `json:"n"`
 		Order   string `json:"order"`
+		By      string `json:"by"`
 	} `json:"ranking"`
 }
 
@@ -516,7 +519,7 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 			rows = kept
 		}
 	}
-	rows = shapeRows(rows, b)
+	rows = shapeRows(res, rows, b)
 	bands, notes := pd.blockBands(b, res, rows)
 	if b.Type == "table" && b.Kind == "cross" {
 		width, left := pd.blockBox(b)
@@ -542,21 +545,8 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 }
 
 // shapeRows applies the block's ranking and then its sorts.
-func shapeRows(rows []map[string]any, b printBlock) []map[string]any {
-	out := append([]map[string]any(nil), rows...)
-	if r := b.Ranking; r != nil && r.Measure != "" {
-		desc := r.Order != "bottom"
-		sort.SliceStable(out, func(i, j int) bool {
-			c := compareCells(out[i][r.Measure], out[j][r.Measure])
-			if desc {
-				return c > 0
-			}
-			return c < 0
-		})
-		if r.N >= 0 && len(out) > r.N {
-			out = out[:r.N]
-		}
-	}
+func shapeRows(res PrintResult, rows []map[string]any, b printBlock) []map[string]any {
+	out := rankRows(res, rows, b)
 	if len(b.Sorts) > 0 {
 		sort.SliceStable(out, func(i, j int) bool {
 			for _, s := range b.Sorts {
@@ -573,6 +563,102 @@ func shapeRows(rows []map[string]any, b printBlock) []map[string]any {
 		})
 	}
 	return out
+}
+
+// rankRows keeps the top or bottom N groups of the block's ranking by the sum
+// of its measure, or the top or bottom N rows when the ranking says so or there
+// is nothing to group by. The best comes first; a group keeps all its rows. It
+// matches applyRanking in the web app.
+func rankRows(res PrintResult, rows []map[string]any, b printBlock) []map[string]any {
+	r := b.Ranking
+	if r == nil || r.N < 1 {
+		return append([]map[string]any(nil), rows...)
+	}
+	if _, ok := res.column(r.Measure); !ok {
+		return append([]map[string]any(nil), rows...)
+	}
+	var keys []string
+	if r.By != "rows" {
+		keys = rankGroups(res, b, r.Measure)
+	}
+	type group struct {
+		sum    float64
+		valued bool
+		rows   []map[string]any
+	}
+	var groups []*group
+	index := map[string]*group{}
+	for i, row := range rows {
+		key := strconv.Itoa(i)
+		if len(keys) > 0 {
+			parts := make([]any, len(keys))
+			for k, name := range keys {
+				parts[k] = row[name]
+			}
+			key = fmt.Sprintf("%#v", parts)
+		}
+		g := index[key]
+		if g == nil {
+			g = &group{}
+			index[key] = g
+			groups = append(groups, g)
+		}
+		g.rows = append(g.rows, row)
+		if v, ok := cellFloat(row[r.Measure]); ok {
+			g.sum, g.valued = g.sum+v, true
+		}
+	}
+	groups = slices.DeleteFunc(groups, func(g *group) bool { return !g.valued })
+	sign := -1
+	if r.Order == "bottom" {
+		sign = 1
+	}
+	slices.SortStableFunc(groups, func(x, y *group) int { return sign * cmp.Compare(x.sum, y.sum) })
+	var out []map[string]any
+	for _, g := range groups[:min(len(groups), r.N)] {
+		out = append(out, g.rows...)
+	}
+	return out
+}
+
+// rankGroups is the columns whose values make one ranked group: a chart's
+// categories, a cross table's rows, and the dimensions a table shows.
+func rankGroups(res PrintResult, b printBlock, measure string) []string {
+	var items []string
+	table := false
+	switch {
+	case b.Type == "chart":
+		if items = b.slot("category"); len(items) == 0 {
+			items = b.slot("series")
+		}
+	case b.Type == "table" && b.Kind == "cross":
+		if items = b.slot("rows"); len(items) == 0 {
+			items = b.slot("columns")
+		}
+	case b.Type == "table":
+		items, table = b.slot("fields"), true
+	}
+	var out []string
+	for _, name := range items {
+		col, ok := res.column(name)
+		if !ok || name == measure || (table && isMeasureColumn(col)) {
+			continue
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// idLikeColumn and isMeasureColumn follow the web app's isMeasure for columns
+// that carry no role: numbers are measures unless they are named like keys.
+var idLikeColumn = regexp.MustCompile(`(^id$|_id$|Id$|^code$|_code$|^zip|postal)`)
+
+func isMeasureColumn(c PrintColumn) bool {
+	switch c.Type {
+	case "integer", "decimal", "float":
+		return !idLikeColumn.MatchString(c.Name)
+	}
+	return false
 }
 
 func compareCells(a, b any) int {
