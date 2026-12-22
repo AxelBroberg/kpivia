@@ -88,7 +88,7 @@ func transposedBands(res PrintResult, rows []map[string]any, items []string, rec
 	var out []map[string]any
 	var elements []any
 	group, x := 0, nameW*scale
-	start := func(first int) {
+	start := func() {
 		for i := range cols {
 			id := group*len(cols) + i
 			out = append(out, map[string]any{"_id": float64(id), "_name": labels[i]})
@@ -102,13 +102,13 @@ func transposedBands(res PrintResult, rows []map[string]any, items []string, rec
 		}
 		x = nameW * scale
 	}
-	start(0)
+	start()
 	for j, r := range rows {
 		w := widths[j] * scale
 		if x+w > pageWidth-left+1e-9 && x > nameW*scale+1e-9 {
 			out = append(out, map[string]any{"_id": -1.0})
 			group++
-			start(j)
+			start()
 		}
 		for i, c := range cols {
 			id := group*len(cols) + i
