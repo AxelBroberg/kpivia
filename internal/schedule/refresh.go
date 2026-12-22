@@ -256,7 +256,7 @@ func (RefreshArgs) Kind() string { return "refresh.run" }
 
 // InsertOpts collapses duplicate pending runs of a job.
 func (RefreshArgs) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{MaxAttempts: 2, UniqueOpts: river.UniqueOpts{ByArgs: true}}
+	return river.InsertOpts{MaxAttempts: 2, UniqueOpts: jobs.UniquePending()}
 }
 
 // RefreshTickArgs is the periodic job that enqueues due refresh jobs.

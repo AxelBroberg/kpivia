@@ -199,6 +199,17 @@ func (r *resolver) Work(ctx context.Context, job *rivertype.JobRow, doInner func
 	return nil
 }
 
+// UniquePending collapses jobs with the same arguments only while one is
+// still waiting or running. Set it on every unique job that must run again
+// later: River's default also counts completed jobs, which would drop new
+// runs until the old row is cleaned up, a day later.
+func UniquePending() river.UniqueOpts {
+	return river.UniqueOpts{ByArgs: true, ByState: []rivertype.JobState{
+		rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateScheduled,
+		rivertype.JobStateRetryable, rivertype.JobStateRunning,
+	}}
+}
+
 // errorHandler logs failed and panicking jobs by kind, ID and attempt,
 // never their arguments.
 type errorHandler struct{}
