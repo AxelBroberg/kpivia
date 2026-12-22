@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -416,6 +417,11 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	if strings.Contains(none, "615|") && strings.Contains(none, "Total|") {
 		t.Error("totals none still prints totals")
 	}
+	// Two row dimensions are two label columns, not one joined "a / b" column.
+	two := text(strings.Replace(cross(""), `"rows":["region"],"columns":["product"]`, `"rows":["region","product"],"columns":[]`, 1))
+	if strings.Contains(two, "North / Apples") || !strings.Contains(two, "North") {
+		t.Errorf("row dimensions are not separate columns: %s", two)
+	}
 	// An unusable cross table (a variable as the measure) falls back to a list.
 	fallback := text(strings.Replace(cross(""), `"columns":["product"],"values":["revenue"]`, `"columns":["product"],"values":["v:x"]`, 1))
 	if !strings.Contains(fallback, "printed as a list") {
@@ -533,6 +539,23 @@ func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in %q", want, text)
+		}
+	}
+}
+
+func TestCrossRowOrder(t *testing.T) {
+	values := [][]any{{4.0, "ANTWERP"}, {1.0, "BALTIMORE"}, {10.0, "ANTWERP"}, {1.0, "ANTWERP"}}
+	var sorted printBlock
+	if err := json.Unmarshal([]byte(`{"sorts":[{"field":"year","dir":"asc"},{"field":"pol","dir":"desc"}]}`), &sorted); err != nil {
+		t.Fatal(err)
+	}
+	rows, columns := []string{"month", "pol"}, []string{"year"}
+	for _, c := range []struct {
+		block printBlock
+		want  []int
+	}{{printBlock{}, []int{3, 1, 0, 2}}, {sorted, []int{1, 3, 0, 2}}} {
+		if got := crossRowOrder(c.block, rows, columns, values); !slices.Equal(got, c.want) {
+			t.Errorf("order = %v, want %v", got, c.want)
 		}
 	}
 }

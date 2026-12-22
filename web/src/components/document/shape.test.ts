@@ -10,6 +10,7 @@ import {
   applyRanking,
   rankGroups,
   applySorts,
+  crossRowOrder,
   clearSort,
   filterToValue,
   moveSort,
@@ -204,5 +205,36 @@ describe('sections', () => {
     expect(col(r, 'channel')).toEqual(['shop', 'web'])
     expect(r.rowCount).toBe(2)
     expect(filterToValue(sales, 'nope', 'x')).toBe(sales)
+  })
+})
+
+describe('crossRowOrder', () => {
+  const keys = [
+    [4, 'ANTWERP'],
+    [1, 'BALTIMORE'],
+    [10, 'ANTWERP'],
+    [1, 'ANTWERP'],
+  ]
+  const rows = ['month', 'pol']
+  const order = (shape: Parameters<typeof crossRowOrder>[3], dims = rows) =>
+    crossRowOrder(keys, dims, ['year'], shape)
+
+  it('groups by the row dimensions ascending, numbers as numbers', () => {
+    expect(order({})).toEqual([3, 1, 0, 2])
+  })
+
+  it('puts sorted row dimensions first and ignores column sorts', () => {
+    const sorts = [
+      { field: 'year', dir: 'asc' as const },
+      { field: 'pol', dir: 'desc' as const },
+    ]
+    expect(order({ sorts })).toEqual([1, 3, 0, 2])
+  })
+
+  it('keeps the order under a ranking, a measure sort or a single row dimension', () => {
+    const asCame = [0, 1, 2, 3]
+    expect(order({ ranking: { measure: 'teu', n: 4, order: 'top' } })).toEqual(asCame)
+    expect(order({ sorts: [{ field: 'teu', dir: 'desc' }] })).toEqual(asCame)
+    expect(order({}, ['month'])).toEqual(asCame)
   })
 })
