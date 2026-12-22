@@ -225,8 +225,12 @@ describe('sorting in the document editor', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Direction of Revenue' }), 'desc')
     expect(cells(block, 1)).toEqual(['300', '120', '40', '8'])
 
-    // Top 2 by revenue.
+    // Top 2 by revenue: first the two best regions with all their rows, then the two best rows.
     await user.selectOptions(screen.getByRole('combobox', { name: 'Ranking' }), 'top')
+    await user.clear(screen.getByRole('spinbutton', { name: 'Values to keep' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Values to keep' }), '1')
+    expect(cells(block, 0)).toEqual(['south', 'south'])
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Rank by' }), 'rows')
     await user.clear(screen.getByRole('spinbutton', { name: 'Rows to keep' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Rows to keep' }), '2')
     expect(cells(block, 1)).toEqual(['300', '120'])
