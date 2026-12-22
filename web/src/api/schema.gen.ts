@@ -7026,7 +7026,7 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle (the width of a column is in pixels), striped, density, totalsRow, rowHeight and headerHeight (table rows, pixels), crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }

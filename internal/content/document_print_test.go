@@ -543,6 +543,24 @@ func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
 	}
 }
 
+func TestColumnBoxes(t *testing.T) {
+	cols := []PrintColumn{{Name: "a"}, {Name: "b"}}
+	px := func(v int) *int { return &v }
+	_, even := columnBoxes(cols, 0, 100, blockFormat{})
+	if even[0] != 50 || even[1] != 50 {
+		t.Errorf("even widths = %v", even)
+	}
+	resized := blockFormat{ColumnStyle: map[string]blockColumnStyle{"a": {Width: px(60)}}}
+	lefts, widths := columnBoxes(cols, 10, 100, resized)
+	if widths[0] != 60*pxToMM || widths[1] != defaultColumnPx*pxToMM || lefts[1] != 10+widths[0] {
+		t.Errorf("resized = %v %v", lefts, widths)
+	}
+	_, scaled := columnBoxes(cols, 0, 20, resized)
+	if sum := scaled[0] + scaled[1]; sum > 20.001 || sum < 19.999 {
+		t.Errorf("too wide a table = %v", scaled)
+	}
+}
+
 func TestCrossRowOrder(t *testing.T) {
 	values := [][]any{{4.0, "ANTWERP"}, {1.0, "BALTIMORE"}, {10.0, "ANTWERP"}, {1.0, "ANTWERP"}}
 	var sorted printBlock

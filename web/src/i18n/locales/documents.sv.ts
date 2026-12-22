@@ -451,6 +451,9 @@ export const documentsSv: SectionResources<'documents'> = {
     needCross: 'Lägg till rader eller kolumner och ett mått.',
     total: 'Summa',
     noRecord: 'Ingen post.',
+    resizeColumn: 'Bredd på kolumnen {{name}}',
+    resizeRows: 'Radernas höjd',
+    resizeHeader: 'Rubrikradens höjd',
   },
   objects: {
     title: 'Dataobjekt',

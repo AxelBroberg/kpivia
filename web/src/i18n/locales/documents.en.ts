@@ -447,6 +447,9 @@ export const documentsEn = {
     needCross: 'Add rows or columns and a measure.',
     total: 'Total',
     noRecord: 'No record.',
+    resizeColumn: 'Width of column {{name}}',
+    resizeRows: 'Height of the rows',
+    resizeHeader: 'Height of the header row',
   },
   objects: {
     title: 'Data objects',

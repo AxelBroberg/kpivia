@@ -459,6 +459,9 @@ export const documentsNl: PartialSectionResources<'documents'> = {
     needCross: 'Voeg rijen of kolommen en een maat toe.',
     total: 'Totaal',
     noRecord: 'Geen record.',
+    resizeColumn: 'Breedte van kolom {{name}}',
+    resizeRows: 'Hoogte van de rijen',
+    resizeHeader: 'Hoogte van de koprij',
   },
   objects: {
     title: 'Gegevensobjecten',

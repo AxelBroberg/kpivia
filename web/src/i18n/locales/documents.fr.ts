@@ -463,6 +463,9 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     needCross: 'Ajoutez des lignes ou des colonnes et une mesure.',
     total: 'Total',
     noRecord: 'Aucun enregistrement.',
+    resizeColumn: 'Largeur de la colonne {{name}}',
+    resizeRows: 'Hauteur des lignes',
+    resizeHeader: 'Hauteur de la ligne d’en-tête',
   },
   objects: {
     title: 'Objets de données',
