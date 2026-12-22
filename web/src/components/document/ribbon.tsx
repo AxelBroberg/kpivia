@@ -24,7 +24,6 @@ import {
   Replace,
   Rows3,
   SendToBack,
-  SeparatorHorizontal,
   Sigma,
   Table2,
   TextCursorInput,
@@ -113,8 +112,6 @@ const CHARTS: [string, LucideIcon][] = [
 
 export interface RibbonActions {
   add: (spec: BlockSpec) => void
-  addSection: () => void
-  toggleBreak: () => void
   sort: () => void
   rank: () => void
   turnInto: () => void
@@ -139,21 +136,13 @@ interface RibbonProps {
   /** The selected block is a table or chart, which can be sorted and ranked. */
   canAnalyse: boolean
   canPaste: boolean
-  hasSections: boolean
   disabled: boolean
 }
 
 /** Short names for the chart and table kinds on the ribbon ("Vertical", not "Vertical table"). */
 const shortName = (kind: string) => tl(`documents.short.${kind}`)
 
-export function Ribbon({
-  actions,
-  hasSelection,
-  canAnalyse,
-  canPaste,
-  hasSections,
-  disabled,
-}: RibbonProps) {
+export function Ribbon({ actions, hasSelection, canAnalyse, canPaste, disabled }: RibbonProps) {
   const { t } = useTranslation()
   return (
     <div
@@ -218,20 +207,6 @@ export function Ribbon({
           onClick={() => {
             actions.add({ type: 'cell', kind: 'formula' })
           }}
-        />
-      </Group>
-      <Group label={t('documents.ribbon.section')}>
-        <RibbonButton
-          icon={Rows3}
-          label={t('documents.ribbon.section_add')}
-          disabled={disabled}
-          onClick={actions.addSection}
-        />
-        <RibbonButton
-          icon={SeparatorHorizontal}
-          label={t('documents.ribbon.break')}
-          disabled={disabled || !hasSections}
-          onClick={actions.toggleBreak}
         />
       </Group>
       <Group label={t('documents.ribbon.analyse')}>

@@ -254,63 +254,103 @@ describe('sections in the document editor', () => {
   ]
   const inBand = { ...table, sectionId: 's1', y: 8 }
 
-  it('makes a section of a dimension dropped on the page header strip', async () => {
-    setup(definition([]))
-    await renderApp(`/documents/${id}`)
-    const strip = await screen.findByTestId('section-strip')
-    expect(strip).toHaveTextContent('Drop a dimension to section')
-    at(strip, 20, 60, 800, 44)
-    at(screen.getByTestId('document-page'), 0, 0, 900, 700)
+  const openSplit = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByTestId('split-by'))
+    return screen.findByRole('menu')
+  }
 
-    // A measure is not a section.
-    await userEvent.click(await screen.findByRole('tab', { name: 'Measures' }))
-    drag(await objectButton('revenue'), { x: 100, y: 80 })
-    expect(screen.queryByTestId('section-s1')).not.toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('tab', { name: 'Dimensions' }))
-    drag(await objectButton('status'), { x: 100, y: 80 })
+  it('splits the report from the button: tables repeat, a title stays once', async () => {
+    const user = userEvent.setup()
+    const title = {
+      id: 'b2',
+      type: 'cell',
+      kind: 'text',
+      text: 'Sales',
+      x: 16,
+      y: 8,
+      w: 200,
+      h: 40,
+    }
+    setup(definition([title, { ...table, y: 64 }]))
+    await renderApp(`/documents/${id}`)
+    await objectButton('status')
+    expect(screen.queryByTestId('section-strip')).not.toBeInTheDocument()
+
+    const menu = await openSplit(user)
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Status' }))
     const section = await screen.findByTestId('section-s1')
-    expect(section).toBeVisible()
-    expect(await within(section).findByText('Status: paid')).toBeVisible()
-    expect(within(section).getByTestId('section-s1-count')).toHaveTextContent('× 2 values')
-    // The selected section's properties are in the panel.
-    expect(await screen.findByTestId('section-panel')).toBeVisible()
+    expect(await within(section).findByRole('button', { name: 'paid' })).toBeVisible()
+    expect(within(section).getByRole('button', { name: 'refunded' })).toBeVisible()
+    expect(within(section).getAllByTestId('block-b1')).toHaveLength(2)
+    expect(within(screen.getByTestId('page-header')).getByTestId('block-b2')).toBeVisible()
+    expect(screen.getByTestId('split-by')).toHaveTextContent('Split by: Status')
+
+    await user.click(within(await openSplit(user)).getByRole('menuitem', { name: "Don't split" }))
+    expect(screen.queryByTestId('section-s1')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('page-header')).getByTestId('block-b1')).toBeVisible()
   })
 
-  it('shows the first value in the band while designing, filtered to that value', async () => {
+  it('orders the values and breaks pages from the menu', async () => {
+    const user = userEvent.setup()
     setup(definition([inBand], band()))
     await renderApp(`/documents/${id}`)
     const section = await screen.findByTestId('section-s1')
-    const block = await within(section).findByTestId('block-b1')
+    await within(section).findByRole('button', { name: 'refunded' })
+
+    await user.click(
+      within(await openSplit(user)).getByRole('menuitemradio', { name: 'Descending' }),
+    )
+    expect(
+      within(screen.getByTestId('section-s1-first')).getByRole('button', { name: 'refunded' }),
+    ).toBeVisible()
+    await user.click(
+      within(await openSplit(user)).getByRole('menuitemcheckbox', {
+        name: 'New page for each value',
+      }),
+    )
+    expect(screen.getByTestId('section-s1-first')).toHaveClass('break-before-page')
+  })
+
+  it('splits by a dimension dropped on the button; a measure does nothing', async () => {
+    setup(definition([table]))
+    await renderApp(`/documents/${id}`)
+    const button = await screen.findByTestId('split-by')
+    at(button, 700, 0, 120, 44)
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Measures' }))
+    drag(await objectButton('revenue'), { x: 750, y: 20 })
+    expect(screen.queryByTestId('section-s1')).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('tab', { name: 'Dimensions' }))
+    drag(await objectButton('status'), { x: 750, y: 20 })
+    expect(await screen.findByTestId('section-s1')).toBeVisible()
+  })
+
+  it('repeats the blocks for every value while designing, only the first editable', async () => {
+    setup(definition([inBand], band()))
+    await renderApp(`/documents/${id}`)
+    const section = await screen.findByTestId('section-s1')
+    const first = await screen.findByTestId('section-s1-first')
+    const block = await within(first).findByTestId('block-b1')
     await within(block).findByRole('columnheader', { name: /revenue/i })
     expect(cells(block, 0)).toEqual(['north', 'south'])
     expect(cells(block, 1)).toEqual(['120', '40'])
-    expect(within(section).getAllByTestId(/section-s1-/)).toHaveLength(2)
-    expect(within(section).queryByTestId('section-s1-repeat')).not.toBeInTheDocument()
+    expect(within(section).getAllByTestId('section-s1-repeat')).toHaveLength(1)
   })
 
-  it('previews every value on demand and in reading mode, one copy each, breaking pages', async () => {
+  it('draws every value in reading mode, one copy each, breaking pages', async () => {
     const user = userEvent.setup()
     setup(definition([inBand], band({ break: true })))
     await renderApp(`/documents/${id}`)
-    const section = await screen.findByTestId('section-s1')
-    await within(section).findByRole('columnheader', { name: /revenue/i })
-
-    await user.click(within(section).getByRole('button', { name: 'Reading mode preview' }))
+    await screen.findByTestId('section-s1')
+    await user.click(screen.getByRole('button', { name: 'Reading' }))
     const repeats = await screen.findAllByTestId('section-s1-repeat')
     expect(repeats).toHaveLength(1)
-    expect(within(must(repeats[0])).getByText('Status: refunded')).toBeVisible()
+    expect(within(must(repeats[0])).getByText('refunded')).toBeVisible()
     await waitFor(() => {
       expect(cells(within(must(repeats[0])).getByTestId('block-b1'), 1)).toEqual(['8', '300'])
     })
     expect(repeats[0]).toHaveClass('break-before-page')
     expect(screen.getByTestId('section-s1-first')).toHaveClass('break-before-page')
-
-    await user.click(within(section).getByRole('button', { name: 'Show the first value only' }))
-    expect(screen.queryByTestId('section-s1-repeat')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Reading' }))
-    expect(await screen.findAllByTestId('section-s1-repeat')).toHaveLength(1)
-    expect(screen.queryByTestId('section-strip')).not.toBeInTheDocument()
   })
 
   it('moves a block into a section by dragging it in the structure, and out onto the report', async () => {
@@ -321,14 +361,16 @@ describe('sections in the document editor', () => {
     const row = screen
       .getByRole('button', { name: /^Vertical table \(b1\)$/ })
       .closest('li') as HTMLElement
-    const sectionRow = must(screen.getByRole('button', { name: 'Section: status' }).parentElement)
+    const sectionRow = must(screen.getByRole('button', { name: 'Split by status' }).parentElement)
     const reportRow = must(screen.getByRole('button', { name: /^Report: Overview$/ }).parentElement)
     at(row, 1000, 400, 250, 44)
     at(sectionRow, 1000, 300, 250, 44)
     at(reportRow, 1000, 200, 250, 44)
 
     drag(row, { x: 1100, y: 320 })
-    expect(await within(screen.getByTestId('section-s1')).findByTestId('block-b1')).toBeVisible()
+    expect(
+      await within(screen.getByTestId('section-s1-first')).findByTestId('block-b1'),
+    ).toBeVisible()
     expect(within(screen.getByTestId('page-header')).queryByTestId('block-b1')).toBeNull()
 
     const moved = screen
@@ -340,8 +382,10 @@ describe('sections in the document editor', () => {
 
     // The select does the same without dragging.
     await user.click(screen.getByTestId('block-b1'))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Place in section' }), 's1')
-    expect(await within(screen.getByTestId('section-s1')).findByTestId('block-b1')).toBeVisible()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Repeats' }), 's1')
+    expect(
+      await within(screen.getByTestId('section-s1-first')).findByTestId('block-b1'),
+    ).toBeVisible()
   })
 
   it('drops a ribbon item into a band: the new block belongs to the section', async () => {
@@ -357,15 +401,17 @@ describe('sections in the document editor', () => {
       name: 'Column',
     })
     drag(column, { x: 200, y: 300 })
-    const created = await within(section).findByTestId('block-b1')
+    const created = await within(screen.getByTestId('section-s1-first')).findByTestId('block-b1')
     expect(created).toHaveStyle({ left: '200px', top: '56px' })
   })
 
-  it('has no accessibility violations with a section band', async () => {
+  it('has no accessibility violations with a split report and its menu', async () => {
     setup(definition([inBand], band({ break: true })))
     const { container } = await renderApp(`/documents/${id}`)
     const section = await screen.findByTestId('section-s1')
-    await within(section).findByRole('columnheader', { name: /revenue/i })
+    await within(section).findAllByRole('columnheader', { name: /revenue/i })
     expect(await axeViolations(container)).toEqual([])
+    await openSplit(userEvent.setup())
+    expect(await axeViolations(screen.getByRole('menu'))).toEqual([])
   })
 })
