@@ -22,6 +22,7 @@ import {
   dataSourceQueryOptions,
   UPLOADS_KIND,
 } from '@/api/datasources'
+import { myPermissionsQueryOptions } from '@/api/access'
 import { FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { ExtractModeSelect } from '@/components/extracts/extract-mode'
@@ -233,6 +234,11 @@ function SchemaPanel({ source }: { source: DataSource }) {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const canReport = ['models.manage', 'content.create'].every((p) =>
+    permissions.data?.some((granted) => granted === p),
+  )
+
   if (catalog.isPending) return <Skeleton className="h-64 w-full" />
   if (catalog.isError) return <FormError error={catalog.error} />
   const { tables, sync: last } = catalog.data
@@ -291,7 +297,24 @@ function SchemaPanel({ source }: { source: DataSource }) {
           </div>
           <div className="grid gap-2">
             {shown.map((tb) => (
-              <TableEntry key={tb.id} table={tb} open={needle !== '' && shown.length <= 5} />
+              <div key={tb.id} className="flex items-start gap-2">
+                <TableEntry table={tb} open={needle !== '' && shown.length <= 5} />
+                {canReport && (
+                  <Button variant="outline" size="sm" asChild className="mt-1 shrink-0">
+                    <Link
+                      to="/documents/new"
+                      search={{
+                        fromSource: source.name,
+                        table: tb.name,
+                        schema: tb.schema || undefined,
+                      }}
+                      aria-label={t('dataSources.files.createReportFrom', { table: tb.name })}
+                    >
+                      {t('dataSources.files.createReport')}
+                    </Link>
+                  </Button>
+                )}
+              </div>
             ))}
             {shown.length === 0 && (
               <p className="text-sm text-muted-foreground">{t('dataSources.schema.noMatch')}</p>
@@ -307,7 +330,7 @@ function TableEntry({ table, open }: { table: CatalogTable; open: boolean }) {
   const { t } = useTranslation()
   const name = table.schema ? `${table.schema}.${table.name}` : table.name
   return (
-    <details className="group rounded-lg border bg-card" open={open || undefined}>
+    <details className="group min-w-0 flex-1 rounded-lg border bg-card" open={open || undefined}>
       <summary className="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm">
         <span className="font-mono font-medium">{name}</span>
         {table.kind !== 'table' && (

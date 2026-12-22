@@ -23,6 +23,8 @@ interface NewSearch {
   /** A data source's name, with `table`. */
   fromSource?: string
   table?: string
+  /** The table's schema, when the source has schemas. */
+  schema?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined)
@@ -33,6 +35,7 @@ export const Route = createFileRoute('/documents_/new')({
     fromModel: text(search.fromModel),
     fromSource: text(search.fromSource),
     table: text(search.table),
+    schema: text(search.schema),
   }),
   loader: () => ensureSections('documents'),
   component: NewDocumentPage,
@@ -44,7 +47,7 @@ export const Route = createFileRoute('/documents_/new')({
  * source (`?fromSource=<name>&table=<name>`).
  */
 function NewDocumentPage() {
-  const { fromQuestion, fromModel, fromSource, table } = Route.useSearch()
+  const { fromQuestion, fromModel, fromSource, table, schema } = Route.useSearch()
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const named = (name: string, definition: DocumentDefinition | undefined) => {
@@ -76,7 +79,9 @@ function NewDocumentPage() {
     : fromSource && table
       ? async () =>
           fromDefinition(
-            await modelForTable(queryClient, fromSource, table, t('documents.fromData.rows')),
+            await modelForTable(queryClient, fromSource, table, t('documents.fromData.rows'), {
+              schema,
+            }),
           )
       : undefined
   if (!build) return <Navigate to="/documents" replace />

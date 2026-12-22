@@ -177,6 +177,47 @@ describe('data source page', () => {
     'GET /api/v1/datasource-kinds': () => jsonResponse({ items: kinds }),
   }
 
+  it('offers a report from any table', async () => {
+    mockApi({
+      ...handlers,
+      'GET /api/v1/permissions/mine': () =>
+        jsonResponse({ permissions: [{ key: 'models.manage' }, { key: 'content.create' }] }),
+    })
+    await renderApp(`/data-sources/${warehouse.id}`)
+    expect(await screen.findByRole('link', { name: 'Create report from orders' })).toHaveAttribute(
+      'href',
+      '/documents/new?fromSource=Warehouse&table=orders&schema=public',
+    )
+  })
+
+  it('names the source after its database and reads a pasted connection string', async () => {
+    let body: Record<string, unknown> = {}
+    mockApi({
+      ...handlers,
+      'GET /api/v1/datasources': () => jsonResponse({ items: [{ ...warehouse, name: 'Shop' }] }),
+      'POST /api/v1/datasources': async (req) => {
+        body = (await req.json()) as Record<string, unknown>
+        return jsonResponse(warehouse, 201)
+      },
+    })
+    await renderApp('/data-sources')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Add data source' }))
+    await user.click(await screen.findByLabelText('Host'))
+    await user.paste('postgres://bi:secret@db.internal:5433/shop?sslmode=require')
+    await user.click(screen.getByRole('button', { name: 'Add data source', hidden: false }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Warehouse' })).toBeVisible()
+    expect(body).toMatchObject({
+      name: 'shop_2',
+      host: 'db.internal',
+      port: 5433,
+      database: 'shop',
+      username: 'bi',
+      password: 'secret',
+      tlsMode: 'require',
+    })
+  })
+
   it('browses the schema and has no axe violations', async () => {
     mockApi(handlers)
     const { container } = await renderApp(`/data-sources/${warehouse.id}`)

@@ -1308,6 +1308,9 @@ export const en = {
       tlsHint: 'Verify the certificate and host name unless the server cannot offer one.',
       uploadsHint:
         'After creating the source, upload CSV, Excel or Parquet files on its Files tab.',
+      advanced: 'Advanced',
+      nameHint: 'Leave empty to name it after the database.',
+      pasteHint: 'You can paste a whole connection string here to fill in the fields.',
       sshKept: 'The SSH tunnel through {{host}} is kept; change it through the API.',
     },
     tls: {

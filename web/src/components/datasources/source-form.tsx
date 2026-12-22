@@ -18,6 +18,7 @@ import {
 import { Field, FormError, PasswordField } from '@/components/auth/fields'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { parseConnectionString } from '@/lib/connection-string'
 import { formText } from '@/lib/form'
 import { cn } from '@/lib/utils'
 
@@ -56,12 +57,28 @@ export function SelectField({ label, hint, id, className, children, ...props }: 
   )
 }
 
+/** A name for a new source that was not given one: its database, host or kind. */
+function defaultName(input: DataSourceInput, kind: DataSourceKind, taken: ReadonlySet<string>) {
+  const file = input.database?.split(/[\\/]/).pop()
+  const base = [file, input.host].find(Boolean) ?? kind.displayName
+  // The server compares names without case.
+  const lower = new Set([...taken].map((n) => n.toLowerCase()))
+  let name = base
+  for (let i = 2; lower.has(name.toLowerCase()); i++) name = `${base}_${String(i)}`
+  return name
+}
+
 /**
  * Reads the form into a DataSourceInput. Secrets left empty are omitted so
  * the server keeps the stored ones; settings the form does not show (SSH,
  * limits, TLS certificates) are carried over from the stored source.
  */
-function readInput(form: HTMLFormElement, kind: DataSourceKind, source?: DataSource) {
+function readInput(
+  form: HTMLFormElement,
+  kind: DataSourceKind,
+  source: DataSource | undefined,
+  taken: ReadonlySet<string>,
+) {
   const data = new FormData(form)
   const text = (name: string) => formText(data, name).trim()
   const input: DataSourceInput = {
@@ -103,6 +120,7 @@ function readInput(form: HTMLFormElement, kind: DataSourceKind, source?: DataSou
       input.ssh = { host, port, user, hostKey }
     }
   }
+  if (input.name === '') input.name = defaultName(input, kind, taken)
   return input
 }
 
@@ -111,17 +129,45 @@ interface SourceFormProps {
   kind: DataSourceKind
   /** The stored source when editing. */
   source?: DataSource
+  /** Names of other sources, avoided when naming a new one. */
+  takenNames?: ReadonlySet<string>
   error?: unknown
   onSubmit: (input: DataSourceInput) => void
 }
 
 /** Connection settings of one data source, shaped by its connector kind. */
-export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProps) {
+export function SourceForm({
+  id,
+  kind,
+  source,
+  takenNames = new Set(),
+  error,
+  onSubmit,
+}: SourceFormProps) {
   const { t } = useTranslation()
   const [result, setResult] = useState<ConnectionTestResult>()
   const network = kind.capabilities.network
   const uploads = kind.kind === UPLOADS_KIND
   const keep = t('dataSources.form.keepSecret')
+  const [advanced, setAdvanced] = useState(false)
+  // Connectors mark the settings they cannot work without.
+  const needed = kind.options.filter((o) => o.description.includes('(required)'))
+  const optional = kind.options.filter((o) => !needed.includes(o))
+
+  const fill = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const parts = parseConnectionString(e.clipboardData.getData('text'))
+    const form = e.currentTarget.form
+    if (!parts || !form) return
+    e.preventDefault()
+    for (const [name, value] of Object.entries(parts)) {
+      const field = form.elements.namedItem(name)
+      if (value && (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) {
+        field.value = value as string
+      }
+    }
+    // A weaker TLS setting from the string must not go unseen.
+    if (parts.tlsMode && parts.tlsMode !== 'verify-full') setAdvanced(true)
+  }
 
   const test = useMutation({
     mutationFn: async (body: DataSourceInput) =>
@@ -136,8 +182,33 @@ export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProp
     onMutate: () => {
       setResult(undefined)
     },
-    onSuccess: setResult,
+    onSuccess: (r) => {
+      setResult(r)
+      // TLS is the usual thing to change after a failed test.
+      if (!r.ok) setAdvanced(true)
+    },
   })
+
+  const option = (opt: DataSourceKind['options'][number]) =>
+    opt.secret ? (
+      <PasswordField
+        key={opt.key}
+        label={opt.key}
+        hint={opt.description}
+        name={`option.${opt.key}`}
+        autoComplete="new-password"
+        placeholder={source?.secretOptions.includes(opt.key) ? keep : undefined}
+      />
+    ) : (
+      <Field
+        key={opt.key}
+        label={opt.key}
+        hint={opt.description}
+        name={`option.${opt.key}`}
+        defaultValue={source?.options[opt.key]}
+        autoComplete="off"
+      />
+    )
 
   return (
     <form
@@ -145,23 +216,10 @@ export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProp
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit(readInput(e.currentTarget, kind, source))
+        onSubmit(readInput(e.currentTarget, kind, source, takenNames))
       }}
     >
       <FormError error={error ?? test.error} />
-      <Field
-        label={t('dataSources.form.name')}
-        name="name"
-        defaultValue={source?.name}
-        maxLength={200}
-        required
-      />
-      <Field
-        label={t('dataSources.form.description')}
-        name="description"
-        defaultValue={source?.description}
-        maxLength={2000}
-      />
       {network && (
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
           <Field
@@ -169,6 +227,8 @@ export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProp
             name="host"
             defaultValue={source?.host}
             autoComplete="off"
+            hint={source ? undefined : t('dataSources.form.pasteHint')}
+            onPaste={fill}
             required
           />
           <Field
@@ -211,41 +271,49 @@ export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProp
           />
         </div>
       )}
-      {kind.capabilities.tls && (
-        <SelectField
-          label={t('dataSources.form.tlsMode')}
-          hint={t('dataSources.form.tlsHint')}
-          name="tlsMode"
-          defaultValue={source?.tlsMode ?? 'verify-full'}
-        >
-          {TLS_MODES.map((m) => (
-            <option key={m} value={m}>
-              {t(`dataSources.tls.${m}`)}
-            </option>
-          ))}
-        </SelectField>
-      )}
-      {kind.options.map((opt) =>
-        opt.secret ? (
-          <PasswordField
-            key={opt.key}
-            label={opt.key}
-            hint={opt.description}
-            name={`option.${opt.key}`}
-            autoComplete="new-password"
-            placeholder={source?.secretOptions.includes(opt.key) ? keep : undefined}
-          />
-        ) : (
+      {needed.map(option)}
+      <Field
+        label={t('dataSources.form.name')}
+        name="name"
+        defaultValue={source?.name}
+        maxLength={200}
+        hint={source ? undefined : t('dataSources.form.nameHint')}
+        required={!!source}
+      />
+      <details
+        className="rounded-md border px-3"
+        open={advanced}
+        onToggle={(e) => {
+          setAdvanced(e.currentTarget.open)
+        }}
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+          {t('dataSources.form.advanced')}
+        </summary>
+        <div className="grid gap-4 pt-1 pb-3">
           <Field
-            key={opt.key}
-            label={opt.key}
-            hint={opt.description}
-            name={`option.${opt.key}`}
-            defaultValue={source?.options[opt.key]}
-            autoComplete="off"
+            label={t('dataSources.form.description')}
+            name="description"
+            defaultValue={source?.description}
+            maxLength={2000}
           />
-        ),
-      )}
+          {kind.capabilities.tls && (
+            <SelectField
+              label={t('dataSources.form.tlsMode')}
+              hint={t('dataSources.form.tlsHint')}
+              name="tlsMode"
+              defaultValue={source?.tlsMode ?? 'verify-full'}
+            >
+              {TLS_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`dataSources.tls.${m}`)}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          {optional.map(option)}
+        </div>
+      </details>
       {source?.ssh && (
         <p className="text-xs text-muted-foreground">
           {t('dataSources.form.sshKept', { host: source.ssh.host })}
@@ -260,7 +328,7 @@ export function SourceForm({ id, kind, source, error, onSubmit }: SourceFormProp
             onClick={(e) => {
               const form = e.currentTarget.form
               if (!form?.reportValidity()) return
-              test.mutate(readInput(form, kind, source))
+              test.mutate(readInput(form, kind, source, takenNames))
             }}
           >
             <PlugZap aria-hidden="true" />

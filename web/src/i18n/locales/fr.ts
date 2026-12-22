@@ -1366,6 +1366,9 @@ export const fr: PartialResources = {
         'Vérifiez le certificat et le nom d’hôte, sauf si le serveur ne peut pas en fournir.',
       uploadsHint:
         'Après la création de la source, téléversez des fichiers CSV, Excel ou Parquet dans son onglet Fichiers.',
+      advanced: 'Avancé',
+      nameHint: 'Laissez vide pour reprendre le nom de la base de données.',
+      pasteHint: 'Vous pouvez coller ici une chaîne de connexion complète pour remplir les champs.',
       sshKept: 'Le tunnel SSH via {{host}} est conservé ; modifiez-le par l’API.',
     },
     tls: {
