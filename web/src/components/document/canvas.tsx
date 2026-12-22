@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import type { TableSizes } from '@/components/ui/table-sizes'
 import { cn } from '@/lib/utils'
 import { createFormatter } from '@/viz/format'
 import type { Cell } from '@/viz/types'
@@ -57,6 +58,8 @@ interface CanvasProps {
   onDropObject?: (payload: DragPayload, at: Point, sectionId?: string) => void
   /** A column header's sort menu was used. */
   onSortField?: (blockId: string, field: string, dir: SortDir | undefined) => void
+  /** Columns or rows of a table block were resized. */
+  onResizeTable?: (blockId: string, sizes: TableSizes) => void
   /** A dimension was dropped on a section's header: section by it instead. */
   onSetSectionDimension?: (sectionId: string, payload: DragPayload) => void
   selectedSectionId?: string
@@ -97,6 +100,7 @@ export function DocumentCanvas({
   onDropSpec,
   onDropObject,
   onSortField,
+  onResizeTable,
   onSetSectionDimension,
   selectedSectionId,
   onSelectSection,
@@ -166,6 +170,7 @@ export function DocumentCanvas({
     onDropField,
     onInsertField,
     onSortField,
+    onResizeTable,
   }
   return (
     <div
@@ -531,6 +536,7 @@ interface BlockViewProps extends Pick<
   onGestureStart: () => void
   onGestureEnd: (blockId?: string) => void
   onSortField?: CanvasProps['onSortField']
+  onResizeTable?: CanvasProps['onResizeTable']
   /** The block repeats in a section: it shows the rows of this value only. */
   sectionValue?: { field: string; value: Cell; queryId?: string | undefined }
 }
@@ -548,6 +554,7 @@ function BlockView({
   onDropField,
   onInsertField,
   onSortField,
+  onResizeTable,
   sectionValue,
 }: BlockViewProps) {
   useTranslation()
@@ -662,6 +669,9 @@ function BlockView({
           sectionValue={sectionValue}
           onSort={(field, dir) => {
             onSortField?.(block.id, field, dir)
+          }}
+          onResize={(sizes) => {
+            onResizeTable?.(block.id, sizes)
           }}
           onInsert={(p, index) => {
             onSelect(block.id)

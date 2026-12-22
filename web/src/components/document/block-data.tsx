@@ -6,6 +6,13 @@ import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import {
+  ResizeGrip,
+  tableLayout,
+  useTableSizes,
+  type TableSizes,
+  type TableSizing,
+} from '@/components/ui/table-sizes'
 import { downloadCsv, resultToCsv } from '@/lib/csv'
 import { cn } from '@/lib/utils'
 import { Visualization } from '@/viz/Visualization'
@@ -38,10 +45,13 @@ import {
 } from './merge'
 import { classifyIn } from './objects'
 import {
+  crossColumnOrder,
   crossRowOrder,
+  headerRuns,
   filterToValue,
   rankGroups,
   shapeResult,
+  splitFields,
   sortOf,
   type SortDir,
   type SortSpec,
@@ -79,6 +89,8 @@ interface Props {
   sectionValue?: { field: string; value: Cell; queryId?: string | undefined }
   /** A column header's sort menu was used; `undefined` clears the column's sort. */
   onSort?: (field: string, dir: SortDir | undefined) => void
+  /** Columns or rows of the table were resized; without it the saved sizes only apply. */
+  onResize?: (sizes: TableSizes) => void
   /** The block runs drilled down a hierarchy (the server builds the query from the saved document). */
   drill?: Drill
   /** The result column whose values can be tapped to drill; taps are sent to `onDrillPick`. */
@@ -100,6 +112,7 @@ export function BlockData({
   onInsert,
   sectionValue,
   onSort,
+  onResize,
   drill,
   drillField,
   onDrillPick,
@@ -160,12 +173,12 @@ export function BlockData({
       result:
         block.type === 'cell'
           ? calc.result
-          : shapeResult(calc.result, block, rankedBy(block, calc.result)),
+          : shapeRanked(block, calc.result, t('documents.sort.others')),
       errors: calc.errors,
       aggregates: calc.aggregates,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.data, sectionValue, block, keys, joined, variables])
+  }, [results.data, sectionValue, block, keys, joined, variables, t])
   if (waiting) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
@@ -194,6 +207,12 @@ export function BlockData({
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
   const locale = i18n.language
   const format = formatOf(block)
+  const pick =
+    onDrillPick && block.ranking?.others
+      ? (value: DrillValue, label: string) => {
+          if (value !== t('documents.sort.others')) onDrillPick(value, label)
+        }
+      : onDrillPick
   const content = (): React.ReactNode => {
     if (block.type === 'cell') {
       return (
@@ -216,8 +235,9 @@ export function BlockData({
             measure={known(slots.values)[0]}
             locale={locale}
             format={format}
+            onResize={readOnly ? undefined : onResize}
             drillField={drillField}
-            onDrillPick={onDrillPick}
+            onDrillPick={pick}
             drillPending={drillPending}
             shape={block}
           />
@@ -238,8 +258,9 @@ export function BlockData({
           sorts={block.sorts}
           onSort={onSort}
           aggregates={aggregates}
+          onResize={readOnly ? undefined : onResize}
           drillField={drillField}
-          onDrillPick={onDrillPick}
+          onDrillPick={pick}
           drillPending={drillPending}
         />
       )
@@ -270,10 +291,10 @@ export function BlockData({
         tableToggle={false}
         className="h-full overflow-auto p-1"
         onMarkClick={
-          onDrillPick && drillField && known(slots.category).includes(drillField)
+          pick && drillField && known(slots.category).includes(drillField)
             ? (mark) => {
                 const v = markValue(data, drillField, mark, locale)
-                if (v !== undefined) onDrillPick(v.value, v.label)
+                if (v !== undefined) pick(v.value, v.label)
               }
             : undefined
         }
@@ -345,14 +366,12 @@ export function BlockData({
   )
 }
 
-/** The columns whose values make one group of the block's ranking. */
-function rankedBy(block: DocumentBlock, result: QueryResult) {
+/** The block's rows, ranked and sorted, with Others when the ranking gathers it. */
+function shapeRanked(block: DocumentBlock, result: QueryResult, label: string) {
   const classify = classifyIn(result)
-  return rankGroups(
-    block,
-    readSlots(block, classify),
-    (f) => classify(block.queryId ?? '', f) === 'measure',
-  )
+  const slots = readSlots(block, classify)
+  const groups = rankGroups(block, slots, (f) => classify(block.queryId ?? '', f) === 'measure')
+  return shapeResult(result, block, groups, { label, split: splitFields(block, slots, groups) })
 }
 
 /**
@@ -455,8 +474,10 @@ function CrossTable({
   drillField,
   onDrillPick,
   drillPending,
+  onResize,
   shape,
 }: {
+  onResize?: ((sizes: TableSizes) => void) | undefined
   shape: Parameters<typeof crossRowOrder>[3]
   result: QueryResult
   rows: string[]
@@ -469,6 +490,7 @@ function CrossTable({
   drillPending?: DrillValue | undefined
 }) {
   const { t } = useTranslation()
+  const sizing = useTableSizes(savedSizes(format), onResize)
   const table = useMemo(
     () =>
       measure && rows.length + columns.length > 0 ? pivot(result, rows, columns, measure) : null,
@@ -525,41 +547,124 @@ function CrossTable({
   const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
   // One label column per row dimension; a table without row dimensions keeps one empty column.
   const rowDims = rows.length > 0 ? rows : ['']
+  // One header row per column dimension, each label spanning its group of columns.
+  // Without row dimensions a ranking ranks the columns, and their order stands.
+  const colOrder = crossColumnOrder(
+    table.colKeys,
+    columns,
+    shape.sorts,
+    rows.length > 0 ? undefined : shape.ranking,
+  )
+  const levels = Array.from({ length: Math.max(columns.length, 1) }, (_, i) => i)
+  // Widths are kept per column by its full key: all its column dimension values.
+  const colNames = table.colKeys.map((k) =>
+    columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure)),
+  )
+  const keys = [
+    ...rowDims.map(rowColumnKey),
+    ...colOrder.map((c) => crossKey(colNames[c] ?? '')),
+    ...(layout.rowTotals ? [TOTAL_KEY] : []),
+  ]
+  const sized = tableLayout(sizing.sizes, keys)
+  const { rowHeight, headerHeight } = sizing.sizes
+  const headSize = headerHeight ? { height: headerHeight, paddingBlock: 0 } : undefined
+  const rowSize = rowHeight ? { height: rowHeight, paddingBlock: 0 } : undefined
+  const widthGrip = (key: string, name: string) => (
+    <ResizeGrip
+      sizing={sizing}
+      target={{ column: key }}
+      label={t('documents.blockData.resizeColumn', { name })}
+    />
+  )
+  // With stacked headers the header row that resizes is the bottom one.
+  const stacked = levels.length > 1
+  const headerGrip = (
+    <ResizeGrip
+      sizing={sizing}
+      target={{ row: 'header' }}
+      label={t('documents.blockData.resizeHeader')}
+    />
+  )
   return (
     <div className="h-full overflow-auto p-1">
-      <table className="w-full border-collapse text-xs whitespace-nowrap" data-testid="cross-table">
+      <table
+        className={cn('w-full border-collapse text-xs whitespace-nowrap', sized.className)}
+        style={sized.style}
+        data-testid="cross-table"
+      >
+        {sized.colgroup}
         <thead>
-          <tr>
-            {rowDims.map((d) => (
-              <th
-                key={d}
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
-                style={headLeft.css}
-              >
-                {d ? columnLabel(getColumn(result, d)) : ''}
-              </th>
-            ))}
-            {table.colKeys.map((k, c) => (
-              <th
-                key={c}
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
-                style={head.css}
-              >
-                {columns.length > 0 ? label(k, colFmt) : columnLabel(getColumn(result, measure))}
-              </th>
-            ))}
-            {layout.rowTotals && (
-              <th
-                scope="col"
-                className={cn(sep, 'px-2 py-1 font-semibold', head.className)}
-                style={head.css}
-              >
-                {t('documents.blockData.total')}
-              </th>
-            )}
-          </tr>
+          {levels.map((level) => {
+            const bottom = level === levels.length - 1
+            return (
+              <tr key={level}>
+                {level === 0 &&
+                  rowDims.map((d, i) => {
+                    const name = d ? columnLabel(getColumn(result, d)) : ''
+                    return (
+                      <th
+                        key={d}
+                        scope="col"
+                        rowSpan={levels.length}
+                        data-col={rowColumnKey(d)}
+                        aria-label={name}
+                        className={cn(
+                          sep,
+                          'relative px-2 py-1 align-bottom font-semibold',
+                          headLeft.className,
+                        )}
+                        style={{ ...headLeft.css, ...(stacked ? undefined : headSize) }}
+                      >
+                        {name}
+                        {i === 0 && !stacked && headerGrip}
+                        {widthGrip(rowColumnKey(d), name)}
+                      </th>
+                    )
+                  })}
+                {headerRuns(table.colKeys, colOrder, level).map(({ start, span }) => {
+                  const c = colOrder[start] ?? 0
+                  const k = table.colKeys[c] ?? []
+                  const name =
+                    columns.length > 0
+                      ? label(k.slice(level, level + 1), colFmt.slice(level, level + 1))
+                      : (colNames[c] ?? '')
+                  const full = colNames[c] ?? ''
+                  return (
+                    <th
+                      key={start}
+                      scope={bottom ? 'col' : 'colgroup'}
+                      colSpan={span}
+                      data-col={bottom ? crossKey(full) : undefined}
+                      aria-label={bottom ? name : undefined}
+                      className={cn(sep, 'relative px-2 py-1 font-semibold', head.className)}
+                      style={{ ...head.css, ...(bottom ? headSize : undefined) }}
+                    >
+                      {name}
+                      {bottom && stacked && start === 0 && headerGrip}
+                      {bottom && widthGrip(crossKey(full), full)}
+                    </th>
+                  )
+                })}
+                {level === 0 && layout.rowTotals && (
+                  <th
+                    scope="col"
+                    rowSpan={levels.length}
+                    data-col={TOTAL_KEY}
+                    aria-label={t('documents.blockData.total')}
+                    className={cn(
+                      sep,
+                      'relative px-2 py-1 align-bottom font-semibold',
+                      head.className,
+                    )}
+                    style={{ ...head.css, ...(stacked ? undefined : headSize) }}
+                  >
+                    {t('documents.blockData.total')}
+                    {widthGrip(TOTAL_KEY, t('documents.blockData.total'))}
+                  </th>
+                )}
+              </tr>
+            )
+          })}
         </thead>
         <tbody>
           {shown.map((r) => {
@@ -573,9 +678,21 @@ function CrossTable({
                     <th
                       key={d}
                       scope="row"
-                      className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
-                      style={rowLabel.css}
+                      className={cn(
+                        lines(false),
+                        'relative px-2 py-1 font-medium',
+                        rowLabel.className,
+                      )}
+                      style={{ ...rowLabel.css, ...rowSize }}
                     >
+                      {i === 0 && (
+                        <ResizeGrip
+                          sizing={sizing}
+                          target={{ row: 'data' }}
+                          label={t('documents.blockData.resizeRows')}
+                          focusable={r === shown[0]}
+                        />
+                      )}
                       {drillField !== undefined &&
                       onDrillPick &&
                       rows.length === 1 &&
@@ -594,17 +711,17 @@ function CrossTable({
                     </th>
                   )
                 })}
-                {table.colKeys.map((_, c) => {
+                {colOrder.map((c, at) => {
                   const st = styleAt?.(r, c)
                   return (
                     <td
                       key={c}
                       className={cn(
-                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        lines(at === colOrder.length - 1 && !layout.rowTotals),
                         'px-2 py-1 tabular-nums',
                         body.className,
                       )}
-                      style={{ ...body.css, ...cellCss(st) }}
+                      style={{ ...body.css, ...cellCss(st), ...rowSize }}
                     >
                       {st?.status && <StatusMark status={st.status} />}
                       {fmt(table.cell(r, c))}
@@ -638,11 +755,11 @@ function CrossTable({
               >
                 {t('documents.blockData.total')}
               </th>
-              {table.colKeys.map((_, c) => (
+              {colOrder.map((c, at) => (
                 <td
                   key={c}
                   className={cn(
-                    lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                    lines(at === colOrder.length - 1 && !layout.rowTotals),
                     'px-2 py-1 font-semibold tabular-nums',
                     total.className,
                   )}
@@ -683,7 +800,14 @@ function FieldHeader({
   className,
   sorts,
   onSort,
+  sizing,
+  style,
+  children,
 }: {
+  sizing: TableSizing
+  style?: React.CSSProperties | undefined
+  /** Resize grips. */
+  children?: React.ReactNode
   field: string
   index: number
   axis: 'x' | 'y'
@@ -712,8 +836,13 @@ function FieldHeader({
       ref={dropRef}
       scope={axis === 'x' ? 'col' : 'row'}
       {...drag}
+      data-col={axis === 'x' ? field : LABEL_KEY}
+      // The header is named by its column, not by the resize grips inside it.
+      aria-label={label}
+      style={style}
       className={cn(
-        'border-b px-2 text-left font-semibold select-none',
+        'relative border-b px-2 text-left font-semibold select-none',
+        sizing.resizable && 'pr-3 pointer-coarse:pr-6',
         !readOnly && 'h-11 cursor-grab touch-manipulation [-webkit-touch-callout:none]',
         dropRing(drop),
         className,
@@ -734,6 +863,7 @@ function FieldHeader({
       ) : (
         label
       )}
+      {children}
     </th>
   )
 }
@@ -753,7 +883,9 @@ function FieldTable({
   onDrillPick,
   drillPending,
   aggregates,
+  onResize,
 }: {
+  onResize?: ((sizes: TableSizes) => void) | undefined
   result: QueryResult
   fields: string[]
   layout: 'vertical' | 'horizontal' | 'form'
@@ -771,6 +903,7 @@ function FieldTable({
   aggregates?: ReadonlySet<string>
 }) {
   const { t } = useTranslation()
+  const sizing = useTableSizes(savedSizes(format), onResize)
   const cols = fields.map((f) => getColumn(result, f))
   const formatters = cols.map((c) =>
     createFormatter(c, locale, format.format?.[c.name], result.data[result.columns.indexOf(c)]),
@@ -815,8 +948,44 @@ function FieldTable({
     layout === 'vertical' &&
     rowCount > 0 &&
     (format.totalsRow === true || cols.some((c) => isAggregateColumn(c.name)))
-  const header = (c: ResultColumn, i: number, axis: 'x' | 'y') => (
+  const records = layout === 'horizontal' ? Math.min(rowCount, 50) : 1
+  const keys =
+    layout === 'vertical'
+      ? cols.filter((c) => !hidden(c)).map((c) => c.name)
+      : layout === 'form'
+        ? [LABEL_KEY, VALUE_KEY]
+        : [LABEL_KEY, ...Array.from({ length: records }, (_, r) => recordKey(r))]
+  const sized = tableLayout(sizing.sizes, keys)
+  const { rowHeight, headerHeight } = sizing.sizes
+  const rowSize = rowHeight ? { height: rowHeight, paddingBlock: 0 } : undefined
+  const headSize = headerHeight ? { height: headerHeight, paddingBlock: 0 } : undefined
+  const widthGrip = (key: string, name: string) => (
+    <ResizeGrip
+      sizing={sizing}
+      target={{ column: key }}
+      label={t('documents.blockData.resizeColumn', { name })}
+    />
+  )
+  const rowGrip = (row: 'data' | 'header', focusable: boolean) => (
+    <ResizeGrip
+      sizing={sizing}
+      target={{ row }}
+      label={t(
+        row === 'data' ? 'documents.blockData.resizeRows' : 'documents.blockData.resizeHeader',
+      )}
+      focusable={focusable}
+    />
+  )
+  const header = (
+    c: ResultColumn,
+    i: number,
+    axis: 'x' | 'y',
+    style: React.CSSProperties | undefined,
+    grips: React.ReactNode,
+  ) => (
     <FieldHeader
+      sizing={sizing}
+      style={style}
       key={c.name}
       field={c.name}
       index={i}
@@ -828,26 +997,37 @@ function FieldTable({
       sorts={sorts}
       onSort={layout === 'form' ? undefined : onSort}
       className={axis === 'x' ? alignOf(c, false) : undefined}
-    />
+    >
+      {grips}
+    </FieldHeader>
   )
   // One data cell: the column's style, conditional colours (with the status as text) and the value.
-  const dataCell = (c: ResultColumn, ci: number, r: number, key: React.Key) => {
+  const dataCell = (
+    c: ResultColumn,
+    ci: number,
+    r: number,
+    key: React.Key,
+    column: string,
+    grips?: React.ReactNode,
+  ) => {
     const st = styler(r, c.name)
     const cs = styles[c.name]
     return (
       <td
         key={key}
+        data-col={column}
         className={cn(
-          'px-2 py-1',
+          'relative px-2 py-1',
           alignOf(c, isMeasure(c)),
           isMeasure(c) && 'tabular-nums',
           cs?.bold && 'font-semibold',
           cs?.wrap && 'break-words whitespace-normal',
         )}
-        style={{ ...cellCss(st), ...(cs?.width ? { width: cs.width } : undefined) }}
+        style={{ ...cellCss(st), ...rowSize }}
       >
         {st?.status && <StatusMark status={st.status} />}
         {cell(ci, r)}
+        {grips}
       </td>
     )
   }
@@ -862,16 +1042,46 @@ function FieldTable({
   }
   return (
     <div className="h-full overflow-auto p-1">
-      <table className="w-full border-collapse text-xs whitespace-nowrap">
+      <table
+        className={cn('w-full border-collapse text-xs whitespace-nowrap', sized.className)}
+        style={sized.style}
+      >
+        {sized.colgroup}
         {layout === 'vertical' && (
           <>
             <thead>
-              <tr>{cols.map((c, i) => (hidden(c) ? null : header(c, i, 'x')))}</tr>
+              <tr>
+                {cols.map((c, i) =>
+                  hidden(c)
+                    ? null
+                    : header(
+                        c,
+                        i,
+                        'x',
+                        headSize,
+                        <>
+                          {i === firstShown && rowGrip('header', true)}
+                          {widthGrip(c.name, columnLabel(c))}
+                        </>,
+                      ),
+                )}
+              </tr>
             </thead>
             <tbody>
               {Array.from({ length: rowCount }, (_, r) => (
                 <tr key={r} className={cn(striped && 'odd:bg-muted/30')}>
-                  {cols.map((c, ci) => (hidden(c) ? null : dataCell(c, ci, r, c.name)))}
+                  {cols.map((c, ci) =>
+                    hidden(c)
+                      ? null
+                      : dataCell(
+                          c,
+                          ci,
+                          r,
+                          c.name,
+                          c.name,
+                          ci === firstShown && rowGrip('data', r === 0),
+                        ),
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -895,8 +1105,26 @@ function FieldTable({
             {cols.map((c, ci) =>
               hidden(c) ? null : (
                 <tr key={c.name} className={cn(striped && 'odd:bg-muted/30')}>
-                  {header(c, ci, 'y')}
-                  {Array.from({ length: Math.min(rowCount, 50) }, (_, r) => dataCell(c, ci, r, r))}
+                  {header(
+                    c,
+                    ci,
+                    'y',
+                    rowSize,
+                    <>
+                      {rowGrip('data', ci === firstShown)}
+                      {ci === firstShown && widthGrip(LABEL_KEY, columnLabel(c))}
+                    </>,
+                  )}
+                  {Array.from({ length: records }, (_, r) =>
+                    dataCell(
+                      c,
+                      ci,
+                      r,
+                      r,
+                      recordKey(r),
+                      ci === firstShown && widthGrip(recordKey(r), String(r + 1)),
+                    ),
+                  )}
                 </tr>
               ),
             )}
@@ -907,11 +1135,27 @@ function FieldTable({
             {cols.map((c, ci) =>
               hidden(c) ? null : (
                 <tr key={c.name} className={cn(striped && 'odd:bg-muted/30')}>
-                  {header(c, ci, 'y')}
+                  {header(
+                    c,
+                    ci,
+                    'y',
+                    rowSize,
+                    <>
+                      {rowGrip('data', ci === firstShown)}
+                      {ci === firstShown && widthGrip(LABEL_KEY, columnLabel(c))}
+                    </>,
+                  )}
                   {rowCount === 0 ? (
                     <td className="px-2 py-1">{t('documents.blockData.noRecord')}</td>
                   ) : (
-                    dataCell(c, ci, 0, 'v')
+                    dataCell(
+                      c,
+                      ci,
+                      0,
+                      'v',
+                      VALUE_KEY,
+                      ci === firstShown && widthGrip(VALUE_KEY, columnLabel(c)),
+                    )
                   )}
                 </tr>
               ),
@@ -922,6 +1166,29 @@ function FieldTable({
     </div>
   )
 }
+
+/** The sizes a block's format keeps for its table. */
+const savedSizes = (format: BlockFormat): TableSizes => ({
+  widths: Object.fromEntries(
+    Object.entries(format.columnStyle ?? {}).flatMap(([key, s]) =>
+      s.width ? [[key, s.width]] : [],
+    ),
+  ),
+  rowHeight: format.rowHeight,
+  headerHeight: format.headerHeight,
+})
+
+/**
+ * Column keys beside the column names: the columns of a list or form table and
+ * of a cross table have no result column of their own.
+ */
+const LABEL_KEY = '$label'
+/** A cross table has one label column per row dimension. */
+const rowColumnKey = (dimension: string) => (dimension ? `$row:${dimension}` : LABEL_KEY)
+const VALUE_KEY = '$value'
+const recordKey = (r: number) => `$record:${r}`
+const crossKey = (label: string) => `$col:${label}`.slice(0, 200)
+const TOTAL_KEY = '$total'
 
 const isDrillValue = (v: unknown): v is DrillValue =>
   (typeof v === 'string' && v !== '') || typeof v === 'number' || typeof v === 'boolean'

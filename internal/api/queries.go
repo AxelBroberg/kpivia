@@ -121,17 +121,20 @@ type jsonResult struct {
 	ctx context.Context
 	// meta gives result columns the display label and number format of their
 	// semantic field, by column name; nil leaves columns plain.
-	meta map[string][2]string
+	meta map[string]fieldMeta
 }
 
 type resultColumn struct {
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Timezone string `json:"timezone,omitempty"`
-	Label    string `json:"label,omitempty"`
-	Semantic *struct {
-		Format string `json:"format"`
-	} `json:"semantic,omitempty"`
+	Name     string          `json:"name"`
+	Type     string          `json:"type"`
+	Timezone string          `json:"timezone,omitempty"`
+	Label    string          `json:"label,omitempty"`
+	Semantic *columnSemantic `json:"semantic,omitempty"`
+}
+
+type columnSemantic struct {
+	Format  string `json:"format,omitempty"`
+	Combine string `json:"combine,omitempty"`
 }
 
 type resultJSON struct {
@@ -175,17 +178,15 @@ func cachedAt(x *query.Execution) *time.Time {
 	return &t
 }
 
-func columnsJSON(x *query.Execution, meta map[string][2]string) []resultColumn {
+func columnsJSON(x *query.Execution, meta map[string]fieldMeta) []resultColumn {
 	cols := query.Columns(x.Schema())
 	out := make([]resultColumn, len(cols))
 	for i, c := range cols {
 		out[i] = resultColumn{Name: c.Name, Type: c.Type, Timezone: c.Timezone}
 		if m, ok := meta[c.Name]; ok {
-			out[i].Label = m[0]
-			if m[1] != "" {
-				out[i].Semantic = &struct {
-					Format string `json:"format"`
-				}{Format: m[1]}
+			out[i].Label = m.label
+			if m.format != "" || m.combine != "" {
+				out[i].Semantic = &columnSemantic{Format: m.format, Combine: m.combine}
 			}
 		}
 	}

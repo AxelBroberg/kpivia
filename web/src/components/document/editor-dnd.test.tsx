@@ -410,6 +410,31 @@ describe('document editor drag and drop', () => {
     expect(within(table).queryByText(/ \/ /)).toBeNull()
   })
 
+  it('stacks a header row for every cross table column dimension', async () => {
+    setup(
+      definition(
+        [query],
+        [
+          {
+            ...block,
+            kind: 'cross',
+            queryId: 'q1',
+            assignment: { columns: ['status', 'region'], values: ['revenue'] },
+          },
+        ],
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const table = await screen.findByTestId('cross-table')
+    const headerRows = Array.from(table.querySelectorAll('thead tr'), (tr) =>
+      Array.from(tr.children, (th) => th.textContent.toLowerCase()),
+    )
+    expect(headerRows).toEqual([
+      ['', 'paid', 'refunded', 'total'],
+      ['north', 'south'],
+    ])
+  })
+
   it('renders horizontal and form tables with real data', async () => {
     const user = userEvent.setup()
     setup(

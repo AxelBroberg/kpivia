@@ -50,7 +50,13 @@ cells, adds formulas and filters, and optionally prints the result.
   With `by: rows` it ranks single result rows instead. Rankings saved before
   `by` existed rank by sum; a block whose rows are already one per group
   shows the same as before. The sum is not the real total of an average or a
-  distinct count, as in cross table totals. A report's `sections`
+  distinct count, as in cross table totals. The order `atLeast` keeps every
+  group whose sum is at least `min`. With `others`, what a ranking leaves out
+  is shown as one Others item (one row per cross table column or chart
+  series), after the sorted rows. In Others a model's sum and count add up,
+  min and max take the smallest and largest, and averages, distinct counts,
+  metrics and variables are left empty; a SQL result carries no such
+  knowledge, so its numbers are added up. A report's `sections`
   are `{id, dimension, queryId, break, sort}`: the section repeats the blocks
   whose `sectionId` names it once per distinct value of `dimension` in the
   query's result, each copy filtered to that value (blocks of another query

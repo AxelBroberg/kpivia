@@ -199,12 +199,6 @@ func TestPrintQueryIDsAndErrors(t *testing.T) {
 	if _, err := PrintQueryIDs([]byte(printDocument), "nope"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown report: %v", err)
 	}
-	two := strings.Replace(printDocument, `"sections":[{"id":"s1","dimension":"region","queryId":"q2","break":true,"sort":"asc"}`,
-		`"sections":[{"id":"s1","dimension":"region","queryId":"q2","break":true,"sort":"asc"},{"id":"s2","dimension":"product","queryId":"q1"}`, 1)
-	two = strings.Replace(two, `{"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s1"`, `{"id":"pie","type":"chart","kind":"pie","queryId":"q1","sectionId":"s2"`, 1)
-	if _, err := PrintQueryIDs([]byte(two), "r1"); !errors.Is(err, ErrInvalid) {
-		t.Errorf("two sections with blocks: %v", err)
-	}
 	merged := strings.Replace(printDocument, `"dimension":"region"`, `"dimension":"m:Region"`, 1)
 	if _, err := PrintQueryIDs([]byte(merged), "r1"); !errors.Is(err, ErrInvalid) {
 		t.Errorf("merged dimension: %v", err)
@@ -422,6 +416,11 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	if strings.Contains(two, "North / Apples") || !strings.Contains(two, "North") {
 		t.Errorf("row dimensions are not separate columns: %s", two)
 	}
+	// Two column dimensions are stacked headers, not one joined "a / b" header.
+	stacked := text(strings.Replace(cross(""), `"rows":["region"],"columns":["product"]`, `"rows":[],"columns":["region","product"]`, 1))
+	if strings.Contains(stacked, "North / Apples") || !strings.Contains(stacked, "Apples") {
+		t.Errorf("column dimensions are not stacked: %s", stacked)
+	}
 	// An unusable cross table (a variable as the measure) falls back to a list.
 	fallback := text(strings.Replace(cross(""), `"columns":["product"],"values":["revenue"]`, `"columns":["product"],"values":["v:x"]`, 1))
 	if !strings.Contains(fallback, "printed as a list") {
@@ -543,6 +542,24 @@ func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
 	}
 }
 
+func TestColumnBoxes(t *testing.T) {
+	cols := []PrintColumn{{Name: "a"}, {Name: "b"}}
+	px := func(v int) *int { return &v }
+	_, even := columnBoxes(cols, 0, 100, blockFormat{})
+	if even[0] != 50 || even[1] != 50 {
+		t.Errorf("even widths = %v", even)
+	}
+	resized := blockFormat{ColumnStyle: map[string]blockColumnStyle{"a": {Width: px(60)}}}
+	lefts, widths := columnBoxes(cols, 10, 100, resized)
+	if widths[0] != 60*pxToMM || widths[1] != defaultColumnPx*pxToMM || lefts[1] != 10+widths[0] {
+		t.Errorf("resized = %v %v", lefts, widths)
+	}
+	_, scaled := columnBoxes(cols, 0, 20, resized)
+	if sum := scaled[0] + scaled[1]; sum > 20.001 || sum < 19.999 {
+		t.Errorf("too wide a table = %v", scaled)
+	}
+}
+
 func TestCrossRowOrder(t *testing.T) {
 	values := [][]any{{4.0, "ANTWERP"}, {1.0, "BALTIMORE"}, {10.0, "ANTWERP"}, {1.0, "ANTWERP"}}
 	var sorted printBlock
@@ -587,5 +604,73 @@ func TestShapeRowsRanking(t *testing.T) {
 				t.Errorf("got %q, want %q", s, tc.want)
 			}
 		})
+	}
+}
+
+func TestPrintSeveralSections(t *testing.T) {
+	const def = `{"schemaVersion":1,"queries":[{"id":"q1"}],"reports":[{"id":"r1","name":"R",
+	 "sections":[{"id":"s1","dimension":"region","queryId":"q1","sort":"desc"},{"id":"s2","dimension":"product","queryId":"q1","break":true}],
+	 "blocks":[
+	  {"id":"a","type":"table","kind":"vertical","queryId":"q1","sectionId":"s1","x":0,"y":0,"w":400,"h":100,"assignment":{"fields":["product","revenue"]}},
+	  {"id":"b","type":"table","kind":"vertical","queryId":"q1","sectionId":"s2","x":0,"y":0,"w":400,"h":100,"assignment":{"fields":["region","revenue"]}}]}]}`
+	pd, pages := layoutPrint(t, def, printResults())
+	if len(pd.Rows) != 6 {
+		t.Fatalf("rows = %d, want 3 regions and 3 products", len(pd.Rows))
+	}
+	// The second section starts each of its values on a new page.
+	if len(pages) != 4 {
+		t.Fatalf("pages = %d, want 4", len(pages))
+	}
+	first := pageText(pages[0])
+	w, s, n := strings.Index(first, "West|"), strings.Index(first, "South|"), strings.Index(first, "North|")
+	if w < 0 || s < w || n < s {
+		t.Errorf("regions are not all there in descending order: %s", first)
+	}
+	// Each heading shows the blocks of its own section only.
+	if got := strings.Count(first, "Apples|"); got != 3 {
+		t.Errorf("Apples rows on the first page = %d, want one per region: %s", got, first)
+	}
+	for i, want := range []string{"Apples|", "Pears|", "Plums|"} {
+		if !strings.HasPrefix(strings.TrimLeft(pageText(pages[i+1]), "|"), want) {
+			t.Errorf("page %d does not start with %s: %s", i+2, want, pageText(pages[i+1]))
+		}
+	}
+}
+
+func TestSumByCategory(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{{Name: "day", Type: "date"}, {Name: "n", Type: "integer"}}}
+	rows := []map[string]any{{"day": "2026-02-01", "n": 1.0}, {"day": "2026-01-01", "n": nil}, {"day": "2026-02-01", "n": 2.0}, {"day": "2026-01-01", "n": 5.0}}
+	got := sumByCategory(res, rows, "day", []string{"n"})
+	if fmt.Sprint(got) != "[map[day:2026-01-01 n:5] map[day:2026-02-01 n:3]]" {
+		t.Errorf("got %v", got)
+	}
+	if rows[0]["n"] != 1.0 {
+		t.Error("the rows given are not changed")
+	}
+}
+
+func TestShapeRowsOthers(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{
+		{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"},
+		{Name: "rate", Type: "decimal", Combine: "none"}, {Name: "peak", Type: "integer", Combine: "max"},
+	}}
+	for _, r := range [][]any{
+		{"A", "2025", 90.0, 1.0, 5.0}, {"B", "2025", 6.0, 2.0, 7.0}, {"C", "2025", 3.0, 3.0, 9.0}, {"C", "2026", 1.0, 3.0, 2.0},
+	} {
+		res.Rows = append(res.Rows, map[string]any{"port": r[0], "year": r[1], "teu": r[2], "rate": r[3], "peak": r[4]})
+	}
+	var b printBlock
+	def := `{"type":"table","kind":"cross","assignment":{"rows":["port"],"columns":["year"],"values":["teu"]},` +
+		`"sorts":[{"field":"port","dir":"desc"}],"ranking":{"measure":"teu","n":10,"order":"atLeast","min":10,"others":true}}`
+	if err := json.Unmarshal([]byte(def), &b); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range shapeRows(res, res.Rows, b) {
+		got = append(got, fmt.Sprint(r["port"], " ", r["year"], " ", r["teu"], " ", r["rate"], " ", r["peak"]))
+	}
+	want := "A 2025 90 1 5|Others 2025 9 <nil> 9|Others 2026 1 <nil> 2"
+	if s := strings.Join(got, "|"); s != want {
+		t.Errorf("got %q, want %q", s, want)
 	}
 }

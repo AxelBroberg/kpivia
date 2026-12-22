@@ -12657,7 +12657,8 @@ components:
                       additionalProperties: true
                       description: >-
                         The block's format, a subset of the shared viz settings (ADR-0029): format (viz
-                        FormatOptions by column name), columnStyle, striped, density, totalsRow,
+                        FormatOptions by column name), columnStyle (the width of a column is in pixels),
+                        striped, density, totalsRow, rowHeight and headerHeight (table rows, pixels),
                         crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition,
                         showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB,
                         64 columns, 20 rules and 32 series colours.
@@ -12698,7 +12699,13 @@ components:
                           maximum: 1000
                         order:
                           type: string
-                          enum: [top, bottom]
+                          enum: [top, bottom, atLeast]
+                        min:
+                          type: number
+                          description: The smallest value kept when order is atLeast.
+                        others:
+                          type: boolean
+                          description: Gathers what the ranking leaves out into one Others item.
                         by:
                           type: string
                           enum: [rows]
@@ -13599,6 +13606,10 @@ components:
       type: object
       description: Hints from the semantic layer about what a column means.
       properties:
+        combine:
+          type: string
+          enum: [min, max, none]
+          description: How values of several rows make one; absent means they add up.
         role:
           type: string
           enum: [dimension, measure]

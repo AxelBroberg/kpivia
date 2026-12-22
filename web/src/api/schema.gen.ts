@@ -7026,7 +7026,7 @@ export interface components {
           assignment?: {
             [key: string]: unknown
           }
-          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle, striped, density, totalsRow, crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
+          /** @description The block's format, a subset of the shared viz settings (ADR-0029): format (viz FormatOptions by column name), columnStyle (the width of a column is in pixels), striped, density, totalsRow, rowHeight and headerHeight (table rows, pixels), crossStyle (cross table lines, totals and per-zone formatting), conditional (rules), seriesColors, valueAxis, categoryAxis, legendPosition, showLegend, showValues and stack. Unknown keys are refused; at most 16 KiB, 64 columns, 20 rules and 32 series colours. */
           format?: {
             [key: string]: unknown
           }
@@ -7044,7 +7044,11 @@ export interface components {
             measure: string
             n: number
             /** @enum {string} */
-            order: 'top' | 'bottom'
+            order: 'top' | 'bottom' | 'atLeast'
+            /** @description The smallest value kept when order is atLeast. */
+            min?: number
+            /** @description Gathers what the ranking leaves out into one Others item. */
+            others?: boolean
             /**
              * @description Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
              * @enum {string}
@@ -7608,6 +7612,11 @@ export interface components {
       | 'unknown'
     /** @description Hints from the semantic layer about what a column means. */
     ColumnSemantic: {
+      /**
+       * @description How values of several rows make one; absent means they add up.
+       * @enum {string}
+       */
+      combine?: 'min' | 'max' | 'none'
       /** @enum {string} */
       role?: 'dimension' | 'measure'
       /** @enum {string} */
