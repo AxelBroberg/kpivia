@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
 import { axeViolations } from '@/test/axe'
+import { newQuery } from '@/test/query-menu'
 import { jsonResponse, mockApi, renderApp } from '@/test/render'
 
 const id = '0190f2f0-0000-7000-8000-0000000000d1'
@@ -131,15 +132,17 @@ describe('document query panel', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Queries' })
     expect(within(dialog).getByText('No queries yet')).toBeVisible()
-    await user.click(within(dialog).getByRole('button', { name: 'Add query' }))
+    await newQuery(user, dialog, 'Add query')
     expect(await within(dialog).findByRole('textbox', { name: 'Query name' })).toHaveValue(
       'Query 1',
     )
 
-    await user.click(await within(dialog).findByRole('button', { name: 'Add Revenue to results' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Add Status to results' }))
-    // The quick result table, as in Explore.
-    expect(await within(dialog).findByText('Preview: 2 rows (at most 20).')).toBeVisible()
+    await user.click(
+      await within(dialog).findByRole('checkbox', { name: 'Add Revenue to results' }),
+    )
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Add Status to results' }))
+    // The result shows by itself.
+    expect(await within(dialog).findByTestId('run-summary')).toHaveTextContent('2 rows in 5 ms')
     expect(await within(dialog).findByRole('columnheader', { name: /revenue/i })).toBeVisible()
     expect(await axeViolations()).toEqual([])
 
@@ -180,8 +183,8 @@ describe('document query panel', () => {
     // The builder query is kept while SQL is chosen.
     await user.click(within(dialog).getByRole('button', { name: 'Visual builder' }))
     expect(
-      await within(dialog).findByRole('button', { name: 'Add Revenue to results' }),
-    ).toBeDisabled()
+      await within(dialog).findByRole('checkbox', { name: 'Add Revenue to results' }),
+    ).toBeChecked()
   })
 
   it('renames, duplicates and deletes queries', async () => {

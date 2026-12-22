@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeLanguage } from '@/i18n'
+import { newQuery } from '@/test/query-menu'
 import { jsonResponse, mockApi, problemResponse, renderApp } from '@/test/render'
 
 const id = '0190f2f0-0000-7000-8000-0000000000d1'
@@ -67,7 +68,7 @@ async function openDesigner() {
   if (!open) throw new Error('no button')
   await user.click(open)
   const dialog = await screen.findByRole('dialog', { name: 'Queries' })
-  await user.click(within(dialog).getByRole('button', { name: 'Add query' }))
+  await newQuery(user, dialog, 'Add query')
   await within(dialog).findByTestId('query-designer')
   return { user, dialog }
 }

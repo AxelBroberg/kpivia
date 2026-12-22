@@ -91,7 +91,7 @@ except the ones marked as a gap, which the product owner accepted. Status:
 | Variables and formulas (calculated columns, aggregates)                           | Variables section of the data panel and dialog, fx formula bar, evaluated in the browser with the spreadsheet formula engine (see "Variables and formulas")                                                                                                                       | done                                                                     |
 | Drill into a value                                                                | Drill hierarchies (below): tap a value in a table or chart, drill down to the next level, drill up from the path above the block                                                                                                                                                  | done (#368)                                                              |
 | SQL editor with schema autocomplete, variables, format, snippets, history, cancel | Query panel, same `SqlWorkbench`                                                                                                                                                                                                                                                  | done                                                                     |
-| Result table with row limit, truncation, cached and error states                  | Data preview and Run query in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                                     |
+| Result table with row limit, truncation, cached and error states                  | Live result in the panel (`Visualization` table, summary with rows, time, cached or fresh)                                                                                                                                                                         | done                                                                     |
 | Chart type switch, number formats                                                 | Same result pane in the panel; blocks pick the chart by block kind (Turn into or the chart type in the Format section), formats in the Format section (see "Block formats")                                                                                                                                                                                                                          | done (see "Block formats")                                               |
 | Freshness badge and extract refresh                                               | Extract badge on the run summary, and a 44 px Refresh extract action next to it (the same hook and endpoint as before, so it is hidden once the server answers 403)                                                                                                                                                                                                                                  | done (#368)                                                              |
 | Run without placing a block                                                       | Run in the panel                                                                                                                                                                                                                                                                  | done                                                                     |
@@ -327,8 +327,8 @@ fills the screen (full screen on a tablet) and has, for the selected query:
   search over label, name and description. The models have no folders, so
   objects are grouped by role: Dimensions, Details (descriptive text such as a
   description, address or e-mail, by name), Time (date and time dimensions) and
-  Measures. Each row has an info button (description, no hover needed), "Add to
-  results" and "Add as filter" buttons of at least 44 px, and can be dragged.
+  Measures. Each row has a tick box (in the result or not), an info button and
+  an "Add as filter" button (both always visible on touch), and can be dragged.
 - **Result objects**: ordered list of what the query returns. Drop objects
   from the tree, reorder by drag or with the arrows, set the time bucket of a
   date, remove. Dimensions come first and measures after them, as the engine
@@ -355,11 +355,16 @@ fills the screen (full screen on a tablet) and has, for the selected query:
   "Distinct rows only" (`distinct`, `SELECT DISTINCT`). It applies to queries
   with dimensions only; the panel does not store it while the query has
   measures, and the compiler rejects the combination.
-- **Data preview** (default 20 rows, 10 to 100) re-runs as the query changes;
-  **Run query** runs the whole query and shows rows, time and cached or fresh.
-  The result fills the same cache the blocks read. The top bar's Refresh
-  re-runs every query of the document.
+- **Live result**: the query runs by itself once it has stopped changing for
+  400 ms, with its own row limit, and shows rows, time and cached or fresh.
+  There is no separate preview or Run button. The result fills the same cache
+  the blocks read. The top bar's Refresh re-runs every query of the document.
 - **SQL** mode is unchanged (SQL editor with its own Run).
+
+Layout (2026-12): objects are ticked on the left; "Show" and "Filter" bars sit
+above the live result; query properties and filter groups are under
+"Advanced"; queries are tabs with a "New query" menu (blank, saved question,
+combine, merge dimensions).
 
 The pure logic is `web/src/lib/query-panel.ts` (operator and type matrix,
 filter and query round trip, tree); it builds on `lib/query-builder.ts`.
