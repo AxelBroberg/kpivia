@@ -98,7 +98,12 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now kpivia-demo-reset.timer >/dev/null
+if [ -f .reset-disabled ]; then
+  systemctl disable --now kpivia-demo-reset.timer >/dev/null 2>&1 || true
+  echo "Nightly reset is switched off (marker .reset-disabled); bin/reset-timer.sh on turns it back on."
+else
+  systemctl enable --now kpivia-demo-reset.timer >/dev/null
+fi
 
 echo
 echo "Done. Containers:"; docker compose ps --format 'table {{.Service}}\t{{.Status}}'

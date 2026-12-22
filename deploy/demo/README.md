@@ -17,7 +17,7 @@ visitor -> Cloudflare (HTTPS, DDoS, rate limiting) -> Tunnel -> cloudflared -> k
 | Outgoing email | Disabled (no SMTP configured); report recipients are restricted to `demo.invalid` even if SMTP were added. |
 | Other outbound calls | Update check off, Have I Been Pwned off. The internal network has no internet access. |
 | Abuse | Cloudflare rate limit (step 4 below), sign-in lockout after 10 failures, 15 s statement timeout, memory caps on every container (app 1 GB, database 512 MB) and a 2 GB swapfile. |
-| Cleanup | Nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. Uploaded files (CSV, Excel; at most 400 MB each) live on their own volume that the reset always empties, and snapshots never contain them. |
+| Cleanup | Unless switched off with `bin/reset-timer.sh off`, nightly at 03:30 UTC everything is restored from a snapshot: anything visitors saved, changed passwords and lockouts disappear. Uploaded files (CSV, Excel; at most 400 MB each) live on their own volume that the reset always empties, and snapshots never contain them. |
 | Secrets | Generated on the server by `bootstrap.sh` into `.env` and `secrets/` (both mode 600/700, never committed). |
 
 ## Setup (about 20 minutes, once)
@@ -96,6 +96,8 @@ Open https://demo.kpivia.com and sign in as `viewer@demo.kpivia.com`, `analyst@d
 
 ## Operating it
 
+The nightly reset can be switched off and on again: `bin/reset-timer.sh off|on|status` (as root, in `/opt/kpivia-demo/stack`). While it is off nothing is restored or deleted, so visitors' work piles up and uploaded files stay; turning it on again makes the next 03:30 UTC run restore the last snapshot (databases) and delete all uploaded files, so take a snapshot first with `bin/snapshot.sh` if you want to keep the current databases. Re-running `bootstrap.sh` respects the switch.
+
 ```sh
 cd /opt/kpivia-demo/stack
 docker compose ps                      # status
@@ -117,6 +119,7 @@ Stop everything: `docker compose down` (add `-v` to delete the database). Remove
 | `bin/bootstrap.sh` | One-time server setup, run over SSH. |
 | `bin/provision.sh` | Creates admin, data source, models, dashboards, demo accounts through the API and `kpivia content push`. |
 | `bin/snapshot.sh`, `bin/reset.sh` | Save and restore the baseline; reset is scheduled nightly. |
+| `bin/reset-timer.sh` | Turn the nightly reset on or off. |
 | `postgres-init/` | Creates the demo database and its read-only role. |
 | `seed/meridian.sql` | Deterministic fictional dataset (480 customers, 12 products, 9,000 orders). |
 | `analytics/` | Semantic model and, in `content/`, the Sales questions, overview dashboard and example documents (Q4 sales review, Meridian Tech sales report), pushed by `provision.sh` through content sync. |
