@@ -3774,7 +3774,8 @@ export interface paths {
      *     layout. The report's `print` object sets page size, orientation,
      *     margins, header and footer; sections print once per value, starting
      *     a new page when `break` is set. A query with more than 10,000 rows
-     *     is refused with 422 instead of printing part of it. Needs
+     *     is refused with 422 instead of printing part of it, and so is a
+     *     report with no blocks, which would print as a blank page. Needs
      *     `content.read` and, as the report PDF export, `export.download`.
      *     Every export is audited (document id, report id and format, never
      *     data).
@@ -7043,7 +7044,11 @@ export interface components {
             measure: string
             n: number
             /** @enum {string} */
-            order: 'top' | 'bottom'
+            order: 'top' | 'bottom' | 'atLeast'
+            /** @description The smallest value kept when order is atLeast. */
+            min?: number
+            /** @description Gathers what the ranking leaves out into one Others item. */
+            others?: boolean
             /**
              * @description Ranks each result row on its own. Absent, the sum of the measure per group of the block is ranked.
              * @enum {string}
@@ -7607,6 +7612,11 @@ export interface components {
       | 'unknown'
     /** @description Hints from the semantic layer about what a column means. */
     ColumnSemantic: {
+      /**
+       * @description How values of several rows make one; absent means they add up.
+       * @enum {string}
+       */
+      combine?: 'min' | 'max' | 'none'
       /** @enum {string} */
       role?: 'dimension' | 'measure'
       /** @enum {string} */

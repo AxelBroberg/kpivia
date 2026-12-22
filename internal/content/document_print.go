@@ -46,6 +46,9 @@ type PrintColumn struct {
 	Type string
 	// Format is the number pattern of the field, empty for none.
 	Format string
+	// Combine is how values of several rows make one: empty to add them up,
+	// "min", "max", or "none" when they cannot be combined.
+	Combine string
 }
 
 // PrintResult is the result of one stored query: its columns and its rows
@@ -151,10 +154,12 @@ type printBlock struct {
 		Dir   string `json:"dir"`
 	} `json:"sorts"`
 	Ranking *struct {
-		Measure string `json:"measure"`
-		N       int    `json:"n"`
-		Order   string `json:"order"`
-		By      string `json:"by"`
+		Measure string   `json:"measure"`
+		N       int      `json:"n"`
+		Order   string   `json:"order"`
+		By      string   `json:"by"`
+		Min     *float64 `json:"min"`
+		Others  bool     `json:"others"`
 	} `json:"ranking"`
 }
 
@@ -301,6 +306,16 @@ func printResult(results map[string]PrintResult, queryID, sectionID string) (Pri
 	}
 	r, ok := results[queryID]
 	return r, ok
+}
+
+// PrintEmpty reports that the report tab has no block to print, so that it
+// would come out as blank paper.
+func PrintEmpty(definition json.RawMessage, reportID string) (bool, error) {
+	p, err := readPrintPlan(definition, reportID)
+	if err != nil {
+		return false, err
+	}
+	return len(p.head)+len(p.body) == 0, nil
 }
 
 // PrintQueryRefs returns the runs of stored queries that printing the report
@@ -639,7 +654,7 @@ func (pd *PrintDocument) Subreport(id string, link any) (json.RawMessage, []map[
 
 // shapeRows applies the block's ranking and then its sorts.
 func shapeRows(res PrintResult, rows []map[string]any, b printBlock) []map[string]any {
-	out := rankRows(res, rows, b)
+	out, left := rankRows(res, rows, b)
 	if len(b.Sorts) > 0 {
 		sort.SliceStable(out, func(i, j int) bool {
 			for _, s := range b.Sorts {
@@ -655,20 +670,25 @@ func shapeRows(res PrintResult, rows []map[string]any, b printBlock) []map[strin
 			return false
 		})
 	}
+	// Others stays last, whatever the sorts say.
+	if len(left) > 0 {
+		out = append(out, othersRows(res, left, b)...)
+	}
 	return out
 }
 
 // rankRows keeps the top or bottom N groups of the block's ranking by the sum
-// of its measure, or the top or bottom N rows when the ranking says so or there
-// is nothing to group by. The best comes first; a group keeps all its rows. It
+// of its measure, or every group from its smallest value up; single rows are
+// ranked when the ranking says so or there is nothing to group by. The best
+// comes first; a group keeps all its rows. left is what Others gathers. It
 // matches applyRanking in the web app.
-func rankRows(res PrintResult, rows []map[string]any, b printBlock) []map[string]any {
+func rankRows(res PrintResult, rows []map[string]any, b printBlock) (kept, left []map[string]any) {
 	r := b.Ranking
-	if r == nil || r.N < 1 {
-		return append([]map[string]any(nil), rows...)
+	if r == nil || (r.Order == "atLeast" && r.Min == nil) || (r.Order != "atLeast" && r.N < 1) {
+		return append([]map[string]any(nil), rows...), nil
 	}
 	if _, ok := res.column(r.Measure); !ok {
-		return append([]map[string]any(nil), rows...)
+		return append([]map[string]any(nil), rows...), nil
 	}
 	var keys []string
 	if r.By != "rows" {
@@ -682,14 +702,7 @@ func rankRows(res PrintResult, rows []map[string]any, b printBlock) []map[string
 	var groups []*group
 	index := map[string]*group{}
 	for i, row := range rows {
-		key := strconv.Itoa(i)
-		if len(keys) > 0 {
-			parts := make([]any, len(keys))
-			for k, name := range keys {
-				parts[k] = row[name]
-			}
-			key = fmt.Sprintf("%#v", parts)
-		}
+		key := rowKey(i, row, keys)
 		g := index[key]
 		if g == nil {
 			g = &group{}
@@ -701,15 +714,119 @@ func rankRows(res PrintResult, rows []map[string]any, b printBlock) []map[string
 			g.sum, g.valued = g.sum+v, true
 		}
 	}
-	groups = slices.DeleteFunc(groups, func(g *group) bool { return !g.valued })
+	atLeast := r.Order == "atLeast"
+	groups = slices.DeleteFunc(groups, func(g *group) bool { return !g.valued || (atLeast && g.sum < *r.Min) })
 	sign := -1
 	if r.Order == "bottom" {
 		sign = 1
 	}
 	slices.SortStableFunc(groups, func(x, y *group) int { return sign * cmp.Compare(x.sum, y.sum) })
+	n := len(groups)
+	if !atLeast {
+		n = min(n, r.N)
+	}
+	inKept := map[*group]bool{}
+	for _, g := range groups[:n] {
+		inKept[g] = true
+		kept = append(kept, g.rows...)
+	}
+	if !r.Others {
+		return kept, nil
+	}
+	for i, row := range rows {
+		if !inKept[index[rowKey(i, row, keys)]] {
+			left = append(left, row)
+		}
+	}
+	return kept, left
+}
+
+// rowKey names the group of a row; without keys every row is its own.
+func rowKey(i int, row map[string]any, keys []string) string {
+	if len(keys) == 0 {
+		return strconv.Itoa(i)
+	}
+	parts := make([]any, len(keys))
+	for k, name := range keys {
+		parts[k] = row[name]
+	}
+	return fmt.Sprintf("%#v", parts)
+}
+
+// othersLabel names what a ranking left out.
+const othersLabel = "Others"
+
+// othersRows is one row of Others per value of the other dimensions the block
+// shows: the ranked fields hold its label and measures are combined as their
+// column says; what cannot be combined is left empty.
+func othersRows(res PrintResult, left []map[string]any, b printBlock) []map[string]any {
+	named := rankGroups(res, b, b.Ranking.Measure)
+	if len(named) == 0 {
+		return nil
+	}
+	var split []string
+	switch {
+	case b.Type == "chart":
+		split = b.slot("series")
+	case b.Kind == "cross":
+		split = b.slot("columns")
+	}
+	split = slices.DeleteFunc(split, func(s string) bool { return slices.Contains(named, s) })
+	var order []string
+	buckets := map[string][]map[string]any{}
+	for i, row := range left {
+		key := ""
+		if len(split) > 0 {
+			key = rowKey(i, row, split)
+		}
+		if _, ok := buckets[key]; !ok {
+			order = append(order, key)
+		}
+		buckets[key] = append(buckets[key], row)
+	}
 	var out []map[string]any
-	for _, g := range groups[:min(len(groups), r.N)] {
-		out = append(out, g.rows...)
+	for _, key := range order {
+		bucket := buckets[key]
+		row := map[string]any{}
+		for _, c := range res.Columns {
+			switch {
+			case slices.Contains(named, c.Name):
+				row[c.Name] = othersLabel
+			case slices.Contains(split, c.Name):
+				row[c.Name] = bucket[0][c.Name]
+			case isMeasureColumn(c) && c.Combine != "none":
+				row[c.Name] = combine(c, bucket)
+			}
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// combine adds up a column over rows, or takes its smallest or largest value
+// as the column says; nil without any value.
+func combine(c PrintColumn, rows []map[string]any) any {
+	var out float64
+	found := false
+	for _, row := range rows {
+		v, ok := cellFloat(row[c.Name])
+		if !ok {
+			continue
+		}
+		switch {
+		case !found:
+			out = v
+		case c.Combine == "min":
+			out = min(out, v)
+		case c.Combine == "max":
+			out = max(out, v)
+		default:
+			out += v
+		}
+		found = true
+	}
+	if !found {
+		return nil
 	}
 	return out
 }

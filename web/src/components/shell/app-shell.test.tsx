@@ -100,6 +100,30 @@ describe('app shell', () => {
     expect(within(nav).getByRole('link', { name: 'Analysis' })).toBeInTheDocument()
   })
 
+  it('expands the sidebar in a document and remembers that apart from other pages', async () => {
+    const user = userEvent.setup()
+    const documentId = '0190f2f0-0000-7000-8000-0000000000d1'
+    // No such document: the shell around the page is what counts here.
+    const rest = vi.mocked(globalThis.fetch).getMockImplementation()
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.includes('/api/v1/documents/')) return Promise.resolve(jsonResponse({}, 404))
+      return rest?.(input, init) ?? Promise.reject(new Error(url))
+    })
+    const { router } = await renderApp(`/documents/${documentId}`)
+
+    // Collapsed at first, as the editor needs the width.
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument()
+    expect(localStorage.getItem('kpivia-sidebar-collapsed-documents')).toBe('false')
+    expect(localStorage.getItem('kpivia-sidebar-collapsed')).toBeNull()
+
+    await act(() => router.navigate({ to: '/' }))
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    await act(() => router.navigate({ to: '/documents/$documentId', params: { documentId } }))
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument()
+  })
+
   it('navigates with the Ctrl+K command palette', async () => {
     const user = userEvent.setup()
     const { router } = await renderApp('/')

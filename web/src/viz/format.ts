@@ -225,7 +225,9 @@ export function createFormatter(
       (values ? inferGranularity(values) : col.type === 'date' ? 'day' : 'second')
     return (cell) => {
       const t = toTime(cell)
-      return t === null ? nullText : formatDate(t, granularity, locale, opts.timeZone)
+      // A label among the dates, such as Others, is shown as it is.
+      if (t === null) return typeof cell === 'string' && cell !== '' ? cell : nullText
+      return formatDate(t, granularity, locale, opts.timeZone)
     }
   }
   if (col.type === 'boolean') {

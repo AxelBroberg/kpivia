@@ -119,6 +119,15 @@ func TestIntegrationDocumentExportPDF(t *testing.T) {
 	if code != http.StatusOK || !bytes.Equal(pdfBytes, other) {
 		t.Errorf("export with a supplied query = %d, want the same stored report", code)
 	}
+	// A report without blocks is refused rather than printed as a blank page.
+	code, body, _ = do(editor, http.MethodPost, "/api/v1/documents", `{"name":"Empty","definition":{"schemaVersion":1,"queries":[],"reports":[{"id":"r1","name":"Report 1","layout":"canvas","blocks":[]}]}}`)
+	if code != http.StatusCreated {
+		t.Fatalf("create empty document: %d %s", code, body)
+	}
+	code, body, _ = do(editor, http.MethodPost, "/api/v1/documents/"+jsonField(t, body, "id")+"/export", req)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(string(body), "nothing to print") {
+		t.Errorf("empty report export = %d %s, want 422", code, body)
+	}
 	for name, bad := range map[string]string{
 		"unknown report": `{"reportId":"nope","format":"pdf"}`,
 		"no format":      `{"reportId":"r1"}`,

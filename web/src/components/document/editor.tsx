@@ -161,6 +161,7 @@ import {
   type PageFilterState,
   type PromptState,
 } from './use-results'
+import { SidePanel } from './side-panel'
 import { useWide } from './use-wide'
 import { ensureSections } from '@/i18n/sections'
 import {
@@ -1137,6 +1138,7 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                       pageFilters={exportPageFilters(pageFilters, pageAnswers)}
                       ready={prompts.length === 0 || confirmed}
                       dirty={dirty}
+                      onSave={canEdit ? () => save.mutateAsync() : undefined}
                     />
                   )}
                   {readOnly && screen.supported && (
@@ -1404,20 +1406,25 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
                 </div>
 
                 {wide && !readOnly && propertiesOpen && (
-                  <aside
-                    aria-label={t('documents.editor.openProperties')}
-                    className="flex w-64 shrink-0 flex-col overflow-y-auto border-l"
+                  <SidePanel
+                    label={t('documents.editor.openProperties')}
+                    storageKey="kpivia.documents.propertiesWidth"
+                    // Wide enough for a whole sort (name, direction, move, delete) on one row.
+                    defaultWidth={416}
+                    minWidth={256}
                   >
                     {inspector}
-                  </aside>
+                  </SidePanel>
                 )}
                 {wide && !readOnly && objectsOpen && (
-                  <aside
-                    aria-label={t('documents.editor.openObjects')}
-                    className="flex w-52 shrink-0 flex-col overflow-y-auto border-l"
+                  <SidePanel
+                    label={t('documents.editor.openObjects')}
+                    storageKey="kpivia.documents.objectsWidth"
+                    defaultWidth={208}
+                    minWidth={176}
                   >
                     {objectsPanel}
-                  </aside>
+                  </SidePanel>
                 )}
               </div>
 

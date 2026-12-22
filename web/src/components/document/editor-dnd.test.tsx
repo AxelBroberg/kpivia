@@ -386,6 +386,30 @@ describe('document editor drag and drop', () => {
     ).toHaveTextContent('129')
   })
 
+  it('gives every cross table row dimension its own column', async () => {
+    setup(
+      definition(
+        [query],
+        [
+          {
+            ...block,
+            kind: 'cross',
+            queryId: 'q1',
+            assignment: { rows: ['status', 'region'], values: ['revenue'] },
+          },
+        ],
+      ),
+    )
+    await renderApp(`/documents/${id}`)
+    const table = await screen.findByTestId('cross-table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent.toLowerCase()),
+    ).toEqual(['status', 'region', 'revenue'])
+    expect(within(table).queryByText(/ \/ /)).toBeNull()
+  })
+
   it('renders horizontal and form tables with real data', async () => {
     const user = userEvent.setup()
     setup(

@@ -10,6 +10,7 @@ import {
   applyRanking,
   rankGroups,
   applySorts,
+  crossRowOrder,
   clearSort,
   filterToValue,
   moveSort,
@@ -164,6 +165,64 @@ describe('applyRanking by group', () => {
   })
 })
 
+describe('applyRanking with Others', () => {
+  const ports = fromRows(
+    [
+      { name: 'port', type: 'string' },
+      { name: 'year', type: 'string' },
+      { name: 'teu', type: 'integer' },
+      { name: 'rate', type: 'decimal', semantic: { combine: 'none' } },
+      { name: 'peak', type: 'integer', semantic: { combine: 'max' } },
+    ],
+    [
+      ['A', '2025', 90, 1, 5],
+      ['B', '2025', 6, 2, 7],
+      ['C', '2025', 3, 3, 9],
+      ['C', '2026', 1, 3, 2],
+    ],
+  )
+  const ranking = { measure: 'teu', n: 10, order: 'atLeast', min: 10, others: true } as const
+  const others = { label: 'Others', split: ['year'] }
+  const rows = (r: typeof ports) =>
+    Array.from({ length: r.rowCount }, (_, i) => r.data.map((col) => col[i]))
+
+  it('keeps groups from the threshold up and combines the rest as each measure allows', () => {
+    const r = applyRanking(ports, ranking, ['port'], others)
+    expect(rows(r)).toEqual([
+      ['A', '2025', 90, 1, 5],
+      ['Others', '2025', 9, null, 9],
+      ['Others', '2026', 1, null, 2],
+    ])
+  })
+
+  it('judges single rows when ranking rows', () => {
+    const r = applyRanking(ports, { ...ranking, min: 6, by: 'rows' }, ['port'], {
+      label: 'Others',
+      split: [],
+    })
+    expect(r.data[0]).toEqual(['A', 'B', 'Others'])
+    expect(r.data[2]).toEqual([90, 6, 4])
+  })
+
+  it('gathers what Top N leaves out and keeps Others last whatever the sorts say', () => {
+    const r = shapeResult(
+      ports,
+      {
+        ranking: { measure: 'teu', n: 2, order: 'top', others: true },
+        sorts: [{ field: 'port', dir: 'desc' }],
+      },
+      ['port'],
+      others,
+    )
+    expect(r.data[0]).toEqual(['B', 'A', 'Others', 'Others'])
+  })
+
+  it('only filters when Others is off', () => {
+    const r = applyRanking(ports, { ...ranking, others: false }, ['port'], others)
+    expect(r.data[0]).toEqual(['A'])
+  })
+})
+
 describe('sort list edits', () => {
   it('adds new sorts last, changes a direction in place and clears', () => {
     let s = setSortDir(undefined, 'a', 'asc')
@@ -204,5 +263,36 @@ describe('sections', () => {
     expect(col(r, 'channel')).toEqual(['shop', 'web'])
     expect(r.rowCount).toBe(2)
     expect(filterToValue(sales, 'nope', 'x')).toBe(sales)
+  })
+})
+
+describe('crossRowOrder', () => {
+  const keys = [
+    [4, 'ANTWERP'],
+    [1, 'BALTIMORE'],
+    [10, 'ANTWERP'],
+    [1, 'ANTWERP'],
+  ]
+  const rows = ['month', 'pol']
+  const order = (shape: Parameters<typeof crossRowOrder>[3], dims = rows) =>
+    crossRowOrder(keys, dims, ['year'], shape)
+
+  it('groups by the row dimensions ascending, numbers as numbers', () => {
+    expect(order({})).toEqual([3, 1, 0, 2])
+  })
+
+  it('puts sorted row dimensions first and ignores column sorts', () => {
+    const sorts = [
+      { field: 'year', dir: 'asc' as const },
+      { field: 'pol', dir: 'desc' as const },
+    ]
+    expect(order({ sorts })).toEqual([1, 3, 0, 2])
+  })
+
+  it('keeps the order under a ranking, a measure sort or a single row dimension', () => {
+    const asCame = [0, 1, 2, 3]
+    expect(order({ ranking: { measure: 'teu', n: 4, order: 'top' } })).toEqual(asCame)
+    expect(order({ sorts: [{ field: 'teu', dir: 'desc' }] })).toEqual(asCame)
+    expect(order({}, ['month'])).toEqual(asCame)
   })
 })

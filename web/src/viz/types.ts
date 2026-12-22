@@ -37,6 +37,8 @@ export interface ColumnSemantic {
   currency?: string
   /** Free-form format hint from the model, for example `0.0%`. */
   format?: string
+  /** How values of several rows make one; absent means they add up. */
+  combine?: 'min' | 'max' | 'none'
 }
 
 export interface ResultColumn {

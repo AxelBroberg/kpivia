@@ -77,55 +77,60 @@ export function SortRankPanel({
                   className="flex flex-wrap items-center gap-1 rounded-md border bg-card pl-2"
                 >
                   <span className="w-4 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                  <span className="min-w-16 flex-1 truncate text-sm">{label}</span>
-                  <NativeSelect
-                    className="h-11 w-36 shrink-0"
-                    aria-label={t('documents.sort.direction', { name: label })}
-                    value={s.dir}
-                    disabled={readOnly}
-                    onChange={(e) => {
-                      setDir(s.field, e.target.value === 'desc' ? 'desc' : 'asc')
-                    }}
-                  >
-                    <option value="asc">{t('documents.sort.asc')}</option>
-                    <option value="desc">{t('documents.sort.desc')}</option>
-                  </NativeSelect>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly || i === 0}
-                    aria-label={t('documents.sort.up', { name: label })}
-                    onClick={() => {
-                      onSorts(moveSort(sorts, i, i - 1))
-                    }}
-                  >
-                    <ArrowUp aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly || i === sorts.length - 1}
-                    aria-label={t('documents.sort.down', { name: label })}
-                    onClick={() => {
-                      onSorts(moveSort(sorts, i, i + 1))
-                    }}
-                  >
-                    <ArrowDown aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    disabled={readOnly}
-                    aria-label={t('documents.sort.remove', { name: label })}
-                    onClick={() => {
-                      onSorts(sorts.filter((x) => x.field !== s.field))
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
+                  <span className="min-w-0 flex-1 basis-16 truncate text-sm" title={label}>
+                    {label}
+                  </span>
+                  {/* The controls wrap together when the panel is narrow. */}
+                  <div className="ml-auto flex items-center">
+                    <NativeSelect
+                      className="h-11 w-32 shrink-0 pr-0 pl-2"
+                      aria-label={t('documents.sort.direction', { name: label })}
+                      value={s.dir}
+                      disabled={readOnly}
+                      onChange={(e) => {
+                        setDir(s.field, e.target.value === 'desc' ? 'desc' : 'asc')
+                      }}
+                    >
+                      <option value="asc">{t('documents.sort.asc')}</option>
+                      <option value="desc">{t('documents.sort.desc')}</option>
+                    </NativeSelect>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly || i === 0}
+                      aria-label={t('documents.sort.up', { name: label })}
+                      onClick={() => {
+                        onSorts(moveSort(sorts, i, i - 1))
+                      }}
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly || i === sorts.length - 1}
+                      aria-label={t('documents.sort.down', { name: label })}
+                      onClick={() => {
+                        onSorts(moveSort(sorts, i, i + 1))
+                      }}
+                    >
+                      <ArrowDown aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      disabled={readOnly}
+                      aria-label={t('documents.sort.remove', { name: label })}
+                      onClick={() => {
+                        onSorts(sorts.filter((x) => x.field !== s.field))
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
                 </li>
               )
             })}
@@ -163,14 +168,17 @@ export function SortRankPanel({
           onChange={(e) => {
             const v = e.target.value
             const measure = rank?.measure ?? measures[0]
-            if ((v === 'top' || v === 'bottom') && measure) {
-              onRanking({ ...rank, measure, n: rank?.n ?? 10, order: v })
+            if ((v === 'top' || v === 'bottom' || v === 'atLeast') && measure) {
+              // A threshold starts by gathering what is under it.
+              const others = v === 'atLeast' && rank?.order !== 'atLeast' ? true : rank?.others
+              onRanking({ ...rank, measure, n: rank?.n ?? 10, order: v, others: others ?? false })
             } else onRanking(undefined)
           }}
         >
           <option value="">{t('documents.sort.rankOff')}</option>
           <option value="top">{t('documents.sort.rankTop')}</option>
           <option value="bottom">{t('documents.sort.rankBottom')}</option>
+          <option value="atLeast">{t('documents.sort.rankAtLeast')}</option>
         </NativeSelect>
         {measures.length === 0 && !rank && (
           <p className="text-xs text-muted-foreground">{t('documents.sort.rankNeedMeasure')}</p>
@@ -182,8 +190,8 @@ export function SortRankPanel({
             value={rank.by ?? 'sum'}
             disabled={readOnly}
             onChange={(e) => {
-              const { measure, n, order } = rank
-              const next = { measure, n, order }
+              const next = { ...rank }
+              delete next.by
               onRanking(e.target.value === 'rows' ? { ...next, by: 'rows' } : next)
             }}
           >
@@ -193,19 +201,29 @@ export function SortRankPanel({
             <option value="rows">{t('documents.sort.rankByRows')}</option>
           </NativeSelect>
         )}
-        {rank && groups.length > 0 && !bySum && (
+        {rank && groups.length > 0 && !bySum && !rank.others && (
           <p className="text-xs text-muted-foreground">{t('documents.sort.rankRowsHint')}</p>
         )}
         {rank && (
           <div className="grid grid-cols-[5rem_minmax(0,1fr)] items-end gap-2">
-            <RankCount
-              value={rank.n}
-              label={t(bySum ? 'documents.sort.rankNGroups' : 'documents.sort.rankN')}
-              disabled={readOnly}
-              onChange={(n) => {
-                onRanking({ ...rank, n })
-              }}
-            />
+            {rank.order === 'atLeast' ? (
+              <RankMin
+                value={rank.min ?? 0}
+                disabled={readOnly}
+                onChange={(min) => {
+                  onRanking({ ...rank, min })
+                }}
+              />
+            ) : (
+              <RankCount
+                value={rank.n}
+                label={t(bySum ? 'documents.sort.rankNGroups' : 'documents.sort.rankN')}
+                disabled={readOnly}
+                onChange={(n) => {
+                  onRanking({ ...rank, n })
+                }}
+              />
+            )}
             <NativeSelect
               className="h-11"
               aria-label={t('documents.sort.rankMeasure')}
@@ -225,7 +243,63 @@ export function SortRankPanel({
             </NativeSelect>
           </div>
         )}
+        {rank && groups.length > 0 && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={rank.others ?? false}
+              disabled={readOnly}
+              onChange={(e) => {
+                onRanking({ ...rank, others: e.target.checked })
+              }}
+            />
+            {t('documents.sort.rankOthers')}
+          </label>
+        )}
+        {rank?.others && groups.length > 0 && (
+          <p className="text-xs text-muted-foreground">{t('documents.sort.rankOthersHint')}</p>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** The threshold: typed freely, applied whenever it reads as a number. */
+function RankMin({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: number
+  disabled: boolean
+  onChange: (min: number) => void
+}) {
+  const { t } = useTranslation()
+  const id = useId()
+  const [draft, setDraft] = useState(String(value))
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-xs">
+        {t('documents.sort.rankMin')}
+      </label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        step="any"
+        className="h-11"
+        value={draft}
+        disabled={disabled}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          const n = Number(e.target.value)
+          if (e.target.value !== '' && Number.isFinite(n)) onChange(n)
+        }}
+        onBlur={() => {
+          setDraft(String(value))
+        }}
+      />
     </div>
   )
 }

@@ -38,9 +38,11 @@ import {
 } from './merge'
 import { classifyIn } from './objects'
 import {
+  crossRowOrder,
   filterToValue,
   rankGroups,
   shapeResult,
+  splitFields,
   sortOf,
   type SortDir,
   type SortSpec,
@@ -159,12 +161,12 @@ export function BlockData({
       result:
         block.type === 'cell'
           ? calc.result
-          : shapeResult(calc.result, block, rankedBy(block, calc.result)),
+          : shapeRanked(block, calc.result, t('documents.sort.others')),
       errors: calc.errors,
       aggregates: calc.aggregates,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.data, sectionValue, block, keys, joined, variables])
+  }, [results.data, sectionValue, block, keys, joined, variables, t])
   if (waiting) {
     return (
       <p role="status" className="p-3 text-xs text-muted-foreground">
@@ -193,6 +195,12 @@ export function BlockData({
     (names ?? []).filter((n) => data.columns.some((c) => c.name === n))
   const locale = i18n.language
   const format = formatOf(block)
+  const pick =
+    onDrillPick && block.ranking?.others
+      ? (value: DrillValue, label: string) => {
+          if (value !== t('documents.sort.others')) onDrillPick(value, label)
+        }
+      : onDrillPick
   const content = (): React.ReactNode => {
     if (block.type === 'cell') {
       return (
@@ -216,8 +224,9 @@ export function BlockData({
             locale={locale}
             format={format}
             drillField={drillField}
-            onDrillPick={onDrillPick}
+            onDrillPick={pick}
             drillPending={drillPending}
+            shape={block}
           />
         )
       }
@@ -237,7 +246,7 @@ export function BlockData({
           onSort={onSort}
           aggregates={aggregates}
           drillField={drillField}
-          onDrillPick={onDrillPick}
+          onDrillPick={pick}
           drillPending={drillPending}
         />
       )
@@ -268,10 +277,10 @@ export function BlockData({
         tableToggle={false}
         className="h-full overflow-auto p-1"
         onMarkClick={
-          onDrillPick && drillField && known(slots.category).includes(drillField)
+          pick && drillField && known(slots.category).includes(drillField)
             ? (mark) => {
                 const v = markValue(data, drillField, mark, locale)
-                if (v !== undefined) onDrillPick(v.value, v.label)
+                if (v !== undefined) pick(v.value, v.label)
               }
             : undefined
         }
@@ -312,10 +321,12 @@ export function BlockData({
       <Download aria-hidden="true" />
     </Button>
   )
+  // A table keeps clear of the button, which would otherwise cover its last column.
+  const beside = cn(exportButton && block.type === 'table' && 'pr-12')
   if (errors.size === 0) {
     return (
       <>
-        {content()}
+        <div className={cn('h-full', beside)}>{content()}</div>
         {exportButton}
       </>
     )
@@ -335,20 +346,18 @@ export function BlockData({
           </li>
         ))}
       </ul>
-      <div className="min-h-0 flex-1">{content()}</div>
+      <div className={cn('min-h-0 flex-1', beside)}>{content()}</div>
       {exportButton}
     </div>
   )
 }
 
-/** The columns whose values make one group of the block's ranking. */
-function rankedBy(block: DocumentBlock, result: QueryResult) {
+/** The block's rows, ranked and sorted, with Others when the ranking gathers it. */
+function shapeRanked(block: DocumentBlock, result: QueryResult, label: string) {
   const classify = classifyIn(result)
-  return rankGroups(
-    block,
-    readSlots(block, classify),
-    (f) => classify(block.queryId ?? '', f) === 'measure',
-  )
+  const slots = readSlots(block, classify)
+  const groups = rankGroups(block, slots, (f) => classify(block.queryId ?? '', f) === 'measure')
+  return shapeResult(result, block, groups, { label, split: splitFields(block, slots, groups) })
 }
 
 /**
@@ -451,7 +460,9 @@ function CrossTable({
   drillField,
   onDrillPick,
   drillPending,
+  shape,
 }: {
+  shape: Parameters<typeof crossRowOrder>[3]
   result: QueryResult
   rows: string[]
   columns: string[]
@@ -516,19 +527,24 @@ function CrossTable({
   const total = zoneStyle(cs, 'total', 'right')
   const sep = layout.separators ? 'border-b' : ''
   const lines = (last: boolean) => borderClasses(layout, last)
-  const shown = table.rowKeys.slice(0, MAX_ROWS)
+  const shown = crossRowOrder(table.rowKeys, rows, columns, shape).slice(0, MAX_ROWS)
+  // One label column per row dimension; a table without row dimensions keeps one empty column.
+  const rowDims = rows.length > 0 ? rows : ['']
   return (
     <div className="h-full overflow-auto p-1">
       <table className="w-full border-collapse text-xs whitespace-nowrap" data-testid="cross-table">
         <thead>
           <tr>
-            <th
-              scope="col"
-              className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
-              style={headLeft.css}
-            >
-              {rows.map((r) => columnLabel(getColumn(result, r))).join(' / ')}
-            </th>
+            {rowDims.map((d) => (
+              <th
+                key={d}
+                scope="col"
+                className={cn(sep, 'px-2 py-1 font-semibold', headLeft.className)}
+                style={headLeft.css}
+              >
+                {d ? columnLabel(getColumn(result, d)) : ''}
+              </th>
+            ))}
             {table.colKeys.map((k, c) => (
               <th
                 key={c}
@@ -551,66 +567,77 @@ function CrossTable({
           </tr>
         </thead>
         <tbody>
-          {shown.map((k, r) => (
-            <tr key={r} className="odd:bg-muted/30">
-              <th
-                scope="row"
-                className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
-                style={rowLabel.css}
-              >
-                {rows.length > 0 ? (
-                  drillField !== undefined &&
-                  onDrillPick &&
-                  rows.length === 1 &&
-                  rows[0] === drillField &&
-                  isDrillValue(k[0]) ? (
-                    <DrillCell
-                      text={label(k, rowFmt)}
-                      selected={drillPending === k[0]}
-                      onPick={() => {
-                        if (isDrillValue(k[0])) onDrillPick(k[0], label(k, rowFmt))
-                      }}
-                    />
-                  ) : (
-                    label(k, rowFmt)
+          {shown.map((r) => {
+            const k = table.rowKeys[r] ?? []
+            return (
+              <tr key={r} className="odd:bg-muted/30">
+                {rowDims.map((d, i) => {
+                  const text = d ? label(k.slice(i, i + 1), rowFmt.slice(i, i + 1)) : ''
+                  const value = k[0]
+                  return (
+                    <th
+                      key={d}
+                      scope="row"
+                      className={cn(lines(false), 'px-2 py-1 font-medium', rowLabel.className)}
+                      style={rowLabel.css}
+                    >
+                      {drillField !== undefined &&
+                      onDrillPick &&
+                      rows.length === 1 &&
+                      rows[0] === drillField &&
+                      isDrillValue(value) ? (
+                        <DrillCell
+                          text={text}
+                          selected={drillPending === value}
+                          onPick={() => {
+                            onDrillPick(value, text)
+                          }}
+                        />
+                      ) : (
+                        text
+                      )}
+                    </th>
                   )
-                ) : (
-                  ''
-                )}
-              </th>
-              {table.colKeys.map((_, c) => {
-                const st = styleAt?.(r, c)
-                return (
+                })}
+                {table.colKeys.map((_, c) => {
+                  const st = styleAt?.(r, c)
+                  return (
+                    <td
+                      key={c}
+                      className={cn(
+                        lines(c === table.colKeys.length - 1 && !layout.rowTotals),
+                        'px-2 py-1 tabular-nums',
+                        body.className,
+                      )}
+                      style={{ ...body.css, ...cellCss(st) }}
+                    >
+                      {st?.status && <StatusMark status={st.status} />}
+                      {fmt(table.cell(r, c))}
+                    </td>
+                  )
+                })}
+                {layout.rowTotals && (
                   <td
-                    key={c}
                     className={cn(
-                      lines(c === table.colKeys.length - 1 && !layout.rowTotals),
-                      'px-2 py-1 tabular-nums',
-                      body.className,
+                      lines(true),
+                      'px-2 py-1 font-medium tabular-nums',
+                      total.className,
                     )}
-                    style={{ ...body.css, ...cellCss(st) }}
+                    style={total.css}
                   >
-                    {st?.status && <StatusMark status={st.status} />}
-                    {fmt(table.cell(r, c))}
+                    {fmt(table.rowTotal(r))}
                   </td>
-                )
-              })}
-              {layout.rowTotals && (
-                <td
-                  className={cn(lines(true), 'px-2 py-1 font-medium tabular-nums', total.className)}
-                  style={total.css}
-                >
-                  {fmt(table.rowTotal(r))}
-                </td>
-              )}
-            </tr>
-          ))}
+                )}
+              </tr>
+            )
+          })}
         </tbody>
         {layout.columnTotals && (
           <tfoot>
             <tr className={layout.separators ? 'border-t-2' : undefined}>
               <th
                 scope="row"
+                colSpan={rowDims.length}
                 className={cn(lines(false), 'px-2 py-1 font-semibold', rowLabel.className)}
                 style={rowLabel.css}
               >

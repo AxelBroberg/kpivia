@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -410,6 +411,11 @@ func TestPrintCrossTableIsPivoted(t *testing.T) {
 	if strings.Contains(none, "615|") && strings.Contains(none, "Total|") {
 		t.Error("totals none still prints totals")
 	}
+	// Two row dimensions are two label columns, not one joined "a / b" column.
+	two := text(strings.Replace(cross(""), `"rows":["region"],"columns":["product"]`, `"rows":["region","product"],"columns":[]`, 1))
+	if strings.Contains(two, "North / Apples") || !strings.Contains(two, "North") {
+		t.Errorf("row dimensions are not separate columns: %s", two)
+	}
 	// An unusable cross table (a variable as the measure) falls back to a list.
 	fallback := text(strings.Replace(cross(""), `"columns":["product"],"values":["revenue"]`, `"columns":["product"],"values":["v:x"]`, 1))
 	if !strings.Contains(fallback, "printed as a list") {
@@ -531,6 +537,23 @@ func TestPrintUnfinishedBlocksSayWhatIsMissing(t *testing.T) {
 	}
 }
 
+func TestCrossRowOrder(t *testing.T) {
+	values := [][]any{{4.0, "ANTWERP"}, {1.0, "BALTIMORE"}, {10.0, "ANTWERP"}, {1.0, "ANTWERP"}}
+	var sorted printBlock
+	if err := json.Unmarshal([]byte(`{"sorts":[{"field":"year","dir":"asc"},{"field":"pol","dir":"desc"}]}`), &sorted); err != nil {
+		t.Fatal(err)
+	}
+	rows, columns := []string{"month", "pol"}, []string{"year"}
+	for _, c := range []struct {
+		block printBlock
+		want  []int
+	}{{printBlock{}, []int{3, 1, 0, 2}}, {sorted, []int{1, 3, 0, 2}}} {
+		if got := crossRowOrder(c.block, rows, columns, values); !slices.Equal(got, c.want) {
+			t.Errorf("order = %v, want %v", got, c.want)
+		}
+	}
+}
+
 func TestShapeRowsRanking(t *testing.T) {
 	res := PrintResult{Columns: []PrintColumn{{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"}}}
 	for _, r := range [][]any{
@@ -600,5 +623,31 @@ func TestSumByCategory(t *testing.T) {
 	}
 	if rows[0]["n"] != 1.0 {
 		t.Error("the rows given are not changed")
+	}
+}
+
+func TestShapeRowsOthers(t *testing.T) {
+	res := PrintResult{Columns: []PrintColumn{
+		{Name: "port", Type: "string"}, {Name: "year", Type: "string"}, {Name: "teu", Type: "integer"},
+		{Name: "rate", Type: "decimal", Combine: "none"}, {Name: "peak", Type: "integer", Combine: "max"},
+	}}
+	for _, r := range [][]any{
+		{"A", "2025", 90.0, 1.0, 5.0}, {"B", "2025", 6.0, 2.0, 7.0}, {"C", "2025", 3.0, 3.0, 9.0}, {"C", "2026", 1.0, 3.0, 2.0},
+	} {
+		res.Rows = append(res.Rows, map[string]any{"port": r[0], "year": r[1], "teu": r[2], "rate": r[3], "peak": r[4]})
+	}
+	var b printBlock
+	def := `{"type":"table","kind":"cross","assignment":{"rows":["port"],"columns":["year"],"values":["teu"]},` +
+		`"sorts":[{"field":"port","dir":"desc"}],"ranking":{"measure":"teu","n":10,"order":"atLeast","min":10,"others":true}}`
+	if err := json.Unmarshal([]byte(def), &b); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range shapeRows(res, res.Rows, b) {
+		got = append(got, fmt.Sprint(r["port"], " ", r["year"], " ", r["teu"], " ", r["rate"], " ", r["peak"]))
+	}
+	want := "A 2025 90 1 5|Others 2025 9 <nil> 9|Others 2026 1 <nil> 2"
+	if s := strings.Join(got, "|"); s != want {
+		t.Errorf("got %q, want %q", s, want)
 	}
 }
