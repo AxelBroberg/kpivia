@@ -698,6 +698,12 @@ export const documentsFr: PartialSectionResources<'documents'> = {
     openAs: 'Ouvrir comme document',
     name: '{{name}} (document)',
   },
+  fromData: {
+    creating: 'Création de votre rapport…',
+    error:
+      'Le rapport n’a pas pu être créé. Créez d’abord un modèle à partir de la table, ou réessayez.',
+    rows: 'Lignes',
+  },
   print: {
     ribbon: 'Imprimer',
     setup: 'Mise en page',

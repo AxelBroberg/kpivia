@@ -3,13 +3,23 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, ArrowLeft, CheckCircle2, Plus, Save, Trash2, XCircle } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  FilePlus2,
+  Plus,
+  Save,
+  Trash2,
+  XCircle,
+} from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
 import { type CatalogTable, catalogQueryOptions } from '@/api/datasources'
+import { myPermissionsQueryOptions } from '@/api/access'
 import {
   aggregations,
   cleanDefinition,
@@ -212,6 +222,7 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
   const [impact, setImpact] = useState<LineagePreview | null>(null)
   const columns = useTableColumns(draft, setDraft, !stored)
   const clean = cleanDefinition(draft)
+  const canReport = useQuery(myPermissionsQueryOptions).data?.includes('content.create') === true
   const checked = useDebounced(clean)
 
   const update = (patch: Partial<ModelDefinition>) => {
@@ -320,6 +331,14 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
                 {t('models.back')}
               </Link>
             </Button>
+            {stored && canReport && (
+              <Button asChild variant="outline">
+                <Link to="/documents/new" search={{ fromModel: stored.id }}>
+                  <FilePlus2 aria-hidden="true" />
+                  {t('models.createReport')}
+                </Link>
+              </Button>
+            )}
             {stored && (
               <Button
                 variant="outline"

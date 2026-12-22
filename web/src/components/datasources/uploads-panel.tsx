@@ -50,6 +50,7 @@ export function UploadsPanel({ source }: { source: DataSource }) {
   const tables = useQuery(uploadsQueryOptions(source.id))
   const permissions = useQuery(myPermissionsQueryOptions)
   const canModel = permissions.data?.includes('models.manage') ?? false
+  const canReport = canModel && (permissions.data?.includes('content.create') ?? false)
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: dataSourceKeys.uploads(source.id) })
@@ -124,6 +125,17 @@ export function UploadsPanel({ source }: { source: DataSource }) {
                       : t('dataSources.files.keep')}
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap">
+                    {canReport && (
+                      <Button size="sm" asChild className="mr-2">
+                        <Link
+                          to="/documents/new"
+                          search={{ fromSource: source.name, table: tb.name }}
+                          aria-label={t('dataSources.files.createReportFrom', { table: tb.name })}
+                        >
+                          {t('dataSources.files.createReport')}
+                        </Link>
+                      </Button>
+                    )}
                     {canModel && (
                       <Button variant="outline" size="sm" asChild className="mr-2">
                         <Link

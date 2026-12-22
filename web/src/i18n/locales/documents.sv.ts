@@ -681,6 +681,11 @@ export const documentsSv: SectionResources<'documents'> = {
     openAs: 'Öppna som dokument',
     name: '{{name}} (dokument)',
   },
+  fromData: {
+    creating: 'Skapar din rapport…',
+    error: 'Rapporten kunde inte skapas. Gör först en modell av tabellen eller försök igen.',
+    rows: 'Rader',
+  },
   print: {
     ribbon: 'Utskrift',
     setup: 'Sidinställning',

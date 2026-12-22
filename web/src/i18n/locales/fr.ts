@@ -668,6 +668,7 @@ export const fr: PartialResources = {
     },
   },
   models: {
+    createReport: 'Créer un rapport',
     chooseSource: 'Choisir une source de données',
     chooseTable: 'Choisir une table',
     typeTable: 'Saisir le nom de la table',
@@ -1314,6 +1315,8 @@ export const fr: PartialResources = {
     },
   },
   dataSources: {
+    uploadFile: 'Importer un fichier',
+    uploadedFiles: 'Fichiers importés',
     title: 'Sources de données',
     description: 'Bases de données et fichiers que Kpivia peut interroger.',
     add: 'Ajouter une source de données',
@@ -1406,6 +1409,8 @@ export const fr: PartialResources = {
       },
     },
     files: {
+      createReport: 'Créer un rapport',
+      createReportFrom: 'Créer un rapport à partir de {{table}}',
       createModel: 'Créer un modèle',
       createModelFrom: 'Créer un modèle à partir de {{table}}',
       uploadTitle: 'Téléverser un fichier',

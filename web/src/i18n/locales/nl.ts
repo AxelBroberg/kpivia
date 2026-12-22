@@ -657,6 +657,7 @@ export const nl: PartialResources = {
     },
   },
   models: {
+    createReport: 'Rapport maken',
     chooseSource: 'Kies een gegevensbron',
     chooseTable: 'Kies een tabel',
     typeTable: 'Tabelnaam zelf typen',
@@ -1298,6 +1299,8 @@ export const nl: PartialResources = {
     },
   },
   dataSources: {
+    uploadFile: 'Een bestand uploaden',
+    uploadedFiles: 'Geüploade bestanden',
     title: 'Gegevensbronnen',
     description: 'Databases en bestanden die Kpivia kan bevragen.',
     add: 'Gegevensbron toevoegen',
@@ -1389,6 +1392,8 @@ export const nl: PartialResources = {
       },
     },
     files: {
+      createReport: 'Rapport maken',
+      createReportFrom: 'Rapport maken van {{table}}',
       createModel: 'Model maken',
       createModelFrom: 'Model maken van {{table}}',
       uploadTitle: 'Een bestand uploaden',
