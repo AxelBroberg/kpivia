@@ -27,6 +27,8 @@ export interface BuilderField {
   type: DataType
   /** Grains offered for temporal dimensions. */
   grains: readonly TimeGrain[]
+  /** A measure whose column a query can also group by. */
+  groupable?: boolean
 }
 
 export const ALL_GRAINS: readonly TimeGrain[] = ['day', 'week', 'month', 'quarter', 'year']
@@ -70,6 +72,13 @@ export function buildFields(models: readonly SemanticModel[]): BuilderField[] {
         kind: 'measure',
         type: m.agg === 'count' || m.agg === 'count_distinct' ? 'integer' : 'decimal',
         grains: [],
+        // The server's rule: the sum, average or median of one plain column.
+        ...((m.agg === 'sum' || m.agg === 'avg' || m.agg === 'median') &&
+        m.column &&
+        !m.expr &&
+        !m.filters?.length
+          ? { groupable: true }
+          : {}),
       })
     }
     for (const m of model.metrics ?? []) {

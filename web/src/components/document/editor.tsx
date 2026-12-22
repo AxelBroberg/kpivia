@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Erik Axel Broberg
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -23,11 +23,13 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { saveDocument, type Document } from '@/api/documents'
+import { modelsQueryOptions } from '@/api/semantic'
 import { FormError } from '@/components/auth/fields'
 import { ShareDocumentDialog } from '@/components/share/share-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { buildFields } from '@/lib/query-builder'
 import { useDocumentTitle } from '@/lib/use-document-title'
 
 import { DocumentCanvas } from './canvas'
@@ -91,6 +93,8 @@ import {
   type DocumentDefinition,
   type ObjectRef,
   type Refusal,
+  switchObjectRole,
+  type DocQuery,
 } from './model'
 import { parseItem, withItems, type MergeKey } from './merge'
 import { objectsOf, readableName, type DataObject } from './objects'
@@ -324,6 +328,16 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
   const selectedQuery = findQuery(definition, queryId ?? '') ?? definition.queries[0]
   const queryResult = useQueryResult(selectedQuery, queriesOpen, promptState, pageState)
   const objects = useMemo(() => objectsOf(queryResult.data), [queryResult.data])
+  const roleModels = useQuery({ ...modelsQueryOptions, enabled: canQuery && !readOnly })
+  const groupable = useMemo(
+    () =>
+      new Set(
+        buildFields(roleModels.data ?? [])
+          .filter((f) => f.groupable)
+          .map((f) => f.ref),
+      ),
+    [roleModels.data],
+  )
   const refreshing = useIsFetching({
     predicate: (q) =>
       q.queryKey[0] === 'semantic' || q.queryKey[1] === 'sql' || q.queryKey[1] === 'run',
@@ -908,6 +922,17 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
     />
   )
 
+  const semanticQuery = (selectedQuery?.query as DocQuery | undefined)?.kind === 'semantic'
+  const switchRole = (o: DataObject) => {
+    if (!selectedQuery) return
+    apply(switchObjectRole(definition, selectedQuery.id, o.name, classify))
+    toast.success(
+      t(o.kind === 'measure' ? 'documents.queryPanel.groupedBy' : 'documents.queryPanel.addedUp', {
+        name: o.label,
+      }),
+    )
+  }
+
   const objectsPanel = (
     <ObjectsPanel
       queries={definition.queries}
@@ -927,6 +952,8 @@ function EditorBody({ document: doc, initialMode }: { document: Document; initia
       readOnly={readOnly}
       onSelectQuery={setQueryId}
       onAdd={addObject}
+      switchable={semanticQuery ? groupable : undefined}
+      onSwitch={canQuery ? switchRole : undefined}
       mergeKeys={mergeKeys}
       onAddMerged={addMerged}
       onMerge={definition.queries.length > 1 && !readOnly ? openMerge : undefined}

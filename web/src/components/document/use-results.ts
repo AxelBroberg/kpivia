@@ -8,7 +8,7 @@ import { myPermissionsQueryOptions } from '@/api/access'
 import { runDocumentQuery } from '@/api/documents'
 import { modelsQueryOptions, runSemanticQuery } from '@/api/semantic'
 import { runSql } from '@/api/sql'
-import { withModelFormats } from '@/viz/model-format'
+import { withModelFormats, withQueryRoles } from '@/viz/model-format'
 import type { QueryResult as VizResult, ResultColumn } from '@/viz/types'
 
 import type { Drill } from './hierarchies'
@@ -261,7 +261,9 @@ function runOptions(
             ? { reportId: pf.reportId, answers: page.payload, sectionId: page.section }
             : undefined,
         )) as VizResult
-        return resolved.kind === 'sql' ? result : withModelFormats(result, formats)
+        if (resolved.kind === 'sql') return result
+        const shown = withModelFormats(result, formats)
+        return resolved.kind === 'semantic' ? withQueryRoles(shown, resolved) : shown
       }
       if (resolved.kind === 'combine')
         throw new Error('a combined query runs from the saved document')
@@ -273,7 +275,8 @@ function runOptions(
           signal,
         })
       }
-      return withModelFormats(await runSemanticQuery(semanticBody(resolved), signal), formats)
+      const body = semanticBody(resolved)
+      return withQueryRoles(withModelFormats(await runSemanticQuery(body, signal), formats), body)
     },
     enabled:
       !env.paused &&

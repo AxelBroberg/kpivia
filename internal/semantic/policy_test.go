@@ -186,6 +186,16 @@ func TestPolicyMeasureFilterOnProtected(t *testing.T) {
 	}
 }
 
+// Grouping by a measure's column must not get round a column policy.
+func TestPolicyMeasureAsDimensionOnProtected(t *testing.T) {
+	p, ps := policyFixture(t)
+	ps.Columns = append(ps.Columns, &semantic.ColumnPolicy{Name: "no_amount", Model: "orders", Dimensions: []string{"amount"}, Action: semantic.ColumnMask})
+	q := &semantic.Query{Dimensions: []semantic.QueryDim{{Field: "orders.revenue"}}}
+	if _, err := semantic.Compile(p, postgres.New(), q, semantic.CompileOptions{Policies: ps, Principal: salesNordic}); !errors.Is(err, semantic.ErrPolicyDenied) {
+		t.Errorf("err = %v, want ErrPolicyDenied", err)
+	}
+}
+
 func TestPolicyNeedsPrincipal(t *testing.T) {
 	p, ps := policyFixture(t)
 	q := &semantic.Query{Measures: []string{"orders.revenue"}}

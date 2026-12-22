@@ -1,0 +1,1 @@
+SELECT `q`.`orders.revenue`, `q`.`orders.order_count` FROM (SELECT `d`.`orders.revenue` AS `orders.revenue`, count() AS `orders.order_count` FROM (SELECT `orders`.`amount` AS `orders.revenue` FROM `shop`.`orders` `orders` WHERE (`orders`.`amount` >= ?)) `d` GROUP BY `d`.`orders.revenue`) `q` ORDER BY `q`.`orders.revenue` ASC NULLS LAST LIMIT 10000

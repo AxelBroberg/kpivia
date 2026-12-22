@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createFormatter } from './format'
-import { withModelFormats } from './model-format'
+import { withModelFormats, withQueryRoles } from './model-format'
 import { withLabels } from './result'
 import type { QueryResult } from './types'
 
@@ -43,5 +43,22 @@ describe('display labels', () => {
     expect(out.columns[1]?.label).toBe('Net revenue')
     expect(withLabels(out, { revenue: 'Sales' }).columns[1]?.label).toBe('Sales')
     expect(withLabels(out, { revenue: '  ' })).toBe(out)
+  })
+})
+
+describe('withQueryRoles', () => {
+  it('takes the role of a column from the query, not from its type', () => {
+    const column = (name: string) => ({ name, type: 'integer' as const })
+    const result = {
+      columns: [column('s.year'), column('s.day__month'), column('s.amount'), column('other')],
+      data: [],
+      rowCount: 0,
+      truncated: false,
+    }
+    const roles = withQueryRoles(result, {
+      dimensions: [{ field: 's.year' }, { field: 's.day', grain: 'month' }],
+      measures: ['s.amount'],
+    }).columns.map((c) => c.semantic?.role)
+    expect(roles).toEqual(['dimension', 'dimension', 'measure', undefined])
   })
 })

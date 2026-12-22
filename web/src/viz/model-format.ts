@@ -49,3 +49,29 @@ export function withModelFormats(
     }),
   }
 }
+
+/**
+ * Says which columns of a semantic query's result are dimensions and which are
+ * measures. The result only carries database types, by which a year or a code
+ * that is grouped by would pass for a measure.
+ */
+export function withQueryRoles(
+  result: QueryResult,
+  query: { dimensions?: { field: string; grain?: string }[]; measures?: string[] },
+): QueryResult {
+  const dimensions = new Set(
+    (query.dimensions ?? []).map((d) => (d.grain ? `${d.field}__${d.grain}` : d.field)),
+  )
+  const measures = new Set(query.measures ?? [])
+  return {
+    ...result,
+    columns: result.columns.map((c) => {
+      const role = dimensions.has(c.name)
+        ? ('dimension' as const)
+        : measures.has(c.name)
+          ? ('measure' as const)
+          : undefined
+      return role ? { ...c, semantic: { ...c.semantic, role } } : c
+    }),
+  }
+}

@@ -388,6 +388,8 @@ export const documentsEn = {
     noDescription: 'No description.',
     addToResults: 'Add {{name}} to results',
     addAsFilter: 'Add {{name}} as filter',
+    groupedBy: 'Grouped by {{name}}',
+    addedUp: '{{name}} is added up again',
     addedResult: '{{name}} added to the result objects.',
     addedFilter: 'Filter on {{name}} added.',
     removedResult: '{{name}} removed from the result objects.',
@@ -462,6 +464,8 @@ export const documentsEn = {
     selectBlock: 'Select a table, chart or number block first.',
     added: 'Added to the block.',
     alreadyThere: 'Already in the block.',
+    asDimension: 'Use {{name}} as a dimension',
+    asValue: 'Use {{name}} as a value',
     dragHint:
       'Drag an object onto the page, a block or a slot, or tap it to add it to the selected block.',
   },

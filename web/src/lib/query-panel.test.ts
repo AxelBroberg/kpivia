@@ -30,6 +30,7 @@ import {
   toStoredQuery,
   withOp,
   withQuerySource,
+  switchRole,
 } from './query-panel'
 
 const models = [
@@ -434,5 +435,15 @@ describe('filters on the result of another query', () => {
     expect(withOp(withQuerySource(base, { query: 'q1' }), 'eq', 'integer')).not.toHaveProperty(
       'ofQuery',
     )
+  })
+})
+
+describe('switchRole', () => {
+  it('moves a result object between values and dimensions', () => {
+    const state = { ...EMPTY_PANEL, measures: ['s.year'] }
+    const grouped = switchRole(state, 's.year')
+    expect(grouped.dimensions).toEqual([{ field: 's.year' }])
+    expect(grouped.measures).toEqual([])
+    expect(switchRole(grouped, 's.year').measures).toEqual(['s.year'])
   })
 })

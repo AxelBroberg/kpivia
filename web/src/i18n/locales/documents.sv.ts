@@ -391,6 +391,8 @@ export const documentsSv: SectionResources<'documents'> = {
     noDescription: 'Ingen beskrivning.',
     addToResults: 'Lägg till {{name}} i resultatet',
     addAsFilter: 'Lägg till {{name}} som filter',
+    groupedBy: 'Grupperar på {{name}}',
+    addedUp: '{{name}} summeras igen',
     addedResult: '{{name}} har lagts till bland resultatobjekten.',
     addedFilter: 'Filter på {{name}} har lagts till.',
     removedResult: '{{name}} har tagits bort från resultatobjekten.',
@@ -466,6 +468,8 @@ export const documentsSv: SectionResources<'documents'> = {
     selectBlock: 'Välj först ett tabell-, diagram- eller sifferblock.',
     added: 'Tillagd i blocket.',
     alreadyThere: 'Finns redan i blocket.',
+    asDimension: 'Använd {{name}} som dimension',
+    asValue: 'Använd {{name}} som värde',
     dragHint:
       'Dra ett objekt till sidan, ett block eller en plats, eller tryck på det för att lägga till det i det valda blocket.',
   },
