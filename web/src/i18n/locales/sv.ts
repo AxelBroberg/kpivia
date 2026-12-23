@@ -682,6 +682,7 @@ export const sv: Resources = {
     },
   },
   models: {
+    shareSource: 'Dela datakälla',
     columnsTitle: 'Kolumner att ta med',
     columnsIncluded: '{{count}} av {{total}} tas med. Avmarkera dem du inte vill ha.',
     searchColumns: 'Sök kolumner',
@@ -1314,6 +1315,11 @@ export const sv: Resources = {
     },
   },
   dataSources: {
+    share: 'Dela',
+    shareTitle: 'Dela datakällan',
+    shareDescription:
+      'Personer och grupper du lägger till kan använda allt i den här datakällan: alla modeller, inte bara en. ”Kan visa” låter dem se och ställa frågor mot den.',
+    shareDenied: 'Bara de som hanterar den här datakällan kan ändra vem som har åtkomst.',
     uploadFile: 'Ladda upp en fil',
     uploadedFiles: 'Uppladdade filer',
     title: 'Datakällor',

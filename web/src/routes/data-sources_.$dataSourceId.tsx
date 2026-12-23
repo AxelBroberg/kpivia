@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Database, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, Database, RefreshCw, Search, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -28,6 +28,7 @@ import { useErrorMessage } from '@/components/auth/hooks'
 import { ExtractModeSelect } from '@/components/extracts/extract-mode'
 import { SourceForm } from '@/components/datasources/source-form'
 import { UploadsPanel } from '@/components/datasources/uploads-panel'
+import { ShareDataSourceDialog } from '@/components/share/share-dialog'
 import { EmptyState, PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -110,6 +111,9 @@ function SourceDetail({ source }: { source: DataSource }) {
   const kinds = useQuery(dataSourceKindsQueryOptions)
   const kind = kinds.data?.find((k) => k.kind === source.kind)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const permissions = useQuery(myPermissionsQueryOptions)
+  const canShare = permissions.data?.some((p) => p === 'datasources.manage')
   const uploads = source.kind === UPLOADS_KIND
 
   return (
@@ -118,15 +122,28 @@ function SourceDetail({ source }: { source: DataSource }) {
         title={source.name}
         description={source.description || kind?.displayName}
         actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              setDeleteOpen(true)
-            }}
-          >
-            <Trash2 aria-hidden="true" />
-            {t('dataSources.delete')}
-          </Button>
+          <>
+            {canShare && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShareOpen(true)
+                }}
+              >
+                <Users aria-hidden="true" />
+                {t('dataSources.share')}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteOpen(true)
+              }}
+            >
+              <Trash2 aria-hidden="true" />
+              {t('dataSources.delete')}
+            </Button>
+          </>
         }
       />
       <Tabs defaultValue={uploads ? 'files' : 'schema'}>
@@ -148,6 +165,15 @@ function SourceDetail({ source }: { source: DataSource }) {
           <ExtractModeSelect dataSourceId={source.id} />
         </TabsContent>
       </Tabs>
+      {shareOpen && (
+        <ShareDataSourceDialog
+          dataSourceId={source.id}
+          uploads={uploads}
+          onClose={() => {
+            setShareOpen(false)
+          }}
+        />
+      )}
       <DeleteDialog source={source} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </>
   )

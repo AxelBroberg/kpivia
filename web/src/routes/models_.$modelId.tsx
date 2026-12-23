@@ -11,6 +11,7 @@ import {
   Plus,
   Save,
   Trash2,
+  Users,
   XCircle,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -19,7 +20,7 @@ import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
 import { runSql } from '@/api/sql'
-import { type CatalogTable, catalogQueryOptions } from '@/api/datasources'
+import { type CatalogTable, catalogQueryOptions, UPLOADS_KIND } from '@/api/datasources'
 import { myPermissionsQueryOptions } from '@/api/access'
 import {
   aggregations,
@@ -48,6 +49,7 @@ import { FormError } from '@/components/auth/fields'
 import { useErrorMessage } from '@/components/auth/hooks'
 import { ImpactDialog } from '@/components/lineage/impact-dialog'
 import { ColumnList } from '@/components/models/column-list'
+import { ShareDataSourceDialog } from '@/components/share/share-dialog'
 import { PageHeader } from '@/components/shell/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -285,7 +287,15 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
   const [impact, setImpact] = useState<LineagePreview | null>(null)
   const columns = useTableColumns(draft, setDraft, !stored)
   const clean = cleanDefinition(draft)
-  const canReport = useQuery(myPermissionsQueryOptions).data?.includes('content.create') === true
+  const permissions = useQuery(myPermissionsQueryOptions).data
+  const canReport = permissions?.includes('content.create') === true
+  // Access is granted on the data source the saved model reads from.
+  const sources = useQuery(dataSourceDialectsQueryOptions).data
+  const shareSource =
+    stored && permissions?.includes('datasources.manage')
+      ? sources?.find((s) => s.name === stored.model.data_source)
+      : undefined
+  const [sharing, setSharing] = useState(false)
   const checked = useDebounced(clean)
 
   const update = (patch: Partial<ModelDefinition>) => {
@@ -394,6 +404,17 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
                 {t('models.back')}
               </Link>
             </Button>
+            {shareSource && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSharing(true)
+                }}
+              >
+                <Users aria-hidden="true" />
+                {t('models.shareSource')}
+              </Button>
+            )}
             {stored && canReport && (
               <Button asChild variant="outline">
                 <Link to="/documents/new" search={{ fromModel: stored.id }}>
@@ -478,6 +499,15 @@ function ModelEditor({ stored, initial }: { stored?: SemanticModel; initial: Mod
           <PreviewPanel draft={checked} />
         </div>
       </div>
+      {sharing && shareSource && (
+        <ShareDataSourceDialog
+          dataSourceId={shareSource.id}
+          uploads={shareSource.kind === UPLOADS_KIND}
+          onClose={() => {
+            setSharing(false)
+          }}
+        />
+      )}
       <ImpactDialog
         preview={impact}
         saving={save.isPending}

@@ -710,6 +710,7 @@ export const fr: PartialResources = {
     },
   },
   models: {
+    shareSource: 'Partager la source de données',
     columnsTitle: 'Colonnes à inclure',
     columnsIncluded: '{{count}} sur {{total}} incluses. Décochez celles dont vous ne voulez pas.',
     searchColumns: 'Rechercher des colonnes',
@@ -1362,6 +1363,12 @@ export const fr: PartialResources = {
     },
   },
   dataSources: {
+    share: 'Partager',
+    shareTitle: 'Partager la source de données',
+    shareDescription:
+      'Les personnes et groupes ajoutés peuvent utiliser tout le contenu de cette source de données : tous les modèles, pas un seul. « Peut consulter » leur permet de la voir et de l’interroger.',
+    shareDenied:
+      'Seules les personnes qui gèrent cette source de données peuvent modifier les accès.',
     uploadFile: 'Importer un fichier',
     uploadedFiles: 'Fichiers importés',
     title: 'Sources de données',
