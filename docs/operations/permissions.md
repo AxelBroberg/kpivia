@@ -55,7 +55,10 @@ Data sources are protected per source (resource type `datasource`), on top of th
 | Grant on the source | With permission | Allows |
 | --- | --- | --- |
 | view | `datasources.read` | See the source in lists and open it |
+| view | `query.builder` | Explore its models in the query builder, within data policies |
 | view | `query.sql` | Run SQL against it, see its query history |
 | manage | `datasources.manage` | Change, test and delete it; grant and revoke access (`/api/v1/datasources/{id}/access`) |
+
+Managers can also grant access in the web app: open the data source, or one of its saved models, and choose **Share** (on a model, **Share data source**). Access is per source, so it covers every model on it.
 
 Whoever creates a source manages it. Admins can use every source. Sources without a grant are hidden from lists; asking for one directly returns 403, whether it exists or not. Deleting a source removes its grants. Access to individual schemas and tables is controlled through semantic models and data policies, not per table for raw SQL: give raw SQL access only to people who may read everything the source's credentials can read.

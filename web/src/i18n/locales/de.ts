@@ -708,6 +708,7 @@ export const de: PartialResources = {
     },
   },
   models: {
+    shareSource: 'Datenquelle freigeben',
     columnsTitle: 'Zu übernehmende Spalten',
     columnsIncluded:
       '{{count}} von {{total}} übernommen. Wählen Sie die ab, die Sie nicht möchten.',
@@ -1360,6 +1361,11 @@ export const de: PartialResources = {
     },
   },
   dataSources: {
+    share: 'Freigeben',
+    shareTitle: 'Datenquelle freigeben',
+    shareDescription:
+      'Hinzugefügte Personen und Gruppen können alles in dieser Datenquelle nutzen: jedes Modell, nicht nur eines. „Darf ansehen“ erlaubt ihnen, sie zu sehen und abzufragen.',
+    shareDenied: 'Nur wer diese Datenquelle verwaltet, kann ändern, wer Zugriff hat.',
     uploadFile: 'Datei hochladen',
     uploadedFiles: 'Hochgeladene Dateien',
     title: 'Datenquellen',

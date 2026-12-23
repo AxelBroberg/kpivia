@@ -143,6 +143,7 @@ export const dataSourceDialectsQueryOptions = queryOptions({
     return sources.data.items.map((s) => ({
       id: s.id,
       name: s.name,
+      kind: s.kind,
       dialect: dialectOf.get(s.kind) as Dialect | undefined,
     }))
   },

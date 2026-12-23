@@ -60,6 +60,8 @@ Ask a source manager or administrator if a column is marked wrongly.
 
 Data sources are private by default. A source is visible to its creator, to administrators and to the people and groups who were given access to it. Having access to a source is not the same as being allowed to type SQL against it: that needs the **Editor** role (see [the SQL editor](sql-editor.md)). The query builder works through models and respects your data policies, so people with the **Analyst** role can explore without seeing raw tables.
 
+To give someone access, open the source and select **Share**, then search for a person or group and choose **Can view**. The same window opens from a saved model with **Share data source**. Access covers the whole source and every model on it, not one model at a time. Sharing needs an administrator, or a custom role that may manage data sources.
+
 ## Change or delete a source
 
 - Change the name, description or connection on the **Settings** tab and select **Save changes**.

@@ -166,6 +166,12 @@ func TestIntegrationDataPermissionMatrix(t *testing.T) {
 	if code != http.StatusOK || len(m["grants"].([]any)) != 2 { // steward manage, editor manage
 		t.Errorf("grants = %d %v", code, m)
 	}
+	// Grants come with names, so the share dialog can show who has access.
+	for _, g := range m["grants"].([]any) {
+		if name, _ := g.(map[string]any)["name"].(string); name == "" {
+			t.Errorf("grant without a name: %v", g)
+		}
+	}
 	// Unknown sources: 403 for non-admins (no existence leak), 404 for admins.
 	missing := "/api/v1/datasources/" + uuid.NewString()
 	if code, _ := do(steward, http.MethodGet, missing, ""); code != http.StatusForbidden {

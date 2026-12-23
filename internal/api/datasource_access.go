@@ -29,14 +29,7 @@ func (s *Server) ListDataSourceAccess(ctx context.Context, req gen.ListDataSourc
 	if err != nil {
 		return nil, err
 	}
-	out := gen.ListDataSourceAccess200JSONResponse{Grants: make([]gen.ResourceGrant, 0, len(grants))}
-	for _, g := range grants {
-		out.Grants = append(out.Grants, gen.ResourceGrant{
-			Principal: gen.Principal{Type: gen.PrincipalType(g.Principal.Type), Id: g.Principal.ID},
-			Level:     gen.ResourceGrantLevel(g.Level.String()),
-		})
-	}
-	return out, nil
+	return gen.ListDataSourceAccess200JSONResponse(s.namedGrants(ctx, grants)), nil
 }
 
 // SetDataSourceAccess implements gen.StrictServerInterface.

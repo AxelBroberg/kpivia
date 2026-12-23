@@ -79,17 +79,49 @@ export function ShareDocumentDialog({
   )
 }
 
-type Kind = 'dashboard' | 'document'
+/**
+ * Share dialog for a data source. Access covers every model and report on the
+ * source. "Can edit" only matters for uploaded files, so other sources do not
+ * offer it.
+ */
+export function ShareDataSourceDialog({
+  dataSourceId,
+  uploads,
+  onClose,
+}: {
+  dataSourceId: string
+  uploads: boolean
+  onClose: () => void
+}) {
+  return (
+    <ShareDialog
+      kind="datasource"
+      id={dataSourceId}
+      levels={uploads ? LEVELS : ['view', 'manage']}
+      onClose={onClose}
+    />
+  )
+}
+
+type Kind = 'dashboard' | 'document' | 'datasource'
+
+const NAMESPACES = {
+  dashboard: 'dashboards',
+  document: 'documents',
+  datasource: 'dataSources',
+} as const
 
 function ShareDialog({
   kind,
   id,
   link,
+  levels = LEVELS,
   onClose,
 }: {
   kind: Kind
   id: string
   link?: string
+  levels?: Level[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -99,23 +131,36 @@ function ShareDialog({
   // Names of people added in this session; grants themselves carry only ids.
   const [names, setNames] = useState<Record<string, string>>({})
   const q = useDebounced(text.trim())
-  const ns = kind === 'dashboard' ? 'dashboards' : 'documents'
+  const ns = NAMESPACES[kind]
   const grantsKey = [`${kind}-access`, id]
 
   const grants = useQuery({
     queryKey: grantsKey,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        kind === 'dashboard'
-          ? await api.GET('/api/v1/dashboards/{dashboardId}/access', {
+    queryFn: async ({ signal }) => {
+      switch (kind) {
+        case 'dashboard':
+          return unwrap(
+            await api.GET('/api/v1/dashboards/{dashboardId}/access', {
               params: { path: { dashboardId: id } },
               signal,
-            })
-          : await api.GET('/api/v1/documents/{documentId}/access', {
+            }),
+          ).grants
+        case 'document':
+          return unwrap(
+            await api.GET('/api/v1/documents/{documentId}/access', {
               params: { path: { documentId: id } },
               signal,
             }),
-      ).grants,
+          ).grants
+        case 'datasource':
+          return unwrap(
+            await api.GET('/api/v1/datasources/{dataSourceId}/access', {
+              params: { path: { dataSourceId: id } },
+              signal,
+            }),
+          ).grants
+      }
+    },
   })
 
   const search = useQuery({
@@ -128,16 +173,26 @@ function ShareDialog({
 
   const setGrant = useMutation({
     mutationFn: async (grant: Grant) => {
-      const result =
-        kind === 'dashboard'
-          ? await api.PUT('/api/v1/dashboards/{dashboardId}/access', {
+      const put = () => {
+        switch (kind) {
+          case 'dashboard':
+            return api.PUT('/api/v1/dashboards/{dashboardId}/access', {
               params: { path: { dashboardId: id } },
               body: grant,
             })
-          : await api.PUT('/api/v1/documents/{documentId}/access', {
+          case 'document':
+            return api.PUT('/api/v1/documents/{documentId}/access', {
               params: { path: { documentId: id } },
               body: grant,
             })
+          case 'datasource':
+            return api.PUT('/api/v1/datasources/{dataSourceId}/access', {
+              params: { path: { dataSourceId: id } },
+              body: grant,
+            })
+        }
+      }
+      const result = await put()
       if (result.response.status !== 204) unwrap(result)
     },
     onSuccess: async () => {
@@ -289,7 +344,7 @@ function ShareDialog({
                       })
                     }}
                   >
-                    {LEVELS.map((l) => (
+                    {LEVELS.filter((l) => levels.includes(l) || l === g.level).map((l) => (
                       <option key={l} value={l}>
                         {t(
                           `dashboards.shareLevel${l === 'view' ? 'View' : l === 'edit' ? 'Edit' : 'Manage'}`,

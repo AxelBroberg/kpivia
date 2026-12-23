@@ -675,6 +675,7 @@ export const en = {
     },
   },
   models: {
+    shareSource: 'Share data source',
     columnsTitle: 'Columns to include',
     columnsIncluded: '{{count}} of {{total}} included. Untick the ones you do not want.',
     searchColumns: 'Search columns',
@@ -1301,6 +1302,11 @@ export const en = {
     },
   },
   dataSources: {
+    share: 'Share',
+    shareTitle: 'Share data source',
+    shareDescription:
+      'People and groups you add can use everything on this data source: every model, not only one. “Can view” lets them see and query it.',
+    shareDenied: 'Only people who manage this data source can change who has access.',
     uploadFile: 'Upload a file',
     uploadedFiles: 'Uploaded files',
     title: 'Data sources',

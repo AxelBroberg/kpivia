@@ -697,6 +697,7 @@ export const nl: PartialResources = {
     },
   },
   models: {
+    shareSource: 'Gegevensbron delen',
     columnsTitle: 'Op te nemen kolommen',
     columnsIncluded: '{{count}} van {{total}} opgenomen. Vink uit wat u niet wilt.',
     searchColumns: 'Kolommen zoeken',
@@ -1344,6 +1345,11 @@ export const nl: PartialResources = {
     },
   },
   dataSources: {
+    share: 'Delen',
+    shareTitle: 'Gegevensbron delen',
+    shareDescription:
+      'Personen en groepen die u toevoegt, kunnen alles in deze gegevensbron gebruiken: elk model, niet slechts één. Met “Kan bekijken” kunnen ze de bron zien en bevragen.',
+    shareDenied: 'Alleen wie deze gegevensbron beheert, kan wijzigen wie toegang heeft.',
     uploadFile: 'Een bestand uploaden',
     uploadedFiles: 'Geüploade bestanden',
     title: 'Gegevensbronnen',
